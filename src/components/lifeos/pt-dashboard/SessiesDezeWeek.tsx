@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { Check, X } from 'lucide-react'
 import type { PtKlant } from '@/lib/lifeos/pt-dashboard/abonnementen'
 import { plusDagen } from '@/lib/lifeos/pt-dashboard/abonnementen'
-import { leesSessie, SESSIE_LABEL, sessiesWeek, teltAlsSessie, type Sessie, type SessieUitkomst } from '@/lib/lifeos/pt-dashboard/sessies'
+import { DUREN, leesSessie, SESSIE_LABEL, sessiesWeek, teltAlsSessie, type Sessie, type SessieUitkomst } from '@/lib/lifeos/pt-dashboard/sessies'
 import { leesLeeg, ptApi } from './api'
 
 // Sessies deze week (besluit Kane 23-12-2026): per klant hoeveel sessies het
@@ -27,6 +27,8 @@ const AFZEG: SessieUitkomst[] = ['afgezegd', 'laat_afgezegd', 'no_show']
 export function SessiesDezeWeek({ code, vandaag, klanten, begin }: Props) {
   const [sessies, setSessies] = useState<Sessie[]>([...begin])
   const [dag, setDag] = useState(vandaag)
+  const [tijd, setTijd] = useState('')
+  const [duur, setDuur] = useState(60)
   const [bezig, setBezig] = useState<string | null>(null)
   const [fout, setFout] = useState<string | null>(null)
   const week = useMemo(() => sessiesWeek(klanten, sessies, vandaag), [klanten, sessies, vandaag])
@@ -41,7 +43,7 @@ export function SessiesDezeWeek({ code, vandaag, klanten, begin }: Props) {
   async function leg(klantId: string, uitkomst: SessieUitkomst) {
     setBezig(klantId)
     setFout(null)
-    const uit = await ptApi(code, `klanten/${klantId}/sessies`, 'POST', { datum: dag, uitkomst }, leesSessie)
+    const uit = await ptApi(code, `klanten/${klantId}/sessies`, 'POST', { datum: dag, uitkomst, begintijd: tijd || null, duurMin: duur }, leesSessie)
     setBezig(null)
     if (!uit.ok) return setFout(uit.fout)
     setSessies((s) => [...s, uit.waarde])
@@ -68,6 +70,12 @@ export function SessiesDezeWeek({ code, vandaag, klanten, begin }: Props) {
         <select id="sessie-dag" className="ptd-invoer" value={dag} onChange={(e) => setDag(e.target.value)}>
           {dagen.map((d) => <option key={d} value={d}>{dagLabel(d, vandaag)}</option>)}
         </select>
+        <label htmlFor="sessie-tijd">Begintijd</label>
+        <input id="sessie-tijd" type="time" className="ptd-invoer" value={tijd} onChange={(e) => setTijd(e.target.value)} step={900} />
+        <label htmlFor="sessie-duur">Duur</label>
+        <select id="sessie-duur" className="ptd-invoer" value={duur} onChange={(e) => setDuur(Number(e.target.value))}>
+          {DUREN.map((d) => <option key={d} value={d}>{d} min</option>)}
+        </select>
       </div>
       <ul className="ptd-lijst">
         {week.rijen.map(({ klant, stand }) => (
@@ -89,7 +97,7 @@ export function SessiesDezeWeek({ code, vandaag, klanten, begin }: Props) {
                     disabled={bezig === klant.id}
                     aria-label={`${SESSIE_LABEL[s.uitkomst]} op ${dagLabel(s.datum, vandaag)}, tik om ongedaan te maken`}
                   >
-                    {s.uitkomst === 'gegeven' ? <Check size={12} aria-hidden /> : <X size={12} aria-hidden />} {dagLabel(s.datum, vandaag)} · {SESSIE_LABEL[s.uitkomst]}
+                    {s.uitkomst === 'gegeven' ? <Check size={12} aria-hidden /> : <X size={12} aria-hidden />} {dagLabel(s.datum, vandaag)}{s.begintijd ? ` ${s.begintijd}` : ''} · {SESSIE_LABEL[s.uitkomst]}
                   </button>
                 ))}
               </div>

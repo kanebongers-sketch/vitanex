@@ -7,7 +7,7 @@ import type { LeadLink } from '@/lib/lifeos/leads/links'
 import { metKlant, type DossierUitkomst } from './dossier-opslag'
 import { isSessieUitkomst, type Sessie } from './sessies'
 
-const KOLOMMEN = 'id, klant_id, datum, uitkomst'
+const KOLOMMEN = 'id, klant_id, datum, uitkomst, begintijd, duur_min'
 /** Rem: zoveel sessies per klant per dag (een dubbele tik mag geen rommel maken). */
 const MAX_PER_DAG = 3
 
@@ -16,10 +16,12 @@ interface Rij {
   klant_id: string
   datum: string
   uitkomst: string
+  begintijd: string | null
+  duur_min: number | null
 }
 
 function vanRij(r: Rij): Sessie | null {
-  return isSessieUitkomst(r.uitkomst) ? { id: r.id, klantId: r.klant_id, datum: r.datum, uitkomst: r.uitkomst } : null
+  return isSessieUitkomst(r.uitkomst) ? { id: r.id, klantId: r.klant_id, datum: r.datum, uitkomst: r.uitkomst, begintijd: r.begintijd, duurMin: r.duur_min ?? 60 } : null
 }
 
 type Wie = Pick<LeadLink, 'userId' | 'persoonId'>
@@ -39,7 +41,7 @@ export async function haalSessies(admin: SupabaseClient, link: Wie, klantIds: re
   return ((data ?? []) as Rij[]).map(vanRij).filter((s): s is Sessie => s !== null)
 }
 
-export async function voegSessieToe(admin: SupabaseClient, link: LeadLink, klantId: string, s: Pick<Sessie, 'datum' | 'uitkomst'>): Promise<DossierUitkomst<Sessie>> {
+export async function voegSessieToe(admin: SupabaseClient, link: LeadLink, klantId: string, s: Pick<Sessie, 'datum' | 'uitkomst' | 'begintijd' | 'duurMin'>): Promise<DossierUitkomst<Sessie>> {
   return metKlant(admin, link, klantId, async () => {
     const { count, error: telFout } = await admin
       .from('pt_sessies')
@@ -51,7 +53,7 @@ export async function voegSessieToe(admin: SupabaseClient, link: LeadLink, klant
     if ((count ?? 0) >= MAX_PER_DAG) return { ok: false, reden: 'te_veel' }
     const { data, error } = await admin
       .from('pt_sessies')
-      .insert({ user_id: link.userId, persoon_id: link.persoonId, klant_id: klantId, datum: s.datum, uitkomst: s.uitkomst })
+      .insert({ user_id: link.userId, persoon_id: link.persoonId, klant_id: klantId, datum: s.datum, uitkomst: s.uitkomst, begintijd: s.begintijd, duur_min: s.duurMin })
       .select(KOLOMMEN)
       .single()
     const uit = !error && data ? vanRij(data as Rij) : null
