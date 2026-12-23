@@ -61,6 +61,15 @@ export function krijgtBelangrijk(rol: LinkRol): boolean {
   return rol === 'pt'
 }
 
+/**
+ * PT Financials (omzet, kosten, winst, tarieven, facturen): alleen Kane (beheerder)
+ * en de eigenaren. Nooit een PT'er of clubmanager (besluit Kane 23-12-2026).
+ * Elke pagina en API-route van de module controleert dit op de server.
+ */
+export function zietFinancials(rol: LinkRol): boolean {
+  return rol === 'beheerder' || rol === 'eigenaar'
+}
+
 /** Ziet deze rol de coachgesprekken (open punten, verslagen) van het team? */
 export function zietCoach(rol: LinkRol): boolean {
   return rol === 'eigenaar' || rol === 'beheerder'

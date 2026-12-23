@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { BookOpen, LayoutDashboard, MessagesSquare, Settings2, Shirt, TrendingUp, UserPlus, Users, type LucideIcon } from 'lucide-react'
+import { BookOpen, LayoutDashboard, MessagesSquare, Settings2, Shirt, TrendingUp, UserPlus, Users, Wallet, type LucideIcon } from 'lucide-react'
 import type { LinkRol } from '@/lib/lifeos/leads/links'
 
 // De app-navigatie: op de telefoon een tabbalk onderin (duimbereik, zoals een
@@ -36,8 +36,10 @@ const ITEMS: Item[] = [...BASIS.filter((i) => i.pad !== '/coach').slice(0, 3), G
 
 const TEAM_ITEMS: Item[] = BASIS.map((i) => (i.pad === '' ? { ...i, label: 'Team', ook: '/team' } : i))
 // Eigenaren: ook Kleding (Kane bereikt die via Beheer; zes tabs is het maximum op een telefoon).
-const EIGENAAR_ITEMS: Item[] = [...TEAM_ITEMS.slice(0, 4), { pad: '/kleding', label: 'Kleding', icoon: Shirt }, ...TEAM_ITEMS.slice(4)]
-const BEHEERDER_ITEMS: Item[] = [...TEAM_ITEMS.slice(0, 4), { pad: '/beheer', label: 'Beheer', icoon: Settings2, ook: '/kleding' }, ...TEAM_ITEMS.slice(4)]
+// PT Financials: alleen Kane en de eigenaren (zietFinancials), nooit een PT'er of clubmanager.
+const FINANCIALS: Item = { pad: '/financials', label: 'Financials', icoon: Wallet }
+const EIGENAAR_ITEMS: Item[] = [...TEAM_ITEMS.slice(0, 4), FINANCIALS, { pad: '/kleding', label: 'Kleding', icoon: Shirt }, ...TEAM_ITEMS.slice(4)]
+const BEHEERDER_ITEMS: Item[] = [...TEAM_ITEMS.slice(0, 4), FINANCIALS, { pad: '/beheer', label: 'Beheer', icoon: Settings2, ook: '/kleding' }, ...TEAM_ITEMS.slice(4)]
 const CLUBMANAGER_ITEMS: Item[] = [...TEAM_ITEMS.slice(0, 3).map((i) => (i.pad === '' ? { ...i, label: 'Club' } : i)), GROEI, ...TEAM_ITEMS.slice(4)]
 const ITEMS_VOOR: Record<LinkRol, Item[]> = { pt: ITEMS, eigenaar: EIGENAAR_ITEMS, beheerder: BEHEERDER_ITEMS, clubmanager: CLUBMANAGER_ITEMS }
 
