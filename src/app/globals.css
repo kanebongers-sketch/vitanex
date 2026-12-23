@@ -4521,3 +4521,18 @@ body {
 .lifeos-root .finx-definities dl { display: grid; gap: 10px; margin: 12px 0 0; }
 .lifeos-root .finx-definities dt { font-weight: 600; }
 .lifeos-root .finx-definities dd { margin: 2px 0 0; color: var(--text-2); font-size: 14px; }
+.lifeos-root .finx-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.lifeos-root .finx-tabs a { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--text-3); text-decoration: none; }
+.lifeos-root .finx-tabs a[aria-selected='true'] { color: var(--brand); border-color: color-mix(in srgb, var(--brand) 50%, var(--line)); }
+.lifeos-root .finx-upload { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
+.lifeos-root .finx-upload .ptd-knop { cursor: pointer; }
+.lifeos-root .finx-veld { display: grid; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--text-3); }
+.lifeos-root .finx-veld select, .lifeos-root .finx-veld input, .lifeos-root .finx-tabel select, .lifeos-root .finx-tabel input { font: inherit; font-size: 14px; color: var(--text-1); background: var(--bg-app, #0a0b09); border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px; }
+.lifeos-root .finx-kolommen { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.lifeos-root .finx-sub { margin: 14px 0 8px; font-size: 16px; }
+.lifeos-root .finx-samenvatting { margin: 12px 0; }
+.lifeos-root .finx-filterchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px; }
+.lifeos-root .finx-filterchips button { font: inherit; font-size: 12.5px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--text-3); cursor: pointer; }
+.lifeos-root .finx-filterchips button[aria-pressed='true'] { color: var(--brand); border-color: color-mix(in srgb, var(--brand) 50%, var(--line)); }
+.lifeos-root .finx-goed { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--brand-soft, rgba(181, 142, 92, 0.14)); color: var(--text-1); font-size: 14px; }
+.lifeos-root .finx-foutlijst { margin: 6px 0 0; padding-left: 16px; font-size: 12.5px; white-space: normal; max-width: 420px; }
