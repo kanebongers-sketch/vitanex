@@ -23,8 +23,8 @@ export function Ontbreekt({ r, code }: { r: Resultaat; code: string }) {
   const regels = [
     o.transactiesZonderPt > 0 ? <>{o.transactiesZonderPt} incasso&apos;s zijn nog niet aan een PT&apos;er gekoppeld. <Link className="ptd-link" href={`/${code}/financials/import?tab=koppelen`}>Koppelen</Link></> : null,
     o.transactiesZonderVestiging > 0 ? <>{o.transactiesZonderVestiging} incasso&apos;s hebben geen herkende vestiging. <Link className="ptd-link" href={`/${code}/financials/vestigingen`}>Vestigingsnamen instellen</Link></> : null,
-    o.sessiesZonderTarief > 0 ? <>Voor {o.sessiesZonderTarief} {o.sessiesZonderTarief === 1 ? "PT'er" : "PT'ers"} zijn uren ingevuld zonder tarief: daar is niets voor gerekend. <Link className="ptd-link" href={`/${code}/financials/medewerkers`}>Tarieven instellen</Link></> : null,
-    o.uurloonOntbreekt > 0 ? <>{o.uurloonOntbreekt} {o.uurloonOntbreekt === 1 ? "PT'er heeft" : "PT'ers hebben"} uren buiten zonder ingevuld uurloon. <Link className="ptd-link" href={`/${code}/financials/medewerkers`}>Uurloon invullen</Link></> : null,
+    o.sessiesZonderTarief > 0 ? <>Voor {o.sessiesZonderTarief} {o.sessiesZonderTarief === 1 ? "PT'er" : "PT'ers"} zijn uren ingevuld zonder loon: daar is niets voor gerekend. <Link className="ptd-link" href={`/${code}/financials/instellingen`}>Loon instellen</Link></> : null,
+    o.uurloonOntbreekt > 0 ? <>{o.uurloonOntbreekt} {o.uurloonOntbreekt === 1 ? "PT'er heeft" : "PT'ers hebben"} uren buiten zonder ingevuld loon. <Link className="ptd-link" href={`/${code}/financials/instellingen`}>Loon invullen</Link></> : null,
   ].filter(Boolean)
   if (regels.length === 0) return null
   return (
