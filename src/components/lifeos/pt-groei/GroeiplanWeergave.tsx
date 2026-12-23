@@ -2,6 +2,7 @@ import { CLUB_LABEL } from '@/lib/lifeos/pt-dashboard/clubs'
 import { PERIODE_DAGEN, VOOR_LABEL, type ClubStand, type GroeiActie, type GroeiCijfers } from '@/lib/lifeos/pt-dashboard/groeiplan'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
 import { dagKort } from '@/lib/lifeos/pt-dashboard/datum'
+import type { AfspraakScore } from '@/lib/lifeos/pt-dashboard/checkup'
 
 // Het groeiplan lezen: focus, acties (per rol), en de live cijfers ernaast.
 // Puur weergave — de pagina kiest welke acties en clubs iemand ziet.
@@ -152,6 +153,37 @@ export function CheckupTabel({ rijen, ptHref }: { rijen: readonly CheckupRij[]; 
           </tbody>
         </table>
       </div>
+    </section>
+  )
+}
+
+/**
+ * Voor de PT'er zelf: de meetbare afspraken uit zijn laatste checkup en de stand
+ * nu. Bewust zonder de notitie van de checkup: wat Kane of een eigenaar daar
+ * opschrijft is niet voor de PT'er (zie geen-feedback-voor-pt.test.ts).
+ */
+export function JouwAfspraak({ afgesprokenOp, scores }: { afgesprokenOp: string | null; scores: readonly AfspraakScore[] }) {
+  return (
+    <section className="ptd-sectie" aria-labelledby="gp-jouw-kop">
+      <div className="ptd-sectiekop">
+        <h2 id="gp-jouw-kop">Jouw afspraak</h2>
+        <span>{afgesprokenOp ? `uit de checkup van ${dagKort(afgesprokenOp)}` : 'nog geen checkup'}</span>
+      </div>
+      {scores.length === 0 ? (
+        <p className="ptd-leeg">Er staat nog geen afspraak. Die maken jullie samen in de volgende checkup.</p>
+      ) : (
+        <ul className="ptd-lijst">
+          {scores.map((s) => (
+            <li key={s.soort} className="ptd-rij">
+              <div className="ptd-rij-kop">
+                <span className="ptd-naam">{s.label}</span>
+                <span className={`ptd-badge${s.gehaald ? ' ptd-badge--accent' : ''}`}>{s.gehaald ? 'Gehaald' : 'Nog niet'}</span>
+              </div>
+              <p className="ptd-meta"><span>{s.stand}</span></p>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   )
 }

@@ -64,7 +64,18 @@ describe('een PT\'er ziet nooit feedback uit coachgesprekken', () => {
   })
 
   test('een PT\'er heeft geen tab Coach', () => {
-    expect(lees('components/lifeos/pt-dashboard/PtNav.tsx')).toMatch(/const ITEMS: Item\[\] = BASIS\.filter\(\(i\) => i\.pad !== '\/coach'\)/)
+    const nav = lees('components/lifeos/pt-dashboard/PtNav.tsx')
+    const items = nav.split('\n').find((r) => r.startsWith('const ITEMS: Item[] ='))
+    expect(items).toBeDefined()
+    expect(items).toContain(".filter((i) => i.pad !== '/coach')")
+  })
+
+  test('de checkup-afspraak die een PT\'er ziet, toont nooit de notitie', () => {
+    const weergave = lees('components/lifeos/pt-groei/GroeiplanWeergave.tsx')
+    const jouw = weergave.slice(weergave.indexOf('export function JouwAfspraak'))
+    expect(jouw.length).toBeGreaterThan(0)
+    expect(jouw).not.toMatch(/\.notitie|notitie=/)
+    expect(lees('app/(hoofd)/[pt]/groeiplan/page.tsx')).not.toMatch(/\.notitie|notitie=/)
   })
 
   test('mails met verslagen gaan alleen naar Kane', () => {
