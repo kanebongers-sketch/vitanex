@@ -23,6 +23,8 @@ interface Props {
   begin: PtKlant[]
   standaardClub: Club | null
   vanLead: { id: string; naam: string; contact: string | null; club: Club | null } | null
+  /** Open leads zonder klant: om een nieuwe klant aan te koppelen. */
+  kiesLeads?: readonly { id: string; naam: string; contact: string | null; club: Club | null }[]
   startNieuw: boolean
 }
 
@@ -43,7 +45,7 @@ function past(k: PtKlant, f: Filter, vandaag: string): boolean {
   return k.status === f
 }
 
-export function KlantenBeheer({ code, vandaag, begin, standaardClub, vanLead, startNieuw }: Props) {
+export function KlantenBeheer({ code, vandaag, begin, standaardClub, vanLead, kiesLeads, startNieuw }: Props) {
   const router = useRouter()
   const [klanten, setKlanten] = useState<PtKlant[]>(begin)
   const [filter, setFilter] = useState<Filter>('lopend')
@@ -80,6 +82,7 @@ export function KlantenBeheer({ code, vandaag, begin, standaardClub, vanLead, st
           vandaag={vandaag}
           standaardClub={standaardClub}
           vanLead={vanLead ?? undefined}
+          kiesLeads={kiesLeads?.filter((l) => !klanten.some((k) => k.leadId === l.id))}
           onOpgeslagen={(k) => {
             vervang(k)
             setNieuw(false)
@@ -120,6 +123,7 @@ export function KlantenBeheer({ code, vandaag, begin, standaardClub, vanLead, st
                   vandaag={vandaag}
                   standaardClub={standaardClub}
                   klant={k}
+                  kiesLeads={k.leadId === null ? kiesLeads?.filter((l) => !klanten.some((x) => x.leadId === l.id)) : undefined}
                   onOpgeslagen={(x) => {
                     vervang(x)
                     setBewerk(null)

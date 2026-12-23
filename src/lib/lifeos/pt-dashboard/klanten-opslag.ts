@@ -3,6 +3,7 @@
 // achter de link; de founder-kant leest via `haalKlantenVoor`.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { OPEN_STATUSSEN } from '@/lib/lifeos/leads/leads'
 import type { LeadLink } from '@/lib/lifeos/leads/links'
 import { isClub } from './clubs'
 import { isAbonnement, isKlantStatus, isStopReden, type KlantInvoer, type PtKlant } from './abonnementen'
@@ -115,6 +116,7 @@ export async function voegKlantToe(admin: SupabaseClient, link: LeadLink, k: Kla
     .select(KOLOMMEN)
     .single()
   const uit = !error && data ? vanRij(data as Rij) : null
+  if (uit && leadId) await leadWordtKlant(admin, link, leadId)
   return uit ? { ok: true, waarde: uit } : { ok: false, reden: 'db' }
 }
 
@@ -130,7 +132,20 @@ export async function wijzigKlant(admin: SupabaseClient, link: LeadLink, id: str
     .maybeSingle()
   if (error) return { ok: false, reden: 'db' }
   const uit = data ? vanRij(data as Rij) : null
+  if (uit && leadId) await leadWordtKlant(admin, link, leadId)
   return uit ? { ok: true, waarde: uit } : { ok: false, reden: 'niet_gevonden' }
+}
+
+/** Gekoppeld aan een open lead: die lead is nu klant, zodat conversie en bron kloppen. Best-effort. */
+async function leadWordtKlant(admin: SupabaseClient, link: LeadLink, leadId: string): Promise<void> {
+  const { error } = await admin
+    .from('pt_leads')
+    .update({ status: 'klant', bijgewerkt_op: new Date().toISOString() })
+    .eq('id', leadId)
+    .eq('user_id', link.userId)
+    .eq('persoon_id', link.persoonId)
+    .in('status', [...OPEN_STATUSSEN])
+  if (error) console.warn('[pt-klanten] lead niet op klant gezet', error.message)
 }
 
 export async function verwijderKlant(admin: SupabaseClient, link: LeadLink, id: string): Promise<KlantUitkomst<null>> {

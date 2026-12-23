@@ -15,6 +15,10 @@ import { haalGroeiplan } from '@/lib/lifeos/pt-dashboard/groeiplan-opslag'
 import { GroeiplanKaart } from '@/components/lifeos/pt-groei/GroeiplanKaart'
 import { haalBelangrijkVoorPt } from '@/lib/lifeos/pt-dashboard/belangrijk-opslag'
 import { Belangrijk } from '@/components/lifeos/pt-dashboard/Belangrijk'
+import { KlantMomenten } from '@/components/lifeos/pt-dashboard/KlantMomenten'
+import { ptTaken } from '@/lib/lifeos/pt-dashboard/pt-taken'
+import { PushMeldingen } from '@/components/lifeos/pt-dashboard/PushMeldingen'
+import { ptPubliekeSleutel } from '@/lib/lifeos/pt-push/sleutels'
 
 // /<naam> — het overzicht van de PT'er (of, voor een eigenaar, van het hele team).
 // Bovenaan bij een PT'er: "Belangrijk" (de algemene punten van Kane en, zolang
@@ -51,6 +55,8 @@ export default async function PtOverzichtPagina({ params }: { params: Promise<{ 
         leads={g.leads}
       />
       <DossiersDezeWeek code={g.link.code} taken={taken} />
+      <KlantMomenten code={g.link.code} taken={ptTaken(g.leads, g.klanten, stand, g.vandaag)} />
+      {g.link.rol === 'pt' ? <PushMeldingen code={g.link.code} sleutel={ptPubliekeSleutel(process.env)} /> : null}
       {groeiplan ? <GroeiplanKaart code={g.link.code} focus={groeiplan.plan.focus} /> : null}
     </>
   )

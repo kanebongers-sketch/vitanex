@@ -14,6 +14,7 @@ import { stopOverzicht } from '@/lib/lifeos/pt-dashboard/stopredenen'
 import { clubsLabel } from '@/lib/lifeos/pt-dashboard/clubs'
 import { haalGroeiplan } from '@/lib/lifeos/pt-dashboard/groeiplan-opslag'
 import { GroeiplanKaart } from '@/components/lifeos/pt-groei/GroeiplanKaart'
+import { AppGebruik } from './AppGebruik'
 
 const ROL_KOP: Record<LinkRol, string> = { pt: 'PT', eigenaar: 'eigenaar', beheerder: 'beheerder', clubmanager: 'clubmanager' }
 
@@ -65,6 +66,7 @@ export async function EigenaarTeam({ code }: { code: string }) {
         <p className="ptd-hint">Een 0 betekent: niets ingevuld in de app — niet per se niets gedaan.</p>
       </TeamOverzichtWeergave>
       <StopRedenen o={stopOverzicht(team, klanten)} />
+      {g.link.rol === 'beheerder' || g.link.rol === 'eigenaar' ? <AppGebruik admin={g.admin} userId={g.link.userId} team={team} /> : null}
     </>
   )
 }

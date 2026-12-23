@@ -23,6 +23,8 @@ interface Props {
   klant?: PtKlant
   /** Voorinvulling vanuit een klant-geworden lead. */
   vanLead?: { id: string; naam: string; contact: string | null; club: Club | null }
+  /** Bij een nieuwe klant zonder vanLead: de open leads om uit te kiezen (zodat conversie en bron kloppen). */
+  kiesLeads?: readonly { id: string; naam: string; contact: string | null; club: Club | null }[]
   onOpgeslagen: (k: PtKlant) => void
   onVerwijderd?: (id: string) => void
   onAnnuleer: () => void
@@ -34,7 +36,7 @@ interface Props {
 /** Tijdens het invullen mag de club nog leeg zijn; opslaan vraagt er dan om. */
 type Concept = Omit<KlantInvoer, 'club'> & { club: Club | null }
 
-export function KlantFormulier({ code, vandaag, standaardClub, klant, vanLead, onOpgeslagen, onVerwijderd, onAnnuleer, trainers, trainerId: beginTrainer }: Props) {
+export function KlantFormulier({ code, vandaag, standaardClub, klant, vanLead, kiesLeads, onOpgeslagen, onVerwijderd, onAnnuleer, trainers, trainerId: beginTrainer }: Props) {
   const [v, setV] = useState<Concept>(() =>
     klant
       ? { ...klant, bevrorenVan: klant.status === 'bevroren' ? (klant.bevrorenVan ?? vandaag) : null }
@@ -91,6 +93,23 @@ export function KlantFormulier({ code, vandaag, standaardClub, klant, vanLead, o
   return (
     <form className="ptd-form" onSubmit={(e) => void opslaan(e)} aria-labelledby={`kf-${id}`}>
       <h3 id={`kf-${id}`}>{klant ? `${klant.naam} bijwerken` : 'Nieuwe PT-klant'}</h3>
+      {!vanLead && (!klant || klant.leadId === null) && kiesLeads && kiesLeads.length > 0 ? (
+        <Veld label="Komt van lead" id={`klead-${id}`} hint="Kies de lead als deze klant uit een gesprek komt. Zo telt hij mee in je conversie en bron.">
+          <select
+            id={`klead-${id}`}
+            className="ptd-invoer"
+            value={v.leadId ?? ''}
+            onChange={(e) => {
+              const l = kiesLeads.find((x) => x.id === e.target.value)
+              // Een bestaande klant houdt zijn eigen naam en gegevens; een nieuwe neemt ze van de lead over.
+              setV((x) => (!l ? { ...x, leadId: null } : klant ? { ...x, leadId: l.id } : { ...x, leadId: l.id, naam: l.naam, contact: l.contact, club: l.club ?? x.club }))
+            }}
+          >
+            <option value="">Geen lead (bijvoorbeeld een bestaande klant)</option>
+            {kiesLeads.map((l) => <option key={l.id} value={l.id}>{l.naam}</option>)}
+          </select>
+        </Veld>
+      ) : null}
       <div className="ptd-raster">
         <Veld label="Naam *" id={`knaam-${id}`}>
           <input id={`knaam-${id}`} className="ptd-invoer" value={v.naam} onChange={(e) => zet('naam', e.target.value)} maxLength={120} required autoComplete="off" />

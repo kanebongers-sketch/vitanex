@@ -258,7 +258,7 @@ export interface DossierStand {
 }
 
 /** Per klant van deze PT'er: is de intake er, is er een nulmeting, wanneer was de laatste meting/sessie. Fout → lege map. */
-export async function haalDossierStand(admin: SupabaseClient, link: LeadLink, klantIds: readonly string[]): Promise<Map<string, DossierStand>> {
+export async function haalDossierStand(admin: SupabaseClient, link: Pick<LeadLink, 'userId' | 'persoonId'>, klantIds: readonly string[]): Promise<Map<string, DossierStand>> {
   const uit = new Map<string, DossierStand>()
   if (klantIds.length === 0) return uit
   for (const id of klantIds) uit.set(id, { intake: false, startmeting: false, laatsteMeting: null, laatsteSessie: null })
