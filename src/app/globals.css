@@ -4478,3 +4478,46 @@ body {
 .lifeos-root .ll-weg:hover { color: var(--text-1); border-color: var(--line); }
 .lifeos-root .ll-weg:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 .lifeos-root .ck-namen li .ck-notitie { flex-basis: 100%; font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
+
+/* ─── PT Financials (alleen Kane en eigenaren) ─────────────────────────────── */
+.lifeos-root .finx { display: grid; gap: 16px; }
+.lifeos-root .finx-kop { padding: 18px 0 2px; }
+.lifeos-root .finx-kop h1 { margin: 2px 0 0; font-size: clamp(28px, 4vw, 40px); }
+.lifeos-root .finx-boven { margin: 0; font-size: 11.5px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--brand); font-weight: 600; }
+.lifeos-root .finx-nav { display: flex; gap: 6px; overflow-x: auto; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-card); scrollbar-width: none; }
+.lifeos-root .finx-nav::-webkit-scrollbar { display: none; }
+.lifeos-root .finx-nav a { flex: 0 0 auto; padding: 8px 12px; border-radius: 10px; font-size: 13.5px; font-weight: 600; color: var(--text-3); text-decoration: none; white-space: nowrap; transition: color 150ms ease, background 150ms ease; }
+.lifeos-root .finx-nav a:hover { color: var(--text-1); }
+.lifeos-root .finx-nav a[aria-current='page'] { background: var(--brand-soft, rgba(181, 142, 92, 0.16)); color: var(--brand); }
+.lifeos-root .finx-nav a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.lifeos-root .finx-filters { display: flex; flex-wrap: wrap; gap: 10px 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-card); }
+.lifeos-root .finx-filters[aria-busy='true'] { opacity: 0.7; }
+.lifeos-root .finx-filters label { display: grid; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--text-3); min-width: 120px; flex: 1 1 140px; }
+.lifeos-root .finx-filters select, .lifeos-root .finx-filters input { font: inherit; font-size: 14px; font-weight: 500; color: var(--text-1); background: var(--bg-app, #0a0b09); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.lifeos-root .finx-periode { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 18px; font-weight: 600; text-transform: capitalize; }
+.lifeos-root .finx-meta { font-size: 12.5px; font-weight: 500; color: var(--text-3); text-transform: none; }
+.lifeos-root .finx-kpis { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 760px) { .lifeos-root .finx-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1180px) { .lifeos-root .finx-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.lifeos-root .finx-kpi { display: grid; align-content: start; gap: 4px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); min-width: 0; }
+.lifeos-root .finx-kpi p { margin: 0; }
+.lifeos-root .finx-kpi-label { font-size: 12px; font-weight: 600; color: var(--text-3); }
+.lifeos-root .finx-kpi-waarde { font-size: clamp(20px, 2.2vw, 26px); font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--text-1); overflow-wrap: anywhere; }
+.lifeos-root .finx-kpi[data-accent] { border-color: color-mix(in srgb, var(--brand) 40%, var(--line)); }
+.lifeos-root .finx-kpi[data-accent] .finx-kpi-waarde { color: var(--brand); }
+.lifeos-root .finx-kpi[data-negatief] .finx-kpi-waarde, .lifeos-root .finx-neg { color: var(--status-aandacht); }
+.lifeos-root .finx-kpi-sub { font-size: 11.5px; color: var(--text-4); }
+.lifeos-root .finx-rij3 { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin: 0; }
+.lifeos-root .finx-rij3 dt { font-size: 12px; color: var(--text-3); font-weight: 600; }
+.lifeos-root .finx-rij3 dd { margin: 2px 0 0; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lifeos-root .finx-grafiek { width: 100%; min-height: 240px; }
+.lifeos-root .finx-tabel td, .lifeos-root .finx-tabel th { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lifeos-root .finx-tabel tr[data-onder] th { color: var(--text-1); }
+.lifeos-root .finx-tabel .ptd-badge { margin-left: 8px; }
+.lifeos-root .finx-ontbreekt { padding: 12px 16px; border-radius: 14px; border: 1px dashed color-mix(in srgb, var(--status-aandacht) 55%, transparent); background: var(--status-warning-soft, rgba(244, 124, 102, 0.08)); }
+.lifeos-root .finx-ontbreekt h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 15px; }
+.lifeos-root .finx-ontbreekt ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13.5px; }
+.lifeos-root .finx-definities summary { cursor: pointer; font-weight: 600; }
+.lifeos-root .finx-definities dl { display: grid; gap: 10px; margin: 12px 0 0; }
+.lifeos-root .finx-definities dt { font-weight: 600; }
+.lifeos-root .finx-definities dd { margin: 2px 0 0; color: var(--text-2); font-size: 14px; }
