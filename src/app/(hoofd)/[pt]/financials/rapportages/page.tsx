@@ -74,7 +74,7 @@ export default async function RapportagesPagina({ params, searchParams }: Props)
 
       <section className="ptd-sectie" aria-labelledby="rap-periodes">
         <div className="ptd-sectiekop"><h2 id="rap-periodes">Periodes afsluiten</h2><span>de laatste twaalf maanden</span></div>
-        <p className="ptd-hint">Een afgesloten maand ligt vast: nieuwe tarieven, werktijden, koppelingen of facturen veranderen de cijfers niet meer, en in die maand kun je niets meer goedkeuren of wijzigen. Komt er later iets bij, dan zie je dat bij Correcties. Heropenen kan altijd, met een reden.</p>
+        <p className="ptd-hint">Een afgesloten maand ligt vast: nieuwe tarieven, uren, koppelingen of facturen veranderen de cijfers niet meer, en in die maand kun je niets meer goedkeuren of wijzigen. Komt er later iets bij, dan zie je dat bij Correcties. Heropenen kan altijd, met een reden.</p>
         {overzicht ? <PeriodeBeheer code={link.code} rijen={rijen} kwartalen={kwartalen} /> : <Foutmelding bericht="Het overzicht van de periodes kon niet geladen worden." />}
       </section>
     </>

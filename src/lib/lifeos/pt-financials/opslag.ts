@@ -10,9 +10,9 @@ import { isLopend, type PtKlant } from '@/lib/lifeos/pt-dashboard/abonnementen'
 import { haalPtTeamGegevens } from '@/lib/lifeos/pt-dashboard/team-opslag'
 import { factuurPosten, STANDAARD_CATEGORIEEN, terugkerendePosten, type CategorieRij, type FactuurPost, type TerugkerendPost } from './kosten'
 import { maandenIn } from './periode'
-import { kwartaalVan, metKwartaalUren, vestigingUitKlanten, type KwartaalUren } from './uren'
+import { kostenVanUren, kwartaalVan, vestigingUitKlanten, type KwartaalUren } from './uren'
 import { leesMomentopname, metMomentopnamen, type Momentopname } from './periodes'
-import { extraKostenMaand, kostenVanSessie, type Tarief } from './personeel'
+import { extraKostenMaand, type Tarief } from './personeel'
 import type { ExtraPersoneel, Invoer, KostenSoort, TeltIn, Transactie, VasteVestigingskost } from './resultaat'
 import { leesBlokken, STANDAARD_WERKTIJDEN, type Blok, type WerktijdRegels } from './werktijden'
 
@@ -131,17 +131,16 @@ export async function laadMeta(admin: SupabaseClient, userId: string): Promise<U
 /** Alles voor `bereken` in een periode. */
 export async function laadInvoer(admin: SupabaseClient, userId: string, meta: FinMeta & { klanten: Map<string, PtKlant[]> }, periode: { van: string; tot: string }, opties: { live?: boolean } = {}): Promise<Uit<Invoer>> {
   const kwartalen = [...new Set(maandenIn(periode).map((m) => kwartaalVan(`${m}-01`)))]
-  const [tr, kop, ses, fac, ter, per, urn] = await Promise.all([
+  const [tr, kop, fac, ter, per, urn] = await Promise.all([
     admin.from('pt_fin_transacties').select('id, datum, bedrag_incl, btw_bp, vestiging_id, klant_sleutel').eq('user_id', userId).gte('datum', periode.van).lte('datum', periode.tot),
     // Nieuwste eerst: na een correctie gaat de nieuwe koppeling voor.
     admin.from('pt_fin_koppelingen').select('klant_sleutel, persoon_id, geldig_vanaf, geldig_tot').eq('user_id', userId).lte('geldig_vanaf', periode.tot).order('aangemaakt_op', { ascending: false }),
-    admin.from('pt_sessies').select('persoon_id, klant_id, datum, begintijd, duur_min').eq('user_id', userId).eq('uitkomst', 'gegeven').gte('datum', periode.van).lte('datum', periode.tot),
     admin.from('pt_fin_facturen').select('id, factuurdatum, excl, btw, btw_aftrekbaar, soort, vestiging_id, categorie_id, terugkerend_id').eq('user_id', userId).eq('status', 'goedgekeurd').gte('factuurdatum', periode.van).lte('factuurdatum', periode.tot),
     admin.from('pt_fin_terugkerend').select('id, excl, btw, btw_aftrekbaar, soort, vestiging_id, categorie_id, frequentie, start, eind, actief').eq('user_id', userId),
     admin.from('pt_fin_periodes').select('maand, momentopname').eq('user_id', userId).gte('maand', periode.van.slice(0, 7)).lte('maand', periode.tot.slice(0, 7)),
     admin.from('pt_fin_uren').select('persoon_id, kwartaal, vestiging_id, minuten_binnen, minuten_buiten').eq('user_id', userId).in('kwartaal', kwartalen),
   ])
-  if (fout('transacties', tr.error) || fout('koppelingen', kop.error) || fout('sessies', ses.error) || fout('facturen', fac.error) || fout('terugkerend', ter.error) || fout('periodes', per.error) || fout('uren', urn.error)) return null
+  if (fout('transacties', tr.error) || fout('koppelingen', kop.error) || fout('facturen', fac.error) || fout('terugkerend', ter.error) || fout('periodes', per.error) || fout('uren', urn.error)) return null
   const opnamen = new Map<string, Momentopname>()
   for (const r of per.data ?? []) {
     const m = leesMomentopname(r.momentopname)
@@ -155,23 +154,13 @@ export async function laadInvoer(admin: SupabaseClient, userId: string, meta: Fi
     koppelingen.find((k) => k.klant_sleutel === sleutel && k.geldig_vanaf <= dag && (k.geldig_tot === null || k.geldig_tot >= dag))?.persoon_id ?? null
   const transacties: Transactie[] = (tr.data ?? []).map((t) => ({ id: t.id, datum: t.datum, bedragIncl: Number(t.bedrag_incl), btwBp: t.btw_bp, vestiging: t.vestiging_id, persoonId: ptOp(t.klant_sleutel, t.datum) }))
 
-  const opClub = new Map(meta.vestigingen.filter((v) => v.club).map((v) => [v.club as string, v.id]))
-  const klantClub = new Map<string, string>()
-  for (const ks of meta.klanten.values()) for (const k of ks) klantClub.set(k.id, k.club)
+  // Personeelskosten komen alleen uit Kwartaal invoeren; los van de PT-app (besluit Kane 23-12-2026).
   const tarieven = new Map(meta.medewerkers.map((m) => [m.id, m.tarieven]))
-  const sessieKosten = (ses.data ?? []).map((s) =>
-    kostenVanSessie(
-      { persoonId: s.persoon_id, vestiging: opClub.get(klantClub.get(s.klant_id) ?? '') ?? null, datum: s.datum, start: s.begintijd, duurMin: s.duur_min },
-      tarieven.get(s.persoon_id) ?? [],
-      meta.werktijden,
-    ),
-  )
-  // Kwartaaluren (Kwartaal invoeren) gaan voor de sessies van die PT'er in dat kwartaal.
   const vasteVestiging = new Map(meta.medewerkers.map((m) => [m.id, m.vestigingen.length === 1 ? m.vestigingen[0] : null]))
   const uren: KwartaalUren[] = (urn.data ?? []).map((u) => ({
     persoonId: u.persoon_id, kwartaal: u.kwartaal, vestiging: u.vestiging_id ?? vasteVestiging.get(u.persoon_id) ?? null, minutenBinnen: u.minuten_binnen, minutenBuiten: u.minuten_buiten,
   }))
-  const personeel = metKwartaalUren(sessieKosten, uren, tarieven)
+  const personeel = uren.flatMap((u) => kostenVanUren(u, tarieven.get(u.persoonId) ?? []))
 
   const extra: ExtraPersoneel[] = []
   for (const m of meta.medewerkers) {

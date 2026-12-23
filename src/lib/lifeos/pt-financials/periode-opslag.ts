@@ -74,9 +74,8 @@ export async function periodeOverzicht(admin: SupabaseClient, userId: string, ma
     if (r.omzet.transacties === 0) ontbreekt.push('geen Sportivity-gegevens')
     if (r.ontbreekt.transactiesZonderPt > 0) ontbreekt.push(`${r.ontbreekt.transactiesZonderPt} betalingen zonder PT'er`)
     if (r.ontbreekt.transactiesZonderVestiging > 0) ontbreekt.push(`${r.ontbreekt.transactiesZonderVestiging} betalingen zonder vestiging`)
-    if (r.ontbreekt.sessiesZonderTarief > 0) ontbreekt.push(`${r.ontbreekt.sessiesZonderTarief} sessies zonder tarief`)
-    if (r.ontbreekt.uurloonOntbreekt > 0) ontbreekt.push(`${r.ontbreekt.uurloonOntbreekt} sessies buiten werktijd zonder uurloon`)
-    if (r.ontbreekt.sessiesZonderTijd > 0) ontbreekt.push(`${r.ontbreekt.sessiesZonderTijd} sessies zonder begintijd`)
+    if (r.ontbreekt.sessiesZonderTarief > 0) ontbreekt.push(`${r.ontbreekt.sessiesZonderTarief} PT'ers met uren zonder tarief`)
+    if (r.ontbreekt.uurloonOntbreekt > 0) ontbreekt.push(`${r.ontbreekt.uurloonOntbreekt} PT'ers met uren buiten zonder uurloon`)
     if (openFacturen.get(maand)) ontbreekt.push(`${openFacturen.get(maand)} facturen nog te controleren`)
     const d = dicht.get(maand)
     const m = d ? leesMomentopname(d.momentopname) : null

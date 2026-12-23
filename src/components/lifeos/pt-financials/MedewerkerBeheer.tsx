@@ -76,7 +76,7 @@ export function MedewerkerBeheer({ code, persoonId, naam, tarieven, vestigingen,
       <div className="ptd-acties">
         <button type="button" className="ptd-knop ptd-knop--primair" disabled={bezig} onClick={tariefOpslaan}>Tarief opslaan</button>
       </div>
-      <p className="ptd-hint">Binnen vaste werktijden telt alleen de bonus. Buiten vaste werktijden telt het uurloon er ook bij. Werkgeverslasten komen boven op loon en bonus.</p>
+      <p className="ptd-hint">De uren vul je in bij Kwartaal invoeren. Binnen telt alleen de bonus, buiten ook het uurloon. Werkgeverslasten komen boven op loon en bonus.</p>
 
       {tarieven.length > 0 ? (
         <div className="ptd-scroll">

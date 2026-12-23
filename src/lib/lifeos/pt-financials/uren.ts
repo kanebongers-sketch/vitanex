@@ -3,8 +3,8 @@
 // vaste werktijden in. Binnen = alleen bonus, buiten = uurloon plus bonus,
 // met het tarief dat gold (personeel.ts). De uren worden gelijk over de drie
 // maanden verdeeld (de rest van de deling in de laatste maand), zodat de
-// maandgrafiek en de maandrapportage blijven kloppen. Waar kwartaaluren staan,
-// vervangen ze voor die PT'er en dat kwartaal de sessies uit de PT-app: nooit dubbel.
+// maandgrafiek en de maandrapportage blijven kloppen. Deze uren zijn de enige bron
+// voor de personeelskosten: los van de sessies in de PT-app (besluit Kane 23-12-2026).
 
 import type { SessieKosten, Tarief } from './personeel'
 import { tariefOp } from './personeel'
@@ -83,18 +83,6 @@ export function kostenVanUren(u: KwartaalUren, tarieven: readonly Tarief[]): Ses
       lasten: stap('lasten', ((bonusExact + loonExact) * t.lastenBp) / 10000),
     }]
   })
-}
-
-/** De sessiekosten, waarbij kwartaaluren de sessies van die PT'er in dat kwartaal vervangen. */
-export function metKwartaalUren(sessies: readonly SessieKosten[], uren: readonly KwartaalUren[], tarieven: ReadonlyMap<string, readonly Tarief[]>): SessieKosten[] {
-  // Alleen ingevulde uren tellen: een rij met alleen een vestiging laat de sessies staan.
-  const ingevuld = uren.filter((u) => u.minutenBinnen + u.minutenBuiten > 0)
-  if (ingevuld.length === 0) return [...sessies]
-  const vervangen = new Set(ingevuld.map((u) => `${u.persoonId}|${u.kwartaal}`))
-  return [
-    ...sessies.filter((s) => !vervangen.has(`${s.persoonId}|${kwartaalVan(s.datum)}`)),
-    ...ingevuld.flatMap((u) => kostenVanUren(u, tarieven.get(u.persoonId) ?? [])),
-  ]
 }
 
 /** "130", "130,5", "130:30" → minuten; leeg = 0; null als het geen geldige uren zijn. */

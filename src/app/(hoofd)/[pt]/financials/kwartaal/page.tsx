@@ -106,7 +106,7 @@ export default async function KwartaalPagina({ params, searchParams }: Props) {
         <div className="ptd-sectiekop"><h2 id="kw-1">1. Uren per PT&apos;er</h2><span>{ingevuld} van {meta.medewerkers.length} ingevuld · alles wordt meteen opgeslagen</span></div>
         {dicht ? <p className="ptd-hint">Dit kwartaal is (deels) afgesloten. Heropen de maand bij <Link className="ptd-link" href={`${basis}/rapportages`}>Rapportages</Link> om iets te wijzigen.</p> : null}
         <KwartaalUren code={t.link.code} kwartaal={kwartaal} rijen={rijen} vestigingen={vestigingen} dicht={dicht} />
-        <p className="ptd-hint">Binnen = binnen de vaste werktijden (alleen bonus). Buiten = daarbuiten (uurloon plus bonus). Uurloon en bonus gelden vanaf dit kwartaal. De vestiging komt uit de PT-app (waar de klanten zitten); pas hem aan als het anders is.</p>
+        <p className="ptd-hint">Binnen: alleen bonus. Buiten: uurloon plus bonus. Deze uren zijn de enige bron voor de personeelskosten; ze staan los van de sessies in de PT-app. Alleen de vestiging is vooraf ingevuld (waar de klanten van de PT&apos;er zitten).</p>
       </section>
 
       <section className="ptd-sectie" aria-labelledby="kw-2">

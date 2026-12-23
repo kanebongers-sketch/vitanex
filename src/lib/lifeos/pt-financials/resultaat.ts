@@ -183,8 +183,8 @@ export function bereken(inv: Invoer, f: Filter): Resultaat {
     marges: { bruto: marge(brutowinst, omzetExcl), operationeel: marge(operationeel, omzetExcl), netto: marge(netto, omzetExcl) },
     ontbreekt: {
       sessiesZonderTijd: sessies.filter((k) => k.tijdOnbekend).length,
-      sessiesZonderTarief: sessies.filter((k) => k.tariefOntbreekt).length,
-      uurloonOntbreekt: sessies.filter((k) => k.uurloonOntbreekt).length,
+      sessiesZonderTarief: new Set(sessies.filter((k) => k.tariefOntbreekt).map((k) => k.persoonId)).size,
+      uurloonOntbreekt: new Set(sessies.filter((k) => k.uurloonOntbreekt).map((k) => k.persoonId)).size,
       transactiesZonderVestiging: trans.filter((t) => t.vestiging === null).length,
       transactiesZonderPt: trans.filter((t) => t.persoonId === null).length,
     },

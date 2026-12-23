@@ -88,7 +88,7 @@ export function rapportage(inv: Invoer, f: FinFilters, m: RapportMeta): Record<R
       [`${WINST[f.winst]} gekozen`, { euro: winst }],
       ['Break-even omzet (alle kosten, excl. btw)', { euro: r.breakEven.alles }],
       ['PT-uren', uren(r)],
-      ['Sessies zonder tarief', r.ontbreekt.sessiesZonderTarief],
+      ["PT'ers met uren zonder tarief", r.ontbreekt.sessiesZonderTarief],
       ["Incasso's zonder PT'er", r.ontbreekt.transactiesZonderPt],
     ]),
   }
