@@ -4514,6 +4514,12 @@ body {
 .lifeos-root .finx-tabel td, .lifeos-root .finx-tabel th { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lifeos-root .finx-tabel tr[data-onder] th { color: var(--text-1); }
 .lifeos-root .finx-tabel .ptd-badge { margin-left: 8px; }
+.lifeos-root .finx-tabel td.finx-wrap { white-space: normal; min-width: 180px; max-width: 360px; }
+.lifeos-root .finx-tabel td[data-getal], .lifeos-root .finx-tabel th[data-getal] { text-align: right; }
+.lifeos-root .finx-tabel td[data-negatief] { color: var(--status-aandacht); }
+.lifeos-root .finx-rapport-acties { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.lifeos-root .finx-pre { margin: 6px 0 0; padding: 10px 12px; max-height: 320px; overflow: auto; font-size: 12px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; color: var(--text-2); background: var(--bg-app, #0a0b09); border: 1px solid var(--line); border-radius: 10px; }
+.lifeos-root .finx-filters .ptd-knop { align-self: end; }
 .lifeos-root .finx-ontbreekt { padding: 12px 16px; border-radius: 14px; border: 1px dashed color-mix(in srgb, var(--status-aandacht) 55%, transparent); background: var(--status-warning-soft, rgba(244, 124, 102, 0.08)); }
 .lifeos-root .finx-ontbreekt h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 15px; }
 .lifeos-root .finx-ontbreekt ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13.5px; }

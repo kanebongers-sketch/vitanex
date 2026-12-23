@@ -4,18 +4,11 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Blok, Weekdag } from '@/lib/lifeos/pt-financials/werktijden'
 import type { TeltIn } from '@/lib/lifeos/pt-financials/resultaat'
+import { finPost as post } from './api-post'
 
 // Instellingen van PT Financials: werktijden, waarschuwingen en kostencategorieën.
 
 const DAGEN = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag', 'Zondag']
-
-async function post(url: string, body: unknown, methode: 'POST' | 'DELETE' = 'POST'): Promise<string | null> {
-  const res = await fetch(url, { method: methode, headers: { 'Content-Type': 'application/json' }, body: methode === 'POST' ? JSON.stringify(body) : undefined }).catch(() => null)
-  if (res?.ok) return null
-  const j: unknown = res ? await res.json().catch(() => null) : null
-  const f = typeof j === 'object' && j !== null ? (j as { fout?: unknown }).fout : null
-  return typeof f === 'string' ? f : 'Opslaan is niet gelukt.'
-}
 
 interface WerktijdProps {
   code: string
