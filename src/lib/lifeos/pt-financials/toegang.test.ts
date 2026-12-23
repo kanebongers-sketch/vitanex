@@ -37,9 +37,14 @@ describe('PT Financials: alleen Kane en de eigenaren', () => {
   test('elke API-route controleert de toegang op de server', () => {
     for (const p of bestanden(join(SRC, 'app', 'api', 'pt', '[code]', 'financials')).filter((x) => x.endsWith('route.ts'))) {
       const bron = readFileSync(p, 'utf8')
-      const methodes = bron.match(/export async function (GET|POST|PUT|PATCH|DELETE)/g) ?? []
-      const controles = bron.match(/await finApi\(/g) ?? []
-      expect(controles.length, rel(p)).toBeGreaterThanOrEqual(methodes.length)
+      // Lokale hulpfuncties die zelf finApi aanroepen tellen ook (bijv. `binnen`).
+      const hulp = [...bron.matchAll(/^async function (\w+)\([\s\S]*?^\}/gm)].filter((m) => m[0].includes('await finApi(')).map((m) => m[1])
+      const methodes = [...bron.matchAll(/^export async function (GET|POST|PUT|PATCH|DELETE)\([\s\S]*?^\}/gm)]
+      expect(methodes.length, rel(p)).toBeGreaterThan(0)
+      for (const m of methodes) {
+        const ok = m[0].includes('await finApi(') || hulp.some((h) => m[0].includes(`await ${h}(`))
+        expect(ok, `${rel(p)} ${m[1]}`).toBe(true)
+      }
     }
   })
 
