@@ -55,6 +55,7 @@ export default async function FinDashboard({ params, searchParams }: Props) {
       <p className="finx-periode">
         {f.periode.label}
         {meta.afgesloten.includes(f.periode.van.slice(0, 7)) && f.periode.soort === 'maand' ? <span className="ptd-badge">Afgesloten</span> : null}
+        <Link className="ptd-knop ptd-knop--primair" href={`/${link.code}/financials/kwartaal`}>Kwartaal invoeren</Link>
         <span className="finx-meta">Laatste Sportivity-import: {meta.laatsteImport ? new Date(meta.laatsteImport).toLocaleDateString('nl-NL') : 'nog geen'}</span>
       </p>
 
