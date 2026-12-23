@@ -13,7 +13,7 @@ import type { LinkRol } from '@/lib/lifeos/leads/links'
 // (die ziet niets van de coachgesprekken, besluit Kane 23-11-2026). PT'ers en
 // clubmanagers hebben een tab "Groei" (het groeiplan); eigenaren en Kane zitten
 // al op zes tabs en komen er via de kaart op hun Team-scherm. PT'ers zien het
-// groeiplan voorlopig niet (zie zietGroeiplan).
+// groeiplan sinds 23-12-2026 weer (zie zietGroeiplan).
 
 interface Item {
   pad: string
@@ -32,7 +32,7 @@ const BASIS: Item[] = [
 ]
 const GROEI: Item = { pad: '/groeiplan', label: 'Groei', icoon: TrendingUp }
 // PT'ers zien niets van de coachgesprekken (besluit Kane 23-11-2026): geen tab Coach.
-const ITEMS: Item[] = BASIS.filter((i) => i.pad !== '/coach')
+const ITEMS: Item[] = [...BASIS.filter((i) => i.pad !== '/coach').slice(0, 3), GROEI, BASIS[BASIS.length - 1]]
 
 const TEAM_ITEMS: Item[] = BASIS.map((i) => (i.pad === '' ? { ...i, label: 'Team', ook: '/team' } : i))
 // Eigenaren: ook Kleding (Kane bereikt die via Beheer; zes tabs is het maximum op een telefoon).

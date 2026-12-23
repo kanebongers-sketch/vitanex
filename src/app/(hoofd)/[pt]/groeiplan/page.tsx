@@ -12,14 +12,14 @@ import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 import { haalLopendeAfspraken } from '@/lib/lifeos/pt-dashboard/afspraken-opslag'
 import { checkupStand, scoreAfspraak, type Afspraak } from '@/lib/lifeos/pt-dashboard/checkup'
-import { CheckupTabel, ClubTabel, GroeiActies, GroeiFocus, GroeiTegels, type CheckupRij } from '@/components/lifeos/pt-groei/GroeiplanWeergave'
+import { CheckupTabel, ClubTabel, GroeiActies, GroeiFocus, GroeiTegels, JouwAfspraak, type CheckupRij } from '@/components/lifeos/pt-groei/GroeiplanWeergave'
 import { GroeiplanBewerken } from '@/components/lifeos/pt-groei/GroeiplanBewerken'
 
 // /<code>/groeiplan — het plan voor meer PT-klanten, voor iedereen in de PT-app.
 // PT'ers en clubmanagers zien hun acties; Kane en de eigenaren alles, en passen
 // het aan. De cijfers zijn aantallen (geen namen, geen bedragen); een
-// clubmanager ziet alleen zijn eigen club(s). PT'ers voorlopig niet (404, zie
-// zietGroeiplan). De layout regelt het inloggen.
+// clubmanager ziet alleen zijn eigen club(s). Een PT'er ziet daarnaast zijn eigen
+// checkup-afspraak (alleen de meetbare doelen). De layout regelt het inloggen.
 
 export const metadata: Metadata = { title: 'Groeiplan · Fit Factory PT' }
 
@@ -35,6 +35,8 @@ export default async function GroeiplanPagina({ params }: { params: Promise<{ pt
   const coach = zietCoach(rol)
   const [opgeslagen, alles] = await Promise.all([haalGroeiplan(s.admin, userId), haalPtTeamGegevens(s.admin, userId)])
   const afspraken = coach && alles ? await haalLopendeAfspraken(s.admin, userId, alles.team.map((p) => p.id)) : null
+  // De PT'er zelf: alleen zijn eigen lopende afspraak (meetbare doelen, nooit de notitie).
+  const eigen = rol === 'pt' ? await haalLopendeAfspraken(s.admin, userId, [s.link.persoonId]) : null
   if (!opgeslagen || !alles) return <Foutmelding bericht="Het groeiplan kon niet geladen worden. Vernieuw de pagina." />
 
   const clubmanager = rol === 'clubmanager'
@@ -62,13 +64,22 @@ export default async function GroeiplanPagina({ params }: { params: Promise<{ pt
       {magAanpassen ? <GroeiplanBewerken code={s.link.code} plan={plan} /> : null}
       <GroeiActies acties={actiesVoor(plan, rol === 'pt' || clubmanager ? rol : 'alles')} toonVoor={magAanpassen} />
       {rol === 'pt' ? (
-        <GroeiTegels titel="Jouw cijfers" c={groeiCijfers(g.leads.get(s.link.persoonId) ?? [], g.klanten.get(s.link.persoonId) ?? [], vandaag)} />
+        <>
+          <GroeiTegels titel="Jouw cijfers" c={groeiCijfers(g.leads.get(s.link.persoonId) ?? [], g.klanten.get(s.link.persoonId) ?? [], vandaag)} />
+          {eigen ? <JouwAfspraak {...jouwAfspraak(g, s.link.persoonId, eigen.get(s.link.persoonId) ?? null, vandaag)} /> : null}
+        </>
       ) : null}
       <GroeiTegels titel={club ? `${club}` : 'Het team'} c={groeiCijfers(leads, klanten, vandaag)} />
       {coach && afspraken ? <CheckupTabel rijen={checkupRijen(g, afspraken, vandaag)} ptHref={`/${s.link.code}/team`} /> : null}
       <ClubTabel standen={clubStanden(leads, klanten, plan, vandaag, clubmanager ? s.link.clubs : CLUBS)} />
     </>
   )
+}
+
+/** De eigen afspraak van de PT'er, gemeten; alleen de doelen en de stand. */
+function jouwAfspraak(g: PtTeamGegevens, id: string, a: Afspraak | null, vandaag: string) {
+  if (!a) return { afgesprokenOp: null, scores: [] }
+  return { afgesprokenOp: a.gemaaktOp, scores: scoreAfspraak(a, checkupStand(g.leads.get(id) ?? [], g.klanten.get(id) ?? [], a, vandaag)) }
 }
 
 /** Per trainer: de lopende afspraak gemeten, plus wat nu aandacht vraagt. Wie nog geen afspraak heeft, staat bovenaan. */

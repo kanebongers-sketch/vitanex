@@ -67,11 +67,12 @@ export function zietCoach(rol: LinkRol): boolean {
 }
 
 /**
- * Ziet deze rol het groeiplan? Voorlopig niet de PT'ers: Kane wil het eerst
- * optimaliseren (13-10-2026). Weer openzetten = `return true`.
+ * Ziet deze rol het groeiplan? Sinds 23-12-2026 (besluit Kane) weer iedereen,
+ * ook de PT'ers: zij zien de acties voor PT'ers, hun cijfers en hun eigen
+ * checkup-afspraak (zonder notitie).
  */
 export function zietGroeiplan(rol: LinkRol): boolean {
-  return rol !== 'pt'
+  return LINK_ROLLEN.includes(rol)
 }
 
 /** Mag deze rol het groeiplan (focus, doelen per club, acties) aanpassen? Eigenaren en de beheerder; de rest leest. */
