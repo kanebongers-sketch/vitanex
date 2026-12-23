@@ -4553,3 +4553,10 @@ body {
 .lifeos-root .finx-definities-lijst { display: grid; gap: 10px; margin: 0; }
 .lifeos-root .finx-definities-lijst dt { font-weight: 600; }
 .lifeos-root .finx-definities-lijst dd { margin: 2px 0 0; color: var(--text-2); font-size: 14px; }
+.lifeos-root .finx-drop { display: grid; gap: 4px; place-items: center; text-align: center; padding: 26px 16px; border: 1.5px dashed color-mix(in srgb, var(--brand) 45%, var(--line)); border-radius: 14px; cursor: pointer; }
+.lifeos-root .finx-drop:hover, .lifeos-root .finx-drop:focus-within { border-color: var(--brand); }
+.lifeos-root .finx-verborgen { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.lifeos-root .finx-uitkomsten { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+.lifeos-root .finx-ai { margin: 0; padding: 8px 12px; border-radius: 10px; font-size: 13.5px; background: color-mix(in srgb, var(--brand) 10%, transparent); border: 1px solid color-mix(in srgb, var(--brand) 35%, var(--line)); }
+.lifeos-root .finx-breed { grid-column: 1 / -1; }
+.lifeos-root fieldset.finx-kolommen { border: 0; padding: 0; margin: 0; min-width: 0; }
