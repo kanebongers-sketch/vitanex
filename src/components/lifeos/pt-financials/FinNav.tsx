@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation'
 // de layout van /financials laat niemand anders binnen (finPagina).
 
 const ONDERDELEN: { pad: string; label: string }[] = [
+  { pad: '/kwartaal', label: 'Kwartaal invoeren' },
   { pad: '', label: 'Dashboard' },
   { pad: '/vestigingen', label: 'Vestigingen' },
   { pad: '/medewerkers', label: "PT-medewerkers" },

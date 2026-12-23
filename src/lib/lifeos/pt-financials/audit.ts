@@ -15,6 +15,7 @@ export type AuditActie =
   | 'categorie_gewijzigd' | 'terugkerend_gewijzigd'
   | 'periode_afgesloten' | 'periode_heropend'
   | 'instellingen_gewijzigd' | 'export_gemaakt'
+  | 'uren_gewijzigd' | 'kwartaal_doorgezet'
 
 export const AUDIT_LABEL: Record<AuditActie, string> = {
   import_geupload: 'Sportivity-bestand geüpload',
@@ -36,6 +37,8 @@ export const AUDIT_LABEL: Record<AuditActie, string> = {
   periode_heropend: 'Periode heropend',
   instellingen_gewijzigd: 'Instellingen gewijzigd',
   export_gemaakt: 'Export gemaakt',
+  uren_gewijzigd: 'Kwartaaluren ingevuld',
+  kwartaal_doorgezet: 'Kwartaal doorgezet',
 }
 
 export async function logAudit(
