@@ -62,7 +62,7 @@ export default async function FinDashboard({ params, searchParams }: Props) {
       {geenData ? (
         <section className="ptd-sectie">
           <p className="ptd-leeg">
-            Er zijn in deze periode nog geen geïncasseerde bedragen of kosten. Begin met een <Link className="ptd-link" href={`/${link.code}/financials/import`}>Sportivity-import</Link> en stel de <Link className="ptd-link" href={`/${link.code}/financials/medewerkers`}>tarieven van de PT-medewerkers</Link> in.
+            Er zijn in deze periode nog geen geïncasseerde bedragen of kosten. Begin met een <Link className="ptd-link" href={`/${link.code}/financials/import`}>Sportivity-import</Link> en stel het <Link className="ptd-link" href={`/${link.code}/financials/instellingen`}>loon per PT&apos;er</Link> in.
           </p>
         </section>
       ) : null}

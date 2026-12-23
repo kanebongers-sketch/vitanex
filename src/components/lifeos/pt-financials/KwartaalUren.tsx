@@ -8,7 +8,8 @@ import { finPost } from './api-post'
 // Stap 1 van Kwartaal invoeren: per PT'er de uren binnen en buiten de vaste
 // werktijden. Elke wijziging wordt meteen opgeslagen (na een korte pauze in
 // het typen en bij het verlaten van het veld), dus vernieuwen of wegklikken
-// verliest niets. De vestiging staat al ingevuld uit de PT-app.
+// verliest niets. De vestiging staat al ingevuld; loon en bonus komen uit
+// Instellingen (Loon per PT'er).
 
 export interface UrenRijWeergave {
   persoonId: string
@@ -24,6 +25,7 @@ export interface UrenRijWeergave {
 
 interface Props {
   code: string
+  instellingen: string
   kwartaal: string
   rijen: readonly UrenRijWeergave[]
   vestigingen: readonly { id: string; naam: string }[]
@@ -43,7 +45,7 @@ function kosten(r: UrenRijWeergave): number | null {
   return Math.round((bonus * (b + u)) / 60 + (loon * u) / 60)
 }
 
-function Rij({ code, kwartaal, begin, vestigingen, dicht }: { code: string; kwartaal: string; begin: UrenRijWeergave; vestigingen: Props['vestigingen']; dicht: boolean }) {
+function Rij({ code, instellingen, kwartaal, begin, vestigingen, dicht }: { code: string; instellingen: string; kwartaal: string; begin: UrenRijWeergave; vestigingen: Props['vestigingen']; dicht: boolean }) {
   const [r, setR] = useState(begin)
   const [stand, setStand] = useState<Stand>(begin.opgeslagen ? { soort: 'ok', op: begin.opgeslagen } : { soort: 'rust' })
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -64,7 +66,7 @@ function Rij({ code, kwartaal, begin, vestigingen, dicht }: { code: string; kwar
       return
     }
     setStand({ soort: 'bezig' })
-    const f = await finPost(`/api/pt/${encodeURIComponent(code)}/financials/kwartaal`, { kwartaal, persoonId: nu.persoonId, vestigingId: nu.vestigingId || null, binnen: nu.binnen, buiten: nu.buiten, uurloon: nu.uurloon, bonus: nu.bonus })
+    const f = await finPost(`/api/pt/${encodeURIComponent(code)}/financials/kwartaal`, { kwartaal, persoonId: nu.persoonId, vestigingId: nu.vestigingId || null, binnen: nu.binnen, buiten: nu.buiten })
     if (f) setStand({ soort: 'fout', tekst: f })
     else {
       laatst.current = sleutel
@@ -84,14 +86,14 @@ function Rij({ code, kwartaal, begin, vestigingen, dicht }: { code: string; kwar
     const weg = () => {
       if (!timer.current) return
       const nu = huidig.current
-      navigator.sendBeacon?.(`/api/pt/${encodeURIComponent(code)}/financials/kwartaal`, new Blob([JSON.stringify({ kwartaal, persoonId: nu.persoonId, vestigingId: nu.vestigingId || null, binnen: nu.binnen, buiten: nu.buiten, uurloon: nu.uurloon, bonus: nu.bonus })], { type: 'application/json' }))
+      navigator.sendBeacon?.(`/api/pt/${encodeURIComponent(code)}/financials/kwartaal`, new Blob([JSON.stringify({ kwartaal, persoonId: nu.persoonId, vestigingId: nu.vestigingId || null, binnen: nu.binnen, buiten: nu.buiten })], { type: 'application/json' }))
     }
     window.addEventListener('pagehide', weg)
     return () => window.removeEventListener('pagehide', weg)
   }, [code, kwartaal])
 
   const k = kosten(r)
-  const veld = (k2: 'binnen' | 'buiten' | 'uurloon' | 'bonus', label: string) => (
+  const veld = (k2: 'binnen' | 'buiten', label: string) => (
     <input inputMode="decimal" aria-label={`${label} ${r.naam}`} value={r[k2]} disabled={dicht} onChange={(e) => zet(k2, e.target.value)} onBlur={() => void bewaar()} />
   )
   return (
@@ -105,9 +107,9 @@ function Rij({ code, kwartaal, begin, vestigingen, dicht }: { code: string; kwar
       </td>
       <td>{veld('binnen', 'Uren binnen')}</td>
       <td>{veld('buiten', 'Uren buiten')}</td>
-      <td>{veld('uurloon', 'Uurloon')}</td>
-      <td>{veld('bonus', 'Bonus per uur')}</td>
-      <td data-getal="">{k === null ? '–' : euro(k)}</td>
+      <td data-getal="">
+        {r.uurloon.trim() || (leesUren(r.buiten) ?? 0) === 0 ? (k === null ? '–' : euro(k)) : <a className="ptd-link" href={instellingen}>Loon instellen</a>}
+      </td>
       <td aria-live="polite" className="finx-meta">
         {stand.soort === 'bezig' ? 'Opslaan…' : stand.soort === 'ok' ? `Opgeslagen ${tijd(stand.op)}` : stand.soort === 'fout' ? <span className="ptd-fout">{stand.tekst}</span> : ''}
       </td>
@@ -115,7 +117,7 @@ function Rij({ code, kwartaal, begin, vestigingen, dicht }: { code: string; kwar
   )
 }
 
-export function KwartaalUren({ code, kwartaal, rijen, vestigingen, dicht }: Props) {
+export function KwartaalUren({ code, instellingen, kwartaal, rijen, vestigingen, dicht }: Props) {
   return (
     <div className="ptd-scroll">
       <table className="ptd-tabel finx-tabel finx-invoer">
@@ -123,11 +125,11 @@ export function KwartaalUren({ code, kwartaal, rijen, vestigingen, dicht }: Prop
         <thead>
           <tr>
             <th scope="col">PT&apos;er</th><th scope="col">Vestiging</th><th scope="col">Uren binnen</th><th scope="col">Uren buiten</th>
-            <th scope="col">Uurloon (€)</th><th scope="col">Bonus per uur (€)</th><th scope="col" data-getal="">Kosten</th><th scope="col"><span className="sr-only">Opslaan</span></th>
+            <th scope="col" data-getal="">Kosten</th><th scope="col"><span className="sr-only">Opslaan</span></th>
           </tr>
         </thead>
         <tbody>
-          {rijen.map((r) => <Rij key={`${kwartaal}-${r.persoonId}`} code={code} kwartaal={kwartaal} begin={r} vestigingen={vestigingen} dicht={dicht} />)}
+          {rijen.map((r) => <Rij key={`${kwartaal}-${r.persoonId}`} code={code} instellingen={instellingen} kwartaal={kwartaal} begin={r} vestigingen={vestigingen} dicht={dicht} />)}
         </tbody>
       </table>
     </div>

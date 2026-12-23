@@ -1,14 +1,11 @@
 // ─── PT Financials — kwartaal invoeren (SERVER-ONLY) ────────────────────────
-// Uren per PT'er per kwartaal (meteen opgeslagen bij elke wijziging), het
-// tarief dat vanaf dat kwartaal geldt, en doorzetten. Alles in het auditlog.
+// Uren per PT'er per kwartaal (meteen opgeslagen bij elke wijziging) en
+// doorzetten. Loon en bonus staan bij Instellingen (loon-opslag.ts). Alles in het auditlog.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { LeadLink } from '@/lib/lifeos/leads/links'
 import { logAudit } from './audit'
-import { slaTariefOp } from './beheer-opslag'
-import type { Cent } from './geld'
 import type { FinMeta } from './opslag'
-import { tariefOp } from './personeel'
 import { kwartaalLabel, maandenVan } from './uren'
 
 type Uitslag = { ok: true } | { ok: false; fout: string; status: number }
@@ -20,9 +17,6 @@ export interface UrenInvoer {
   vestigingId: string | null
   minutenBinnen: number
   minutenBuiten: number
-  /** Uurloon buiten werktijd; null = niet ingevuld. */
-  uurloon: Cent | null
-  bonusPerUur: Cent
 }
 
 export interface UrenRij {
@@ -66,13 +60,6 @@ export async function slaUrenOp(admin: SupabaseClient, link: LeadLink, meta: Fin
   const gewijzigd = !oud || oud.vestiging_id !== u.vestigingId || oud.minuten_binnen !== u.minutenBinnen || oud.minuten_buiten !== u.minutenBuiten
   if (gewijzigd) await logAudit(admin, link, 'uren_gewijzigd', `${m.naam}, ${kwartaalLabel(u.kwartaal)}`, u.persoonId, { oud: oud ?? null, nieuw: { vestiging_id: u.vestigingId, minuten_binnen: u.minutenBinnen, minuten_buiten: u.minutenBuiten } })
 
-  // Het tarief vanaf dit kwartaal: alleen bijwerken als het anders is dan wat er toen gold.
-  const start = `${maandenVan(u.kwartaal)[0]}-01`
-  const t = tariefOp(m.tarieven, start)
-  if (!t || t.uurloon !== u.uurloon || t.bonusPerUur !== u.bonusPerUur) {
-    const r = await slaTariefOp(admin, link, u.persoonId, { geldigVanaf: start, uurloon: u.uurloon, bonusPerUur: u.bonusPerUur, lastenBp: t?.lastenBp ?? 0, extraPerMaand: t?.extraPerMaand ?? 0 }, meta.afgesloten)
-    if (!r.ok) return r
-  }
   return { ok: true }
 }
 

@@ -87,7 +87,7 @@ export default async function KostenPagina({ params, searchParams }: Props) {
             </tbody>
           </table>
         </div>
-        <p className="ptd-hint">Per soort: {(['algemeen', 'vestiging', 'personeel'] as const).map((s) => `${SOORT_LABEL[s]} ${euro(r.kosten.perSoort[s])}`).join(' · ')}. Personeelskosten van PT-uren staan bij <Link className="ptd-link" href={`/${link.code}/financials/medewerkers`}>PT-medewerkers</Link>.</p>
+        <p className="ptd-hint">Per soort: {(['algemeen', 'vestiging', 'personeel'] as const).map((s) => `${SOORT_LABEL[s]} ${euro(r.kosten.perSoort[s])}`).join(' · ')}. Personeelskosten van PT-uren staan bij <Link className="ptd-link" href={`/${link.code}/financials/medewerkers`}>PT-medewerkers</Link>; het loon per PT&apos;er stel je in bij <Link className="ptd-link" href={`/${link.code}/financials/instellingen`}>Instellingen</Link>.</p>
       </section>
 
       <section className="ptd-sectie" aria-labelledby="kos-post-kop">
