@@ -124,7 +124,8 @@ export async function laadMeta(admin: SupabaseClient, userId: string): Promise<U
 export async function laadInvoer(admin: SupabaseClient, userId: string, meta: FinMeta & { klanten: Map<string, PtKlant[]> }, periode: { van: string; tot: string }): Promise<Uit<Invoer>> {
   const [tr, kop, ses, fac, ter] = await Promise.all([
     admin.from('pt_fin_transacties').select('id, datum, bedrag_incl, btw_bp, vestiging_id, klant_sleutel').eq('user_id', userId).gte('datum', periode.van).lte('datum', periode.tot),
-    admin.from('pt_fin_koppelingen').select('klant_sleutel, persoon_id, geldig_vanaf, geldig_tot').eq('user_id', userId).lte('geldig_vanaf', periode.tot),
+    // Nieuwste eerst: na een correctie gaat de nieuwe koppeling voor.
+    admin.from('pt_fin_koppelingen').select('klant_sleutel, persoon_id, geldig_vanaf, geldig_tot').eq('user_id', userId).lte('geldig_vanaf', periode.tot).order('aangemaakt_op', { ascending: false }),
     admin.from('pt_sessies').select('persoon_id, klant_id, datum, begintijd, duur_min').eq('user_id', userId).eq('uitkomst', 'gegeven').gte('datum', periode.van).lte('datum', periode.tot),
     admin.from('pt_fin_facturen').select('id, factuurdatum, excl, btw, btw_aftrekbaar, soort, vestiging_id, categorie_id, terugkerend_id').eq('user_id', userId).eq('status', 'goedgekeurd').gte('factuurdatum', periode.van).lte('factuurdatum', periode.tot),
     admin.from('pt_fin_terugkerend').select('id, excl, btw, btw_aftrekbaar, soort, vestiging_id, categorie_id, frequentie, start, eind, actief').eq('user_id', userId),
