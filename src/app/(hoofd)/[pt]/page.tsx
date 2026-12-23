@@ -17,6 +17,9 @@ import { haalBelangrijkVoorPt } from '@/lib/lifeos/pt-dashboard/belangrijk-opsla
 import { Belangrijk } from '@/components/lifeos/pt-dashboard/Belangrijk'
 import { KlantMomenten } from '@/components/lifeos/pt-dashboard/KlantMomenten'
 import { ptTaken } from '@/lib/lifeos/pt-dashboard/pt-taken'
+import { SessiesDezeWeek } from '@/components/lifeos/pt-dashboard/SessiesDezeWeek'
+import { haalSessies } from '@/lib/lifeos/pt-dashboard/sessies-opslag'
+import { maandagVanDag } from '@/lib/lifeos/pt-dashboard/sessies'
 import { PushMeldingen } from '@/components/lifeos/pt-dashboard/PushMeldingen'
 import { ptPubliekeSleutel } from '@/lib/lifeos/pt-push/sleutels'
 
@@ -33,14 +36,15 @@ export default async function PtOverzichtPagina({ params }: { params: Promise<{ 
   if (!g.leads || !g.klanten) return <Foutmelding bericht="Je gegevens konden niet geladen worden. Vernieuw de pagina." />
   const club = meestGebruikteClub(g.leads, g.klanten)
   const s = await ptSessie(pt)
-  const [stand, groeiplan, belangrijk] = s
+  const [stand, groeiplan, belangrijk, sessies] = s
     ? await Promise.all([
         haalDossierStand(s.admin, g.link, g.klanten.map((k) => k.id)),
         zietGroeiplan(g.link.rol) ? haalGroeiplan(s.admin, g.link.userId) : null,
         // "Belangrijk" is een extra laag: niet leesbaar → het startscherm zonder dat blok.
         haalBelangrijkVoorPt(s.admin, g.link.userId, g.link.persoonId),
+        haalSessies(s.admin, g.link, g.klanten.map((k) => k.id), maandagVanDag(g.vandaag)),
       ])
-    : [new Map(), null, null]
+    : [new Map(), null, null, null]
   const taken = dossierTaken(g.klanten, stand, g.vandaag)
   return (
     <>
@@ -54,6 +58,7 @@ export default async function PtOverzichtPagina({ params }: { params: Promise<{ 
         doelen={doelenWeergave(g.doelen, g.leads, g.klanten, g.vandaag)}
         leads={g.leads}
       />
+      {sessies ? <SessiesDezeWeek code={g.link.code} vandaag={g.vandaag} klanten={g.klanten} begin={sessies} /> : null}
       <DossiersDezeWeek code={g.link.code} taken={taken} />
       <KlantMomenten code={g.link.code} taken={ptTaken(g.leads, g.klanten, stand, g.vandaag)} />
       {g.link.rol === 'pt' ? <PushMeldingen code={g.link.code} sleutel={ptPubliekeSleutel(process.env)} /> : null}

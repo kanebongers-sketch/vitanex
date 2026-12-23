@@ -4032,6 +4032,11 @@ body {
 .lifeos-root .ptd-push-rij { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .lifeos-root .ptd-push-rij .ptd-hint { flex: 1 1 260px; }
 .lifeos-root .ptd-fout { margin: 8px 0 0; font-size: 13px; color: var(--status-aandacht); }
+.lifeos-root .ptd-sessies-dag { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 13px; color: var(--text-3); }
+.lifeos-root .ptd-sessies-dag .ptd-invoer { width: auto; min-width: 150px; }
+.lifeos-root .ptd-sessie-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+.lifeos-root .ptd-sessie-chips button { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; }
+.lifeos-root .ptd-sessie-knoppen { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
 .lifeos-root .ptd-weekblok { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 148px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-card); font: inherit; text-align: left; color: var(--text); }
 .lifeos-root .ptd-weekblok-week { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
 .lifeos-root .ptd-weekblok-stand { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }

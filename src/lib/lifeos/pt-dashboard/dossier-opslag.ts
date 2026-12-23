@@ -69,7 +69,7 @@ async function eigenKlant(admin: SupabaseClient, link: LeadLink, klantId: string
   return data !== null
 }
 
-async function metKlant<T>(admin: SupabaseClient, link: LeadLink, klantId: string, doe: () => Promise<DossierUitkomst<T>>): Promise<DossierUitkomst<T>> {
+export async function metKlant<T>(admin: SupabaseClient, link: LeadLink, klantId: string, doe: () => Promise<DossierUitkomst<T>>): Promise<DossierUitkomst<T>> {
   const eigen = await eigenKlant(admin, link, klantId)
   if (eigen === null) return { ok: false, reden: 'db' }
   return eigen ? doe() : { ok: false, reden: 'niet_gevonden' }
