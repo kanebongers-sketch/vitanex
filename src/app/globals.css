@@ -4029,6 +4029,9 @@ body {
 .lifeos-root .ptd-patroon-wanneer { color: var(--text-2); font-variant-numeric: tabular-nums; }
 .lifeos-root .ptd-patroon-knoppen { display: flex; flex-wrap: wrap; gap: 8px; }
 .lifeos-root .ptd-weekblokken { display: flex; flex-wrap: wrap; gap: 8px; }
+.lifeos-root .ptd-push-rij { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.lifeos-root .ptd-push-rij .ptd-hint { flex: 1 1 260px; }
+.lifeos-root .ptd-fout { margin: 8px 0 0; font-size: 13px; color: var(--status-aandacht); }
 .lifeos-root .ptd-weekblok { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 148px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-card); font: inherit; text-align: left; color: var(--text); }
 .lifeos-root .ptd-weekblok-week { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
 .lifeos-root .ptd-weekblok-stand { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }

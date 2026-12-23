@@ -4,6 +4,7 @@ import { KlantenBeheer } from '@/components/lifeos/pt-dashboard/KlantenBeheer'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 import { EigenaarKlanten } from '@/components/lifeos/pt-eigenaar/EigenaarKlanten'
 import { param } from '@/components/lifeos/pt-eigenaar/FilterRij'
+import { OPEN_STATUSSEN } from '@/lib/lifeos/leads/leads'
 
 // /<naam>/klanten — de PT-klanten met hun abonnement (eigenaar: van het hele team).
 
@@ -30,6 +31,7 @@ export default async function KlantenPagina({ params, searchParams }: Props) {
       begin={g.klanten}
       standaardClub={meestGebruikteClub(g.leads ?? [], g.klanten)}
       vanLead={lead && !alGekoppeld ? { id: lead.id, naam: lead.naam, contact: lead.contact, club: lead.club } : null}
+      kiesLeads={(g.leads ?? []).filter((l) => OPEN_STATUSSEN.includes(l.status)).map((l) => ({ id: l.id, naam: l.naam, contact: l.contact, club: l.club }))}
       startNieuw={zoek.nieuw === '1'}
     />
     </>

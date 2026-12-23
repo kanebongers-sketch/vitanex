@@ -231,6 +231,7 @@ export async function logIn(admin: SupabaseClient, link: LeadLink, pin: string, 
   const sessie = await maakSessie(admin, link.persoonId, nu)
   if (!sessie) return { staat: 'db' }
   await admin.from('pt_lead_links').update(TELLERS_SCHOON).eq('persoon_id', link.persoonId)
+  await merkActief(admin, link.persoonId, nu)
   return { staat: 'ok', ...sessie }
 }
 
@@ -272,6 +273,16 @@ async function maakSessie(admin: SupabaseClient, persoonId: string, nu: Date, du
   if (error) return null
   await snoeiSessies(admin, persoonId, nu)
   return { token, verlooptOp }
+}
+
+/**
+ * "Laatst actief" op de link (migratie 505): sessies worden opgeruimd, dit blijft
+ * staan, zodat het teamoverzicht laat zien wie de app gebruikt. Hooguit een keer
+ * per uur (zie `beoordeelSessie`). Een fout hier mag inloggen nooit tegenhouden.
+ */
+async function merkActief(admin: SupabaseClient, persoonId: string, nu: Date): Promise<void> {
+  const { error } = await admin.from('pt_lead_links').update({ laatst_actief_op: nu.toISOString() }).eq('persoon_id', persoonId)
+  if (error) console.warn('[pt-links] laatst actief niet bijgewerkt', error.message)
 }
 
 /** Verlopen sessies weg; daarna blijven hooguit MAX_SESSIES_PER_PERSOON van de nieuwste over. */
@@ -337,6 +348,7 @@ export async function beoordeelSessie(admin: SupabaseClient, link: LeadLink, tok
   }
   if (t - laatst > SESSIE_AANRAAK_MS) {
     await admin.from('pt_lead_sessies').update({ laatst_gebruikt_op: nu.toISOString() }).eq('token_hash', hash)
+    await merkActief(admin, link.persoonId, nu)
   }
   return true
 }
