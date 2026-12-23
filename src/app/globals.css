@@ -4032,8 +4032,8 @@ body {
 .lifeos-root .ptd-push-rij { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .lifeos-root .ptd-push-rij .ptd-hint { flex: 1 1 260px; }
 .lifeos-root .ptd-fout { margin: 8px 0 0; font-size: 13px; color: var(--status-aandacht); }
-.lifeos-root .ptd-sessies-dag { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 13px; color: var(--text-3); }
-.lifeos-root .ptd-sessies-dag .ptd-invoer { width: auto; min-width: 150px; }
+.lifeos-root .ptd-sessies-dag { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 10px; font-size: 13px; color: var(--text-3); }
+.lifeos-root .ptd-sessies-dag .ptd-invoer { width: auto; min-width: 110px; }
 .lifeos-root .ptd-sessie-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
 .lifeos-root .ptd-sessie-chips button { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; }
 .lifeos-root .ptd-sessie-knoppen { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
@@ -4536,3 +4536,20 @@ body {
 .lifeos-root .finx-filterchips button[aria-pressed='true'] { color: var(--brand); border-color: color-mix(in srgb, var(--brand) 50%, var(--line)); }
 .lifeos-root .finx-goed { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--brand-soft, rgba(181, 142, 92, 0.14)); color: var(--text-1); font-size: 14px; }
 .lifeos-root .finx-foutlijst { margin: 6px 0 0; padding-left: 16px; font-size: 12.5px; white-space: normal; max-width: 420px; }
+.lifeos-root .finx-beheer { display: grid; gap: 12px; padding: 12px 0 4px; }
+.lifeos-root .finx-medewerker-kop { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; cursor: pointer; list-style: none; }
+.lifeos-root .finx-medewerker-kop::-webkit-details-marker { display: none; }
+.lifeos-root .finx-vestigingkeuze { display: flex; flex-wrap: wrap; gap: 8px 16px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 0; }
+.lifeos-root .finx-vestigingkeuze legend { padding: 0 6px; font-size: 12px; font-weight: 600; color: var(--text-3); }
+.lifeos-root .finx-vestigingkeuze label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.lifeos-root .finx-caption { text-align: left; font-size: 12px; color: var(--text-3); padding-bottom: 6px; }
+.lifeos-root .finx-vink { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-1); }
+.lifeos-root .finx-werktijden { display: grid; gap: 6px; }
+.lifeos-root .finx-werkdag { display: grid; grid-template-columns: minmax(130px, 1fr) auto auto; gap: 8px; align-items: center; }
+.lifeos-root .finx-werkdag input[type='time'] { font: inherit; font-size: 14px; color: var(--text-1); background: var(--bg-app, #0a0b09); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; }
+.lifeos-root .finx-werkdag input:disabled { opacity: 0.4; }
+.lifeos-root .finx-sub-details { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 6px; }
+.lifeos-root .finx-sub-details summary { cursor: pointer; font-weight: 600; }
+.lifeos-root .finx-definities-lijst { display: grid; gap: 10px; margin: 0; }
+.lifeos-root .finx-definities-lijst dt { font-weight: 600; }
+.lifeos-root .finx-definities-lijst dd { margin: 2px 0 0; color: var(--text-2); font-size: 14px; }

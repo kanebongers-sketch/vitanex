@@ -6,7 +6,7 @@ const klant = (id: string, over: Partial<PtKlant> = {}): PtKlant => ({
   id, naam: id, contact: null, duoPartner: null, club: 'eersel', abonnement: '2x', startdatum: '2026-11-01', status: 'actief', opgezegdOp: null,
   notitie: null, leadId: null, prijsAfwijkend: null, stopReden: null, referralGevraagdOp: null, bevrorenVan: null, bevrorenTot: null, ...over,
 })
-const s = (klantId: string, datum: string, uitkomst: Sessie['uitkomst'], id = `${klantId}-${datum}-${uitkomst}`): Sessie => ({ id, klantId, datum, uitkomst })
+const s = (klantId: string, datum: string, uitkomst: Sessie['uitkomst'], id = `${klantId}-${datum}-${uitkomst}`): Sessie => ({ id, klantId, datum, uitkomst, begintijd: null, duurMin: 60 })
 const VANDAAG = '2027-01-13' // woensdag
 
 describe('sessies', () => {
@@ -44,7 +44,10 @@ describe('sessies', () => {
   })
 
   test('invoer: geen toekomst, niet te ver terug, geldige uitkomst', () => {
-    expect(leesSessieInvoer({ datum: VANDAAG, uitkomst: 'gegeven' }, VANDAAG)).toEqual({ ok: true, waarde: { datum: VANDAAG, uitkomst: 'gegeven' } })
+    expect(leesSessieInvoer({ datum: VANDAAG, uitkomst: 'gegeven' }, VANDAAG)).toEqual({ ok: true, waarde: { datum: VANDAAG, uitkomst: 'gegeven', begintijd: null, duurMin: 60 } })
+    expect(leesSessieInvoer({ datum: VANDAAG, uitkomst: 'gegeven', begintijd: '19:30', duurMin: 45 }, VANDAAG)).toEqual({ ok: true, waarde: { datum: VANDAAG, uitkomst: 'gegeven', begintijd: '19:30', duurMin: 45 } })
+    expect(leesSessieInvoer({ datum: VANDAAG, uitkomst: 'gegeven', begintijd: '25:00' }, VANDAAG).ok).toBe(false)
+    expect(leesSessieInvoer({ datum: VANDAAG, uitkomst: 'gegeven', duurMin: 5 }, VANDAAG).ok).toBe(false)
     expect(leesSessieInvoer({ datum: '2027-01-14', uitkomst: 'gegeven' }, VANDAAG).ok).toBe(false)
     expect(leesSessieInvoer({ datum: '2026-10-01', uitkomst: 'gegeven' }, VANDAAG).ok).toBe(false)
     expect(leesSessieInvoer({ datum: VANDAAG, uitkomst: 'weg' }, VANDAAG).ok).toBe(false)
