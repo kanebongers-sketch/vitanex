@@ -240,6 +240,34 @@ export async function zetWachtwoord(admin: SupabaseClient, link: LeadLink, nieuw
   return nieuweSessie(admin, link, nu)
 }
 
+export type EersteKeerUitkomst = InlogUitkomst | { staat: 'al_gekozen' }
+
+/**
+ * Eerste keer (besluit Kane 26-12-2026): wie nog nooit een wachtwoord had en
+ * waarbij Kane nog geen e-mailadres invulde, maakt zelf e-mailadres en
+ * wachtwoord. Wie als eerste komt, wint (voorwaardelijke update op pin_status);
+ * Kane krijgt een melding (route) en kan een vreemde terugzetten. Staat er al een
+ * adres, dan gaat het via de maillink. Nooit op een beheerderslink.
+ */
+export async function maakEersteAccount(admin: SupabaseClient, link: LeadLink, email: string, wachtwoord: string, nu: Date): Promise<EersteKeerUitkomst> {
+  if (zonderPincode(link)) return { staat: 'geen_pincode' }
+  if (link.pinStatus === 'actief' || link.email) return { staat: 'al_gekozen' }
+  const { data, error } = await admin
+    .from('pt_lead_links')
+    .update({ pin_hash: hashPin(wachtwoord), pin_status: 'actief', pin_aangevraagd_op: nu.toISOString(), wachtwoord_op: nu.toISOString(), ...TELLERS_SCHOON })
+    .eq('persoon_id', link.persoonId)
+    .eq('actief', true)
+    .in('pin_status', ['geen', 'wacht'])
+    .neq('rol', 'beheerder')
+    .select('persoon_id')
+  if (error) return { staat: 'db' }
+  if (!Array.isArray(data) || data.length !== 1) return { staat: 'al_gekozen' }
+  const { error: fout } = await admin.from('crm_personen').update({ email }).eq('id', link.persoonId).eq('user_id', link.userId)
+  if (fout) return { staat: 'db' }
+  await admin.from('pt_lead_sessies').delete().eq('persoon_id', link.persoonId)
+  return nieuweSessie(admin, link, nu)
+}
+
 /** Het geheim controleren met de bruteforce-rem; null = klopt. */
 async function controleer(admin: SupabaseClient, link: LeadLink, geheim: string, nu: Date): Promise<InlogUitkomst | null> {
   if (zonderPincode(link)) return { staat: 'geen_pincode' }

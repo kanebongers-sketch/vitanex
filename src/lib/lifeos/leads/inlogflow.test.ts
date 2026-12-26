@@ -8,7 +8,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
-const links = vi.hoisted(() => ({ vindLink: vi.fn(), sessieGeldig: vi.fn(), logIn: vi.fn(), wijzigWachtwoord: vi.fn(), startBeheerSessie: vi.fn() }))
+const links = vi.hoisted(() => ({ vindLink: vi.fn(), sessieGeldig: vi.fn(), maakEersteAccount: vi.fn(), logIn: vi.fn(), wijzigWachtwoord: vi.fn(), startBeheerSessie: vi.fn() }))
 const mail = vi.hoisted(() => ({ maakMaillink: vi.fn(), gebruikMaillink: vi.fn(), verstuur: vi.fn(), update: vi.fn() }))
 vi.mock('@/lib/lifeos/leads/maillink', () => ({ maakMaillink: mail.maakMaillink, gebruikMaillink: mail.gebruikMaillink }))
 vi.mock('resend', () => ({ Resend: class { emails = { send: mail.verstuur } } }))
@@ -22,6 +22,7 @@ vi.mock('@/lib/utils/rate-limit', () => ({ isRateLimited: () => false }))
 import { POST as maillinkRoute } from '@/app/api/pt/[code]/maillink/route'
 import { POST as nieuwRoute } from '@/app/api/pt/[code]/nieuw-wachtwoord/route'
 import { POST as emailRoute } from '@/app/api/pt/[code]/email/route'
+import { POST as eersteRoute } from '@/app/api/pt/[code]/eerste-keer/route'
 import { POST as inloggenRoute } from '@/app/api/pt/[code]/inloggen/route'
 import { POST as wachtwoordRoute } from '@/app/api/pt/[code]/wachtwoord/route'
 import { POST as beheerSessieRoute } from '@/app/api/lifeos/pt-app/sessie/route'
@@ -86,6 +87,30 @@ describe('nieuw wachtwoord met de maillink', () => {
     expect((await nieuwRoute(req('/api/pt/joey/nieuw-wachtwoord', { token, wachtwoord: 'kort1' }), ctx('joey'))).status).toBe(400)
     expect((await nieuwRoute(req('/api/pt/joey/nieuw-wachtwoord', { token: 'kort', wachtwoord: 'Zomer2027rennen' }), ctx('joey'))).status).toBe(410)
     expect(mail.gebruikMaillink).not.toHaveBeenCalled()
+  })
+})
+
+describe('eerste keer zelf een account maken', () => {
+  it('goed → ingelogd, en Kane krijgt een melding met naam en adres (zonder wachtwoord)', async () => {
+    links.maakEersteAccount.mockResolvedValue({ staat: 'ok', token: 'sessie', verlooptOp: new Date('2027-01-01T00:00:00Z') })
+    const r = await eersteRoute(req('/api/pt/joey/eerste-keer', { email: 'Joey@Voorbeeld.nl', wachtwoord: 'Zomer2027rennen' }), ctx('joey'))
+    expect(r.status).toBe(200)
+    expect(r.headers.get('set-cookie')).toContain(`${sessieCookieNaam('joey')}=sessie`)
+    expect(links.maakEersteAccount.mock.calls[0][2]).toBe('joey@voorbeeld.nl')
+    const melding = mail.verstuur.mock.calls[0][0] as { subject: string; text: string }
+    expect(melding.subject).toContain('Joey')
+    expect(melding.text).toContain('joey@voorbeeld.nl')
+    expect(melding.text).not.toContain('Zomer2027rennen')
+  })
+  it('bestaat al → 409 zonder melding; zwak of geen adres → 400; vreemde site → 403', async () => {
+    links.maakEersteAccount.mockResolvedValue({ staat: 'al_gekozen' })
+    expect((await eersteRoute(req('/api/pt/joey/eerste-keer', { email: 'a@voorbeeld.nl', wachtwoord: 'Zomer2027rennen' }), ctx('joey'))).status).toBe(409)
+    expect(mail.verstuur).not.toHaveBeenCalled()
+    links.maakEersteAccount.mockClear()
+    expect((await eersteRoute(req('/api/pt/joey/eerste-keer', { email: 'a@voorbeeld.nl', wachtwoord: 'kort1' }), ctx('joey'))).status).toBe(400)
+    expect((await eersteRoute(req('/api/pt/joey/eerste-keer', { email: 'geen', wachtwoord: 'Zomer2027rennen' }), ctx('joey'))).status).toBe(400)
+    expect((await eersteRoute(req('/api/pt/joey/eerste-keer', { email: 'a@voorbeeld.nl', wachtwoord: 'Zomer2027rennen' }, { 'sec-fetch-site': 'cross-site' }), ctx('joey'))).status).toBe(403)
+    expect(links.maakEersteAccount).not.toHaveBeenCalled()
   })
 })
 

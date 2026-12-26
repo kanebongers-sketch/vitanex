@@ -98,7 +98,7 @@ export default async function PtLayout({ children, params }: Props) {
               boventitel={`Personal Training · ${ROL_LABEL[s.link.rol]}${s.link.clubs.length > 0 ? ` · ${clubsLabel(s.link.clubs)}` : ''}`}
               titel={`Hoi ${s.link.naam}`}
             />
-            {s.link.rol === 'beheerder' ? <HoofdaccountLogin /> : <PinPoort code={s.link.code} pinStatus={s.link.pinStatus} />}
+            {s.link.rol === 'beheerder' ? <HoofdaccountLogin /> : <PinPoort code={s.link.code} pinStatus={s.link.pinStatus} heeftEmail={s.link.email !== null} />}
           </>
         )}
         <footer className="ff-voet">

@@ -9,7 +9,7 @@
 
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { logIn, sessieGeldig, startBeheerSessie, wijzigWachtwoord, type LeadLink } from './links'
+import { logIn, maakEersteAccount, sessieGeldig, startBeheerSessie, wijzigWachtwoord, type LeadLink } from './links'
 import { gebruikMaillink, maakMaillink } from './maillink'
 import { MAX_LINKS_PER_UUR } from './maillink-regels'
 import { pinKlopt } from './pin'
@@ -94,6 +94,7 @@ beforeEach(() => {
   tabellen.pt_lead_links = [linkRij(joey()), linkRij(kane())]
   tabellen.pt_lead_sessies = []
   tabellen.pt_wachtwoord_links = []
+  tabellen.crm_personen = [{ id: JOEY, user_id: USER, email: null }]
 })
 
 describe('logIn', () => {
@@ -274,6 +275,30 @@ describe('maillink (besluit Kane 26-12-2026)', () => {
   })
   it('nooit op een beheerderslink', async () => {
     expect(await gebruikMaillink(admin, kane(), 'x'.repeat(43), NIEUW, NU)).toEqual({ staat: 'geen_pincode' })
+  })
+})
+
+describe('eerste keer zelf een account maken', () => {
+  const W = 'Sterk-wachtwoord-77'
+  it('nog niets: wachtwoord en e-mailadres gezet, meteen ingelogd', async () => {
+    const l = joeyMet({ pinStatus: 'geen', pinHash: null, wachtwoord: false, email: null })
+    expect((await maakEersteAccount(admin, l, 'joey@voorbeeld.nl', W, NU)).staat).toBe('ok')
+    expect(rij(JOEY).pin_status).toBe('actief')
+    expect(pinKlopt(W, String(rij(JOEY).pin_hash))).toBe(true)
+    expect(tabellen.crm_personen[0].email).toBe('joey@voorbeeld.nl')
+    expect(sessies(JOEY)).toHaveLength(1)
+  })
+  it('wie als eerste komt wint: een tweede poging verandert niets', async () => {
+    const l = joeyMet({ pinStatus: 'geen', pinHash: null, wachtwoord: false, email: null })
+    await maakEersteAccount(admin, l, 'joey@voorbeeld.nl', W, NU)
+    expect(await maakEersteAccount(admin, l, 'vreemd@voorbeeld.nl', 'Ander-wachtwoord-99', NU)).toEqual({ staat: 'al_gekozen' })
+    expect(tabellen.crm_personen[0].email).toBe('joey@voorbeeld.nl')
+    expect(pinKlopt(W, String(rij(JOEY).pin_hash))).toBe(true)
+  })
+  it('al een wachtwoord, of Kane vulde al een adres in: niet via deze weg; beheerder nooit', async () => {
+    expect(await maakEersteAccount(admin, joey(), 'x@voorbeeld.nl', W, NU)).toEqual({ staat: 'al_gekozen' })
+    expect(await maakEersteAccount(admin, joeyMet({ pinStatus: 'geen', pinHash: null, email: 'kane-vulde@voorbeeld.nl' }), 'x@voorbeeld.nl', W, NU)).toEqual({ staat: 'al_gekozen' })
+    expect(await maakEersteAccount(admin, { ...kane(), pinStatus: 'geen', email: null }, 'x@voorbeeld.nl', W, NU)).toEqual({ staat: 'geen_pincode' })
   })
 })
 

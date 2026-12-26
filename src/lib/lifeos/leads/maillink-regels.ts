@@ -53,3 +53,13 @@ export function bouwMaillinkMail(naam: string, url: string, eerste: boolean): { 
 </div>`
   return { onderwerp, tekst, html }
 }
+
+/** Melding aan Kane: iemand maakte de eerste keer zelf een account. Zonder wachtwoord, alleen wie en welk adres. */
+export function bouwAccountMelding(naam: string, rol: string, email: string, paginaUrl: string): { onderwerp: string; tekst: string; html: string } {
+  const onderwerp = `PT-app: ${naam} heeft een account gemaakt`
+  const regels = [
+    `${naam} (${rol}) heeft op ${paginaUrl} zelf een account gemaakt met het e-mailadres ${email}.`,
+    'Klopt dit niet? Vraag Claude om dit account terug te zetten: het wachtwoord en e-mailadres gaan dan leeg en alle toestellen worden uitgelogd.',
+  ]
+  return { onderwerp, tekst: regels.join('\n\n'), html: regels.map((r) => `<p style="font-family:system-ui,sans-serif">${escape(r)}</p>`).join('') }
+}

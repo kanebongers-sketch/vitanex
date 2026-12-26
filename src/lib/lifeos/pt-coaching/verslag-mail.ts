@@ -9,7 +9,8 @@ import { maakVerslagPdf, verslagBestandsnaam, type VerslagPdfInvoer } from './pd
 const MAIL_VAN = 'MentaForce <onboarding@resend.dev>'
 const DATUM = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'long', timeZone: 'Europe/Amsterdam' })
 
-function ontvanger(): string {
+/** Kane's eigen inbox (dezelfde als de dagmail); ook voor meldingen uit de PT-app. */
+export function ontvanger(): string {
   return process.env.LIFEOS_DAGPLANNING_MAIL?.trim() || 'kanebongers@gmail.com'
 }
 
