@@ -59,8 +59,10 @@ export async function EigenaarTeam({ code }: { code: string }) {
         </div>
         <p className="ptd-hint">Een 0 betekent: niets ingevuld in de app — niet per se niets gedaan.</p>
       </TeamOverzichtWeergave>
-      <StopRedenen o={stopOverzicht(team, klanten)} />
-      {g.link.rol === 'beheerder' || g.link.rol === 'eigenaar' ? <AppGebruik admin={g.admin} userId={g.link.userId} team={team} /> : null}
+      <div className="ptd-duo">
+        <StopRedenen o={stopOverzicht(team, klanten)} />
+        {g.link.rol === 'beheerder' || g.link.rol === 'eigenaar' ? <AppGebruik admin={g.admin} userId={g.link.userId} team={team} /> : null}
+      </div>
     </>
   )
 }

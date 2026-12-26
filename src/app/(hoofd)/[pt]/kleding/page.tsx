@@ -52,21 +52,23 @@ export default async function KledingPagina({ params }: { params: Promise<{ pt: 
         <Tegel getal={String(kleding.artikelen.length)} label="Artikelen" uitleg="soorten kleding" />
       </div>
 
-      <section className="ptd-sectie" aria-labelledby="kl-voorraad-kop">
-        <div className="ptd-sectiekop">
-          <h2 id="kl-voorraad-kop">Voorraad Eersel</h2>
-          <span>{beheerder ? 'pas een aantal aan en druk op Enter' : 'per artikel en maat'}</span>
-        </div>
-        <VoorraadTabel artikelen={kleding.artikelen} voorraad={kleding.voorraad} magBewerken={beheerder} />
-        {beheerder ? <ArtikelFormulier /> : null}
-      </section>
-
-      {beheerder ? (
-        <section className="ptd-sectie" aria-labelledby="kl-uit-sectie">
-          <h2 id="kl-uit-sectie" className="sr-only">Uitgeven</h2>
-          <UitgifteFormulier artikelen={kleding.artikelen} voorraad={kleding.voorraad} team={team} vandaag={dagSleutelNl(new Date())} />
+      <div className="ptd-duo">
+        <section className="ptd-sectie" aria-labelledby="kl-voorraad-kop">
+          <div className="ptd-sectiekop">
+            <h2 id="kl-voorraad-kop">Voorraad Eersel</h2>
+            <span>{beheerder ? 'pas een aantal aan en druk op Enter' : 'per artikel en maat'}</span>
+          </div>
+          <VoorraadTabel artikelen={kleding.artikelen} voorraad={kleding.voorraad} magBewerken={beheerder} />
+          {beheerder ? <ArtikelFormulier /> : null}
         </section>
-      ) : null}
+
+        {beheerder ? (
+          <section className="ptd-sectie" aria-labelledby="kl-uit-sectie">
+            <h2 id="kl-uit-sectie" className="sr-only">Uitgeven</h2>
+            <UitgifteFormulier artikelen={kleding.artikelen} voorraad={kleding.voorraad} team={team} vandaag={dagSleutelNl(new Date())} />
+          </section>
+        ) : null}
+      </div>
 
       <section className="ptd-sectie" aria-labelledby="kl-bezit-kop">
         <div className="ptd-sectiekop">

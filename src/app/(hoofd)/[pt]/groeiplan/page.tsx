@@ -63,13 +63,17 @@ export default async function GroeiplanPagina({ params }: { params: Promise<{ pt
             : 'Het plan van Fit Factory PT: waar we op focussen, wat jij kunt doen en hoe we ervoor staan.'}
         </p>
       </FfHero>
-      <GroeiFocus focus={plan.focus} bijgewerkt={bijgewerkt} />
+      <div className="ptd-duo">
+        <GroeiFocus focus={plan.focus} bijgewerkt={bijgewerkt} />
+        <GroeiActies acties={actiesVoor(plan, rol === 'pt' || clubmanager ? rol : 'alles')} toonVoor={magAanpassen} />
+      </div>
       {magAanpassen ? <GroeiplanBewerken code={s.link.code} plan={plan} /> : null}
-      <GroeiActies acties={actiesVoor(plan, rol === 'pt' || clubmanager ? rol : 'alles')} toonVoor={magAanpassen} />
       {rol === 'pt' ? (
         <>
-          <GroeiTegels titel="Jouw cijfers" c={groeiCijfers(g.leads.get(s.link.persoonId) ?? [], g.klanten.get(s.link.persoonId) ?? [], vandaag)} />
-          {eigen ? <JouwAfspraak {...jouwAfspraak(g, s.link.persoonId, eigen.get(s.link.persoonId) ?? null, vandaag)} /> : null}
+          <div className="ptd-duo">
+            <GroeiTegels titel="Jouw cijfers" c={groeiCijfers(g.leads.get(s.link.persoonId) ?? [], g.klanten.get(s.link.persoonId) ?? [], vandaag)} />
+            {eigen ? <JouwAfspraak {...jouwAfspraak(g, s.link.persoonId, eigen.get(s.link.persoonId) ?? null, vandaag)} /> : null}
+          </div>
           {(g.leads.get(s.link.persoonId) ?? []).length > 0 ? (
             <section className="ptd-sectie" aria-labelledby="trend-kop">
               <div className="ptd-sectiekop">
