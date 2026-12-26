@@ -4178,7 +4178,7 @@ body {
   .lifeos-root.ff .ff-hero picture, .lifeos-root.ff .ff-hero::after { display: none; }
   .lifeos-root.ff .ff-hero-tekst { padding: 10px 0 2px; }
   .lifeos-root.ff .ff-hero h1, .lifeos-root.ff .ff-hero.ff-hero-klein h1 { font-size: 52px; color: var(--text-1); }
-  .lifeos-root.ff .ff-hero-sub { color: var(--text-2); max-width: 70ch; }
+  .lifeos-root.ff .ff-hero .ff-hero-sub { color: var(--text-2); max-width: 70ch; }
 }
 /* Home: twee onderdelen naast elkaar op de pc (Te doen naast Sessies, cijfers naast Groeiplan). */
 .lifeos-root .ptd-duo { display: grid; gap: 22px; min-width: 0; }
