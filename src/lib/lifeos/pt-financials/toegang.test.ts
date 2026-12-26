@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { LINK_ROLLEN, zietFinancials } from '@/lib/lifeos/leads/links'
+import { NAV } from '@/components/lifeos/pt-dashboard/nav-items'
 
 // Bewaker (besluit Kane 23-12-2026): PT Financials is alleen voor Kane en de
 // eigenaren. Een PT'er of clubmanager ziet er NOOIT iets van. Deze test faalt
@@ -57,13 +58,7 @@ describe('PT Financials: alleen Kane en de eigenaren', () => {
   })
 
   test('geen tab Financials voor PT\'ers en clubmanagers', () => {
-    const nav = readFileSync(join(SRC, 'components', 'lifeos', 'pt-dashboard', 'PtNav.tsx'), 'utf8')
-    const regel = (naam: string) => nav.split('\n').find((r) => r.startsWith(`const ${naam}: Item[] =`)) ?? ''
-    for (const naam of ['ITEMS', 'CLUBMANAGER_ITEMS']) {
-      expect(regel(naam), naam).not.toBe('')
-      expect(regel(naam), naam).not.toMatch(/FINANCIALS|financials/)
-    }
-    expect(regel('EIGENAAR_ITEMS')).toMatch(/FINANCIALS/)
-    expect(regel('BEHEERDER_ITEMS')).toMatch(/FINANCIALS/)
+    const paden = (rol: keyof typeof NAV) => [...NAV[rol].vast, ...NAV[rol].meer].map((i) => i.pad)
+    for (const rol of LINK_ROLLEN) expect(paden(rol).includes('/financials'), rol).toBe(zietFinancials(rol))
   })
 })

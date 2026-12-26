@@ -107,11 +107,13 @@ export interface LeadLink {
   geblokkeerdTot: string | null
   /** Hoe vaak de link achter elkaar geblokkeerd raakte (migratie 361); een goede pin of een reset zet 'm op 0. */
   blokkades: number
+  /** Is het geheim al een wachtwoord (migratie 509)? Nee = nog een oude pincode van 6 cijfers. */
+  wachtwoord: boolean
   /** Alleen bij een clubmanager: zijn club(s) (migratie 367); anders leeg. */
   clubs: readonly Club[]
 }
 
-const LINK_KOLOMMEN = 'rol, user_id, persoon_id, code, actief, pin_hash, pin_status, mislukt, geblokkeerd_tot, blokkades, clubs'
+const LINK_KOLOMMEN = 'rol, user_id, persoon_id, code, actief, pin_hash, pin_status, mislukt, geblokkeerd_tot, blokkades, clubs, wachtwoord_op'
 
 /** Bij welke CRM-groep elke rol hoort: een PT'er zit in het PT-team, een eigenaar in management. */
 const GROEP_VOOR_ROL: Record<LinkRol, string> = { pt: 'pt_team', eigenaar: 'management', beheerder: 'management', clubmanager: 'management' }
@@ -154,6 +156,7 @@ export async function vindLink(admin: SupabaseClient, code: string): Promise<Lea
     mislukt: link.mislukt ?? 0,
     geblokkeerdTot: link.geblokkeerd_tot,
     blokkades: typeof link.blokkades === 'number' ? link.blokkades : 0,
+    wachtwoord: link.wachtwoord_op != null,
     clubs: rol === 'clubmanager' ? clubs : [],
   }
 }
@@ -186,7 +189,7 @@ export async function kiesPin(admin: SupabaseClient, link: LeadLink, pin: string
   const hash = hashPin(pin)
   const { data, error } = await admin
     .from('pt_lead_links')
-    .update({ pin_hash: hash, pin_status: 'wacht', pin_aangevraagd_op: nu.toISOString(), ...TELLERS_SCHOON })
+    .update({ pin_hash: hash, pin_status: 'wacht', pin_aangevraagd_op: nu.toISOString(), wachtwoord_op: nu.toISOString(), ...TELLERS_SCHOON })
     .eq('persoon_id', link.persoonId)
     .eq('pin_status', 'geen')
     .neq('rol', 'beheerder')
@@ -198,6 +201,8 @@ export async function kiesPin(admin: SupabaseClient, link: LeadLink, pin: string
 export type InlogUitkomst =
   | { staat: 'ok'; token: string; verlooptOp: Date }
   | { staat: 'fout'; over: number }
+  /** Oude pincode klopte: kies nu een wachtwoord (geen sessie tot dan). */
+  | { staat: 'kies_wachtwoord' }
   | { staat: 'geblokkeerd'; totOp: string }
   /** Te vaak geblokkeerd: dicht tot Kane de pincode reset. */
   | { staat: 'gesloten' }
@@ -214,15 +219,44 @@ export type InlogUitkomst =
  *   2. na MAX_BLOKKADES blokkades gaat de link dicht tot Kane reset;
  *   3. de route erboven remt daarnaast per IP (toegang.ts).
  */
-export async function logIn(admin: SupabaseClient, link: LeadLink, pin: string, nu: Date): Promise<InlogUitkomst> {
+export async function logIn(admin: SupabaseClient, link: LeadLink, geheim: string, nu: Date): Promise<InlogUitkomst> {
+  const fout = await controleer(admin, link, geheim, nu)
+  if (fout) return fout
+  // Nog een oude pincode: eerst een wachtwoord kiezen (zie `wijzigWachtwoord`), nog geen sessie.
+  if (!link.wachtwoord) return { staat: 'kies_wachtwoord' }
+  return nieuweSessie(admin, link, nu)
+}
+
+/**
+ * Wachtwoord wijzigen met het huidige wachtwoord (of de oude pincode) als bewijs.
+ * Zelfde rem als inloggen. Daarna is elk ander toestel uitgelogd en krijgt dit
+ * toestel een nieuwe sessie. Of het nieuwe wachtwoord sterk genoeg is, toetst de route.
+ */
+export async function wijzigWachtwoord(admin: SupabaseClient, link: LeadLink, oud: string, nieuw: string, nu: Date): Promise<InlogUitkomst> {
+  const fout = await controleer(admin, link, oud, nu)
+  if (fout) return fout
+  const { error } = await admin
+    .from('pt_lead_links')
+    .update({ pin_hash: hashPin(nieuw), wachtwoord_op: nu.toISOString(), ...TELLERS_SCHOON })
+    .eq('persoon_id', link.persoonId)
+    .eq('pin_status', 'actief')
+    .neq('rol', 'beheerder')
+  if (error) return { staat: 'db' }
+  const { error: weg } = await admin.from('pt_lead_sessies').delete().eq('persoon_id', link.persoonId)
+  if (weg) return { staat: 'db' }
+  return nieuweSessie(admin, link, nu)
+}
+
+/** Het geheim controleren met de bruteforce-rem; null = klopt. */
+async function controleer(admin: SupabaseClient, link: LeadLink, geheim: string, nu: Date): Promise<InlogUitkomst | null> {
   if (zonderPincode(link)) return { staat: 'geen_pincode' }
   if (link.pinStatus !== 'actief') return { staat: 'niet_actief' }
   if (link.blokkades >= MAX_BLOKKADES) return { staat: 'gesloten' }
   if (link.geblokkeerdTot && new Date(link.geblokkeerdTot).getTime() > nu.getTime()) return { staat: 'geblokkeerd', totOp: link.geblokkeerdTot }
 
-  // Eerst een poging RESERVEREN (compare-and-set op de teller), dan pas de pin
-  // checken. Zo kunnen tien parallelle verzoeken niet allemaal "poging 1" zijn:
-  // wie de race verliest, krijgt geen pincheck.
+  // Eerst een poging RESERVEREN (compare-and-set op de teller), dan pas het
+  // geheim checken. Zo kunnen tien parallelle verzoeken niet allemaal "poging 1"
+  // zijn: wie de race verliest, krijgt geen check.
   const poging = link.mislukt + 1
   const { data: gereserveerd, error: resFout } = await admin
     .from('pt_lead_links')
@@ -233,14 +267,17 @@ export async function logIn(admin: SupabaseClient, link: LeadLink, pin: string, 
   if (resFout) return { staat: 'db' }
   if (!Array.isArray(gereserveerd) || gereserveerd.length !== 1) return { staat: 'fout', over: Math.max(0, MAX_POGINGEN - poging) }
 
-  if (!pinKlopt(pin, link.pinHash)) {
+  if (!pinKlopt(geheim, link.pinHash)) {
     if (poging < MAX_POGINGEN) return { staat: 'fout', over: MAX_POGINGEN - poging }
     return blokkeer(admin, link, nu)
   }
+  await admin.from('pt_lead_links').update(TELLERS_SCHOON).eq('persoon_id', link.persoonId)
+  return null
+}
 
+async function nieuweSessie(admin: SupabaseClient, link: LeadLink, nu: Date): Promise<InlogUitkomst> {
   const sessie = await maakSessie(admin, link.persoonId, nu)
   if (!sessie) return { staat: 'db' }
-  await admin.from('pt_lead_links').update(TELLERS_SCHOON).eq('persoon_id', link.persoonId)
   await merkActief(admin, link.persoonId, nu)
   return { staat: 'ok', ...sessie }
 }
@@ -373,7 +410,7 @@ export async function beoordeelPin(admin: SupabaseClient, userId: string, persoo
   const basis = admin.from('pt_lead_links')
   const query = actie === 'goedkeuren'
     ? basis.update({ pin_status: 'actief', ...TELLERS_SCHOON }).eq('pin_status', 'wacht')
-    : basis.update({ pin_status: 'geen', pin_hash: null, pin_aangevraagd_op: null, ...TELLERS_SCHOON })
+    : basis.update({ pin_status: 'geen', pin_hash: null, pin_aangevraagd_op: null, wachtwoord_op: null, ...TELLERS_SCHOON })
   const { data, error } = await query.eq('user_id', userId).eq('persoon_id', persoonId).neq('rol', 'beheerder').select('persoon_id')
   if (error) return 'db'
   if (!Array.isArray(data) || data.length === 0) return 'niet_gevonden'
@@ -576,10 +613,10 @@ export async function pinSignalen(
   const wacht = new Set(error || !Array.isArray(data) ? [] : (data as { persoon_id: string }[]).map((r) => r.persoon_id))
   const pts = team
     .filter((p) => wacht.has(p.id))
-    .map((p) => ({ naam: p.naam, tekst: `${p.naam} koos een pincode voor de PT-app — keur goed in Fit Factory PT (Coach).` }))
+    .map((p) => ({ naam: p.naam, tekst: `${p.naam} koos een wachtwoord voor de PT-app — keur goed in Fit Factory PT (Coach).` }))
   const eig = (eigenaren ?? [])
     .filter((e) => e.pinStatus === 'wacht')
-    .map((e) => ({ naam: e.naam, tekst: `${e.naam} (${e.rol}) koos een pincode voor de PT-app — keur goed in Fit Factory PT (Beheer).` }))
+    .map((e) => ({ naam: e.naam, tekst: `${e.naam} (${e.rol}) koos een wachtwoord voor de PT-app — keur goed in Fit Factory PT (Beheer).` }))
   return [...pts, ...eig]
 }
 

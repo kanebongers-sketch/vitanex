@@ -33,7 +33,7 @@ export function WachtendePincodes({ pins }: { pins: readonly WachtendePin[] }) {
   return (
     <section className="ptd-sectie ptd-kaart kl-pins" aria-labelledby="wacht-kop">
       <div className="ptd-sectiekop">
-        <h2 id="wacht-kop"><KeyRound size={18} aria-hidden /> Pincodes goedkeuren · {pins.length}</h2>
+        <h2 id="wacht-kop"><KeyRound size={18} aria-hidden /> Wachtwoorden goedkeuren · {pins.length}</h2>
         <span>vraag eerst de controlecode na</span>
       </div>
       <ul className="ptd-lijst">

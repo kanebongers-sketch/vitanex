@@ -49,7 +49,7 @@ const KLANT_JOEY = '55555555-5555-4555-8555-555555555555'
 const KLANT_OUD = '66666666-6666-4666-8666-666666666666'
 
 const link = (rol: LeadLink['rol'], persoonId: string, code: string): LeadLink => ({
-  rol, userId: USER, persoonId, code, naam: code, pinStatus: 'actief', pinHash: null, mislukt: 0, geblokkeerdTot: null, blokkades: 0, clubs: [],
+  rol, userId: USER, persoonId, code, naam: code, pinStatus: 'actief', pinHash: null, mislukt: 0, geblokkeerdTot: null, blokkades: 0, wachtwoord: true, clubs: [],
 })
 const LINKS: Record<string, LeadLink> = {
   joey: link('pt', JOEY, 'joey'),

@@ -64,7 +64,7 @@ export function bouwClubmail(naam: string, clubNaam: string, week: ClubWeek, app
     '',
     ...(leeg ? ['Er is afgelopen week niets ingevuld.'] : ['Per PT\'er:', ...regels]),
     '',
-    `Alle details (achter je pincode): ${appUrl}`,
+    `Alle details (achter je wachtwoord): ${appUrl}`,
   ].join('\n')
   const rijenHtml = week.rijen
     .map((r) => `<tr><td>${escape(r.naam)}</td><td>${r.nieuweLeads}</td><td>${r.teLaat}</td><td>${r.nieuweKlanten}</td><td>${r.gestopt}</td></tr>`)
@@ -74,7 +74,7 @@ export function bouwClubmail(naam: string, clubNaam: string, week: ClubWeek, app
 <p>Afgelopen week bij de PT in <strong>${escape(clubNaam)}</strong>:<br>
 <strong>${t.nieuweLeads}</strong> nieuwe leads · <strong>${t.teLaat}</strong> opvolgingen te laat · <strong>${t.nieuweKlanten}</strong> nieuwe klanten · <strong>${t.gestopt}</strong> gestopt of opgezegd</p>
 ${leeg ? '<p>Er is afgelopen week niets ingevuld.</p>' : `<table cellpadding="6" style="border-collapse:collapse"><thead><tr><th align="left">PT'er</th><th>Leads</th><th>Te laat</th><th>Nieuwe klanten</th><th>Gestopt</th></tr></thead><tbody>${rijenHtml}</tbody></table>`}
-<p><a href="${escape(appUrl)}">Open de PT-app</a> voor alle details (achter je pincode).</p>
+<p><a href="${escape(appUrl)}">Open de PT-app</a> voor alle details (achter je wachtwoord).</p>
 </div>`
   return { onderwerp, tekst, html }
 }

@@ -94,7 +94,7 @@ export function FfInloggen() {
           {status === 'bezig' ? 'Bezig…' : 'Inloggen'}
         </button>
       </div>
-      <p className="ptd-hint">Ben je PT&apos;er? Ga naar je eigen pagina en log in met je pincode.</p>
+      <p className="ptd-hint">Ben je PT&apos;er? Ga naar je eigen pagina en log in met je wachtwoord.</p>
     </form>
   )
 }

@@ -13,7 +13,7 @@ export function LeadOverzicht({ leads, klanten, pinActief }: { leads: LeadSamenv
         Lead tracker · sinds {DAG.format(new Date(leads.sinds))}
       </p>
       <p style={{ margin: 0, fontSize: 13, color: 'var(--text-1)', lineHeight: 1.5 }}>
-        {pinActief || leads.nieuw > 0 ? leadRegel(leads) : 'Lead-pagina nog niet in gebruik: de pincode is nog niet goedgekeurd.'}
+        {pinActief || leads.nieuw > 0 ? leadRegel(leads) : 'Lead-pagina nog niet in gebruik: het wachtwoord is nog niet goedgekeurd.'}
         {leads.klantenTotaal > 0 ? <span style={{ color: 'var(--text-3)' }}> · {leads.klantenTotaal} klant{leads.klantenTotaal === 1 ? '' : 'en'} ooit via leads</span> : null}
       </p>
       {klanten ? (

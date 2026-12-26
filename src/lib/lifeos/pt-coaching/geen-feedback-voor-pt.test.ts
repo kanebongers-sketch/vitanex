@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { NAV } from '@/components/lifeos/pt-dashboard/nav-items'
 import { join, relative } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { LINK_ROLLEN, zietCoach } from '@/lib/lifeos/leads/links'
@@ -64,10 +65,9 @@ describe('een PT\'er ziet nooit feedback uit coachgesprekken', () => {
   })
 
   test('een PT\'er heeft geen tab Coach', () => {
-    const nav = lees('components/lifeos/pt-dashboard/PtNav.tsx')
-    const items = nav.split('\n').find((r) => r.startsWith('const ITEMS: Item[] ='))
-    expect(items).toBeDefined()
-    expect(items).toContain(".filter((i) => i.pad !== '/coach')")
+    const { vast, meer } = NAV.pt
+    expect([...vast, ...meer].map((i) => i.pad)).not.toContain('/coach')
+    expect([...NAV.clubmanager.vast, ...NAV.clubmanager.meer].map((i) => i.pad)).not.toContain('/coach')
   })
 
   test('de checkup-afspraak die een PT\'er ziet, toont nooit de notitie', () => {

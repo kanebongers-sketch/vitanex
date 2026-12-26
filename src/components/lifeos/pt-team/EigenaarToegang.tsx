@@ -16,7 +16,7 @@ import { ClubmanagerEmail } from './ClubmanagerEmail'
 // als bij een PT'er werkt een gekozen pin pas na jouw goedkeuring met de
 // controlecode. Clubmanagers voeg je hier toe en stop je hier.
 
-const PIN = { geen: 'Nog geen pincode gekozen', wacht: 'Pincode wacht op jou', actief: 'Pincode actief' } as const
+const PIN = { geen: 'Nog geen wachtwoord gekozen', wacht: 'Wachtwoord wacht op jou', actief: 'Wachtwoord actief' } as const
 
 export function EigenaarToegang({ eigenaren, onVernieuw }: { eigenaren: readonly EigenaarRij[]; onVernieuw: () => Promise<void> }) {
   const [bezig, setBezig] = useState<string | null>(null)
@@ -33,7 +33,7 @@ export function EigenaarToegang({ eigenaren, onVernieuw }: { eigenaren: readonly
   }
 
   async function doe(e: EigenaarRij, actie: PinActie) {
-    if (actie === 'resetten' && !window.confirm(`Pincode van ${e.naam} resetten? ${e.naam} wordt overal uitgelogd en kiest daarna een nieuwe.`)) return
+    if (actie === 'resetten' && !window.confirm(`Wachtwoord van ${e.naam} resetten? ${e.naam} wordt overal uitgelogd en kiest daarna een nieuw wachtwoord.`)) return
     setBezig(e.id)
     setFout(null)
     const f = await pinActie(e.id, actie)
@@ -74,7 +74,7 @@ export function EigenaarToegang({ eigenaren, onVernieuw }: { eigenaren: readonly
                     <button type="button" className="ptd-knop ptd-knop--klein" disabled={bezig !== null} onClick={() => void doe(e, 'afwijzen')}>Afwijzen</button>
                   </>
                 ) : (
-                  <button type="button" className="ptd-knop ptd-knop--klein" disabled={bezig !== null} onClick={() => void doe(e, 'resetten')}>Pincode resetten</button>
+                  <button type="button" className="ptd-knop ptd-knop--klein" disabled={bezig !== null} onClick={() => void doe(e, 'resetten')}>Wachtwoord resetten</button>
                 )}
                 {e.rol === 'clubmanager' ? (
                   <button type="button" className="ptd-knop ptd-knop--klein ptd-knop--gevaar ptd-rechts" disabled={bezig !== null} onClick={() => void stop(e)}>Stoppen</button>

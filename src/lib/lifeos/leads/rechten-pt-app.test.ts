@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, test } from 'vitest'
+import { NAV } from '@/components/lifeos/pt-dashboard/nav-items'
 import { LINK_ROLLEN, kijktMee, magAandachtspuntenBeheren, magGroeiplanAanpassen, zietCoach, zietDossiers, zietFinancials, zietGeld, zietKleding } from './links'
 
 // Bewaker rechten PT-app (besluit Kane 26-12-2026: "Rechten moeten ook strak
@@ -34,7 +35,7 @@ const AFSPRAAK = {
 const REGELS = { zietGeld, zietDossiers, zietKleding, zietCoach, zietFinancials, magGroeiplanAanpassen, magAandachtspuntenBeheren, kijktMee }
 
 /** Routes zonder sessie: inloggen, pincode instellen, uitloggen. Die zoeken alleen de link op. */
-const ZONDER_SESSIE = new Set(['app/api/pt/[code]/inloggen/route.ts', 'app/api/pt/[code]/pin/route.ts', 'app/api/pt/[code]/uitloggen/route.ts'])
+const ZONDER_SESSIE = new Set(['app/api/pt/[code]/inloggen/route.ts', 'app/api/pt/[code]/wachtwoord/route.ts', 'app/api/pt/[code]/pin/route.ts', 'app/api/pt/[code]/uitloggen/route.ts'])
 const MET_SESSIE = /await (ingelogdeLink|klantToegang|leadToegang|nieuwToegang|finApi)\(/
 
 describe('PT-app: rechten per rol', () => {
@@ -78,11 +79,24 @@ describe('PT-app: rechten per rol', () => {
       'beheer/page.tsx': /rol !== 'beheerder'|magAandachtspuntenBeheren\(/,
       'team/[id]/page.tsx': /kijktMee\(/,
       'klanten/[id]/page.tsx': /zietDossiers\(/,
+      'wachtwoord/page.tsx': /rol === 'beheerder'/,
     }
     for (const [pad, regel] of Object.entries(regels)) {
       const bron = readFileSync(join(PAGINAS, pad), 'utf8')
       expect(bron, pad).toMatch(regel)
       expect(bron, pad).toMatch(/notFound\(\)/)
+    }
+  })
+
+  test('de navigatie toont alleen wat de rol mag', () => {
+    const paden = (rol: keyof typeof NAV) => [...NAV[rol].vast, ...NAV[rol].meer].map((i) => i.pad)
+    for (const rol of LINK_ROLLEN) {
+      expect(paden(rol).includes('/coach'), `${rol} coach`).toBe(zietCoach(rol))
+      expect(paden(rol).includes('/financials'), `${rol} financials`).toBe(zietFinancials(rol))
+      expect(paden(rol).includes('/beheer'), `${rol} beheer`).toBe(magAandachtspuntenBeheren(rol))
+      // Kleding: eigenaren als tab, Kane via Beheer.
+      if (!zietKleding(rol)) expect(paden(rol), `${rol} kleding`).not.toContain('/kleding')
+      expect(NAV[rol].vast, `${rol}: vier vaste tabs`).toHaveLength(4)
     }
   })
 })

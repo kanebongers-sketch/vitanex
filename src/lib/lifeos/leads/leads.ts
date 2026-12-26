@@ -335,8 +335,31 @@ export const GERESERVEERD: ReadonlySet<string> = new Set([
 
 export const CODE_PATROON = /^[a-z0-9-]{2,60}$/
 
-/** De pincode die een PT'er kiest: precies 6 cijfers. */
+/** De oude pincode (6 cijfers): werkt alleen nog een keer, daarna kiest de persoon een wachtwoord. */
 export const PIN_PATROON = /^\d{6}$/
+
+export const WACHTWOORD_MIN = 10
+export const WACHTWOORD_MAX = 128
+
+/** Veelgebruikte wachtwoorden en woorden die bij deze app horen: te raden. */
+const ZWAK = ['wachtwoord', 'password', 'welkom', 'qwerty', 'azerty', 'fitfactory', 'factory', 'trainer', 'personal', '123456', 'abcdef', 'letmein', 'sporten', 'fitness']
+
+/**
+ * Wat er mis is met een nieuw wachtwoord, of null als het goed is (besluit Kane
+ * 26-12-2026: wachtwoorden in plaats van pincodes). Minstens 10 tekens met een
+ * letter en een cijfer, geen bekend woord en niet steeds hetzelfde teken.
+ */
+export function wachtwoordProbleem(w: string, naam = ''): string | null {
+  if (w.length < WACHTWOORD_MIN) return `Kies minstens ${WACHTWOORD_MIN} tekens.`
+  if (w.length > WACHTWOORD_MAX) return `Hooguit ${WACHTWOORD_MAX} tekens.`
+  if (!/\p{L}/u.test(w) || !/\d/.test(w)) return 'Gebruik minstens een letter en een cijfer.'
+  if (new Set(w.toLowerCase()).size < 4) return 'Gebruik meer verschillende tekens.'
+  const klein = w.toLowerCase().replace(/[^\p{L}\d]/gu, '')
+  if (ZWAK.some((z) => klein.includes(z))) return 'Dit wachtwoord is te makkelijk te raden. Kies iets anders.'
+  const voornaam = naam.trim().split(/\s+/)[0]?.toLowerCase() ?? ''
+  if (voornaam.length >= 3 && klein.includes(voornaam)) return 'Gebruik niet je eigen naam.'
+  return null
+}
 
 /** Pin-status zoals jij 'm in het dashboard ziet. */
 export type PinStatus = 'geen' | 'wacht' | 'actief'

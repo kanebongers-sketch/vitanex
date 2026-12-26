@@ -39,10 +39,10 @@ export function PinGoedkeuren({ pts, onVernieuw }: { pts: PtStatus[]; onVernieuw
     <div style={{ display: 'grid', gap: 8, padding: '12px 14px', borderRadius: 12, border: '1px solid color-mix(in srgb, var(--brand) 35%, var(--line))', background: 'color-mix(in srgb, var(--brand) 6%, transparent)' }}>
       <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--brand)' }}>
         <KeyRound size={14} strokeWidth={2.2} aria-hidden />
-        Pincode goedkeuren · {wachtend.length}
+        Wachtwoord goedkeuren · {wachtend.length}
       </p>
       <p style={{ margin: 0, fontSize: 12, color: 'var(--text-3)', lineHeight: 1.45 }}>
-        Keur alleen goed als de PT&apos;er je dezelfde controlecode noemt: dan koos die de pincode echt zelf.
+        Keur alleen goed als de PT&apos;er je dezelfde controlecode noemt: dan koos die het wachtwoord echt zelf.
       </p>
       <ul style={{ display: 'grid', gap: 8, listStyle: 'none', padding: 0, margin: 0 }}>
         {wachtend.map((p) => (

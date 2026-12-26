@@ -3,61 +3,86 @@
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
-import { PIN_PATROON, type PinStatus } from '@/lib/lifeos/leads/leads'
+import { WACHTWOORD_MIN, type PinStatus } from '@/lib/lifeos/leads/leads'
 import { ptApi } from './api'
 
-// Vóór het dashboard: pincode kiezen (eerste keer), wachten op Kane's
-// goedkeuring, of inloggen op dit toestel. Na het kiezen ziet de PT'er één keer
-// een controlecode; Kane vraagt die na voor hij goedkeurt (zo kan niemand anders
-// ongemerkt als eerste een pin zetten op deze — openbare — link).
+// Voor het dashboard: wachtwoord kiezen (eerste keer of na een reset), wachten op
+// Kane's goedkeuring, of inloggen op dit toestel. Na het kiezen ziet de PT'er een
+// keer een controlecode; Kane vraagt die na voor hij goedkeurt (zo kan niemand
+// anders ongemerkt als eerste een wachtwoord zetten op deze openbare link).
+// Wie nog met de oude pincode inlogt, kiest meteen daarna een wachtwoord.
 
-/** Het antwoord van pin/inloggen: alleen bij een net gekozen pin zit er een controlecode in. */
-const leesStaat = (r: unknown): { controle: string | null } | null =>
-  typeof r === 'object' && r !== null
-    ? { controle: typeof (r as { controle?: unknown }).controle === 'string' ? (r as { controle: string }).controle : null }
-    : null
+type Stap = PinStatus | 'overstappen'
+
+interface Antwoord {
+  staat: string | null
+  controle: string | null
+}
+
+const leesAntwoord = (r: unknown): Antwoord | null => {
+  if (typeof r !== 'object' || r === null) return null
+  const o = r as { staat?: unknown; controle?: unknown }
+  return { staat: typeof o.staat === 'string' ? o.staat : null, controle: typeof o.controle === 'string' ? o.controle : null }
+}
+
+const KOP: Record<Exclude<Stap, 'wacht'>, string> = { geen: 'Kies je wachtwoord', actief: 'Inloggen', overstappen: 'Kies nu een wachtwoord' }
+const UITLEG: Record<Exclude<Stap, 'wacht'>, string> = {
+  geen: `Minstens ${WACHTWOORD_MIN} tekens met een letter en een cijfer. Kane keurt het eerst goed; daarna log je ermee in.`,
+  actief: 'Een keer per telefoon. Daarna blijf je ingelogd: hooguit 90 dagen, en na 30 dagen niet gebruikt log je opnieuw in.',
+  overstappen: `De app werkt voortaan met een wachtwoord in plaats van een pincode. Minstens ${WACHTWOORD_MIN} tekens met een letter en een cijfer.`,
+}
 
 export function PinPoort({ code, pinStatus }: { code: string; pinStatus: PinStatus }) {
   const router = useRouter()
-  const [staat, setStaat] = useState<PinStatus>(pinStatus)
-  const [pin, setPin] = useState('')
+  const [stap, setStap] = useState<Stap>(pinStatus)
+  const [wachtwoord, setWachtwoord] = useState('')
   const [herhaal, setHerhaal] = useState('')
+  const [oud, setOud] = useState('')
   const [bezig, setBezig] = useState(false)
   const [fout, setFout] = useState<string | null>(null)
   const [controle, setControle] = useState<string | null>(null)
-  const kiezen = staat === 'geen'
+  const nieuw = stap === 'geen' || stap === 'overstappen'
 
   async function verstuur(e: FormEvent) {
     e.preventDefault()
     if (bezig) return
-    if (!PIN_PATROON.test(pin)) return setFout('Een pincode is precies 6 cijfers.')
-    if (kiezen && pin !== herhaal) return setFout('De twee pincodes zijn niet gelijk.')
+    if (nieuw && wachtwoord.length < WACHTWOORD_MIN) return setFout(`Kies minstens ${WACHTWOORD_MIN} tekens.`)
+    if (nieuw && wachtwoord !== herhaal) return setFout('De twee wachtwoorden zijn niet gelijk.')
     setBezig(true)
     setFout(null)
-    const uit = await ptApi(code, kiezen ? 'pin' : 'inloggen', 'POST', { pin }, leesStaat)
+    const uit = stap === 'geen'
+      ? await ptApi(code, 'pin', 'POST', { wachtwoord }, leesAntwoord)
+      : stap === 'overstappen'
+        ? await ptApi(code, 'wachtwoord', 'POST', { oud, nieuw: wachtwoord }, leesAntwoord)
+        : await ptApi(code, 'inloggen', 'POST', { wachtwoord }, leesAntwoord)
     setBezig(false)
-    setPin('')
-    setHerhaal('')
     if (!uit.ok) return setFout(uit.fout)
-    if (kiezen) {
+    if (stap === 'geen') {
       setControle(uit.waarde.controle)
-      setStaat('wacht')
-    } else router.refresh()
+      setStap('wacht')
+    } else if (uit.waarde.staat === 'kies_wachtwoord') {
+      setOud(wachtwoord)
+      setStap('overstappen')
+    } else {
+      setOud('')
+      router.refresh()
+    }
+    setWachtwoord('')
+    setHerhaal('')
   }
 
-  if (staat === 'wacht') {
+  if (stap === 'wacht') {
     return (
       <div role="status" className="ptd-form ptd-smal">
-        <h3>Je pincode wacht op goedkeuring</h3>
+        <h3>Je wachtwoord wacht op goedkeuring</h3>
         {controle ? (
           <p className="ptd-tekst">
-            Je controlecode: <strong className="ptd-controle">{controle}</strong>. Kane vraagt je om deze code voordat hij je pincode
-            goedkeurt. Je ziet hem maar één keer; schrijf hem op of stuur hem nu naar Kane.
+            Je controlecode: <strong className="ptd-controle">{controle}</strong>. Kane vraagt je om deze code voordat hij je wachtwoord
+            goedkeurt. Je ziet hem maar een keer; schrijf hem op of stuur hem nu naar Kane.
           </p>
         ) : null}
         <p className="ptd-tekst">
-          Daarna log je hier in met je pincode en staat je app klaar. Kom straks terug of vernieuw de pagina. Heb je zelf geen pincode
-          gekozen? Laat het Kane weten.
+          Daarna log je hier in met je wachtwoord. Kom straks terug of vernieuw de pagina. Heb je zelf geen wachtwoord gekozen? Laat het Kane weten.
         </p>
         <div><button type="button" className="ptd-knop" onClick={() => router.refresh()}>Vernieuwen</button></div>
       </div>
@@ -65,42 +90,43 @@ export function PinPoort({ code, pinStatus }: { code: string; pinStatus: PinStat
   }
 
   return (
-    <form onSubmit={(e) => void verstuur(e)} className="ptd-form ptd-smal" aria-labelledby="pin-kop">
-      <h3 id="pin-kop">{kiezen ? 'Kies je pincode' : 'Vul je pincode in'}</h3>
-      <p className="ptd-tekst">
-        {kiezen
-          ? 'Kies zelf 6 cijfers. Kane keurt je pincode eerst goed; daarna log je ermee in. Onthoud hem goed.'
-          : 'Eén keer per telefoon. Daarna blijf je ingelogd: hooguit 90 dagen, en na 30 dagen niet gebruikt log je opnieuw in.'}
-      </p>
-      <PinVeld id="pin" label="Pincode" waarde={pin} onWijzig={setPin} nieuw={kiezen} />
-      {kiezen ? <PinVeld id="pin-herhaal" label="Herhaal pincode" waarde={herhaal} onWijzig={setHerhaal} nieuw /> : null}
+    <form onSubmit={(e) => void verstuur(e)} className="ptd-form ptd-smal" aria-labelledby="inlog-kop">
+      <h3 id="inlog-kop">{KOP[stap]}</h3>
+      <p className="ptd-tekst">{UITLEG[stap]}</p>
+      <WachtwoordVeld id="wachtwoord" label={nieuw ? 'Nieuw wachtwoord' : 'Wachtwoord'} waarde={wachtwoord} onWijzig={setWachtwoord} nieuw={nieuw} />
+      {nieuw ? <WachtwoordVeld id="wachtwoord-herhaal" label="Herhaal wachtwoord" waarde={herhaal} onWijzig={setHerhaal} nieuw /> : null}
       <div>
         <button type="submit" className="ptd-knop ptd-knop--primair" disabled={bezig}>
-          {bezig ? 'Bezig…' : kiezen ? 'Pincode aanvragen' : 'Inloggen'}
+          {bezig ? 'Bezig…' : stap === 'geen' ? 'Wachtwoord aanvragen' : stap === 'overstappen' ? 'Opslaan en inloggen' : 'Inloggen'}
         </button>
       </div>
       {fout ? <Foutmelding bericht={fout} /> : null}
-      {!kiezen ? <p className="ptd-hint">Pincode vergeten? Vraag Kane om hem te resetten.</p> : null}
+      {stap === 'actief' ? <p className="ptd-hint">Wachtwoord vergeten? Vraag Kane: hij reset het in de app, daarna kies je een nieuw.</p> : null}
     </form>
   )
 }
 
-function PinVeld({ id, label, waarde, onWijzig, nieuw }: { id: string; label: string; waarde: string; onWijzig: (v: string) => void; nieuw: boolean }) {
+export function WachtwoordVeld({ id, label, waarde, onWijzig, nieuw }: { id: string; label: string; waarde: string; onWijzig: (v: string) => void; nieuw: boolean }) {
+  const [zien, setZien] = useState(false)
   return (
     <div className="ptd-veld">
       <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        type="password"
-        inputMode="numeric"
-        pattern="\d{6}"
-        maxLength={6}
-        autoComplete={nieuw ? 'new-password' : 'current-password'}
-        value={waarde}
-        onChange={(e) => onWijzig(e.target.value.replace(/\D/g, '').slice(0, 6))}
-        required
-        className="ptd-invoer ptd-pin"
-      />
+      <div className="ptd-wachtwoord">
+        <input
+          id={id}
+          type={zien ? 'text' : 'password'}
+          autoComplete={nieuw ? 'new-password' : 'current-password'}
+          minLength={nieuw ? WACHTWOORD_MIN : undefined}
+          maxLength={128}
+          value={waarde}
+          onChange={(e) => onWijzig(e.target.value)}
+          required
+          className="ptd-invoer"
+        />
+        <button type="button" className="ptd-knop ptd-knop--klein" onClick={() => setZien((z) => !z)} aria-pressed={zien} aria-controls={id}>
+          {zien ? 'Verberg' : 'Toon'}
+        </button>
+      </div>
     </div>
   )
 }

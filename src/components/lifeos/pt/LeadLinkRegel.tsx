@@ -9,7 +9,7 @@ import { pinActie } from './PinGoedkeuren'
 // Per PT'er: hoe het met de leads staat, de lead-link (kopiëren) en de stand
 // van de pincode. Goedkeuren gebeurt bovenaan de kaart (PinGoedkeuren).
 
-const PIN_TEKST = { geen: 'nog geen pincode gekozen', wacht: 'pincode wacht op jou', actief: 'pincode actief' } as const
+const PIN_TEKST = { geen: 'nog geen wachtwoord gekozen', wacht: 'wachtwoord wacht op jou', actief: 'wachtwoord actief' } as const
 
 export function LeadLinkRegel({ pt, onVernieuw }: { pt: PtStatus; onVernieuw: () => Promise<void> }) {
   const link = pt.extra?.leadLink
@@ -30,7 +30,7 @@ export function LeadLinkRegel({ pt, onVernieuw }: { pt: PtStatus; onVernieuw: ()
   }
 
   async function reset() {
-    if (!window.confirm(`Pincode van ${pt.naam} resetten? ${pt.naam} wordt overal uitgelogd en kiest daarna een nieuwe.`)) return
+    if (!window.confirm(`Wachtwoord van ${pt.naam} resetten? ${pt.naam} wordt overal uitgelogd en kiest daarna een nieuw wachtwoord.`)) return
     const f = await pinActie(pt.id, 'resetten')
     if (f) setMelding(f)
     else await onVernieuw()
@@ -55,7 +55,7 @@ export function LeadLinkRegel({ pt, onVernieuw }: { pt: PtStatus; onVernieuw: ()
         </button>
         · {PIN_TEKST[link.pinStatus]}
         {link.pinStatus === 'actief' ? (
-          <button type="button" onClick={() => void reset()} style={{ ...linkKnop, color: 'var(--text-4)' }}>resetten</button>
+          <button type="button" onClick={() => void reset()} style={{ ...linkKnop, color: 'var(--text-4)' }}>wachtwoord resetten</button>
         ) : null}
       </p>
       {melding ? <p role="alert" style={{ margin: 0, fontSize: 12, color: 'var(--text-2)', overflowWrap: 'anywhere' }}>{melding}</p> : null}

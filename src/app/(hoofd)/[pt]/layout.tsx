@@ -9,7 +9,6 @@ import { PinPoort } from '@/components/lifeos/pt-dashboard/PinPoort'
 import { HoofdaccountLogin } from '@/components/lifeos/pt-dashboard/HoofdaccountLogin'
 import { kijktMee, type LinkRol } from '@/lib/lifeos/leads/links'
 import { clubsLabel } from '@/lib/lifeos/pt-dashboard/clubs'
-import { UitlogKnop } from '@/components/lifeos/pt-dashboard/UitlogKnop'
 import { FfLogo } from '@/components/lifeos/pt-dashboard/FfLogo'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { FIT_FACTORY } from '@/components/marketing/theme'
@@ -22,10 +21,10 @@ import { FfMaker } from '@/components/lifeos/pt-dashboard/FfMaker'
 // leads, klanten, coachgesprek en de kennisbank met de Fit Factory PT-documenten.
 // Een eigenaar (rol `eigenaar`, bv. /ruben) krijgt dezelfde app over het hele team,
 // alleen lezen — de pagina's kiezen zelf welke weergave. De beheerder (Kane) ziet
-// dat ook, plus Beheer, en logt in via zijn hoofdaccount in plaats van een pincode.
+// dat ook, plus Beheer, en logt in via zijn hoofdaccount in plaats van een wachtwoord.
 // In de huisstijl van Fit Factory Personal Training (zie FIT_FACTORY in theme.ts).
 // Vaste pagina's (/login, /lead, …) winnen altijd van dit dynamische segment; een
-// onbekende naam geeft een 404. Alles achter de pincode die de PT'er zelf kiest
+// onbekende naam geeft een 404. Alles achter het wachtwoord dat de PT'er zelf kiest
 // en Kane goedkeurt.
 
 interface Props {
@@ -83,7 +82,6 @@ export default async function PtLayout({ children, params }: Props) {
               <Link href="/lifeoskane" prefetch={false} className="ff-lifeos">LifeOS</Link>
             </>
           ) : null}
-          {s.ingelogd ? <UitlogKnop code={s.link.code} /> : null}
         </div>
       </header>
       {s.ingelogd ? <PtNav code={s.link.code} rol={s.link.rol} /> : null}

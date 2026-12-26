@@ -83,7 +83,7 @@ export async function ingelogdeLink(req: NextRequest, code: string, { eigenaarMa
   const r = await linkVoor(code)
   if (r instanceof NextResponse) return r
   const ok = await sessieGeldig(r.admin, r.link, req.cookies.get(sessieCookieNaam(r.link.code))?.value, new Date())
-  if (!ok) return foutAntwoord('Je bent uitgelogd. Vernieuw de pagina en vul je pincode in.', 401)
+  if (!ok) return foutAntwoord('Je bent uitgelogd. Vernieuw de pagina en log opnieuw in.', 401)
   if (kijktMee(r.link.rol) && !eigenaarMag) return foutAntwoord(ALLEEN_MEEKIJKEN, 403)
   return r
 }
@@ -160,9 +160,10 @@ export async function verplaatsNaar(r: PtToegang, trainerId: unknown): Promise<s
 }
 
 /** De `pin` uit de body, als die 6 cijfers is. */
-export function leesPin(body: unknown): string | null {
-  const pin = typeof body === 'object' && body !== null ? (body as Record<string, unknown>).pin : null
-  return typeof pin === 'string' && /^\d{6}$/.test(pin) ? pin : null
+/** Een wachtwoord (of nog een oude pincode) uit de body: een tekst van 1 tot 128 tekens, niet bijgeknipt. */
+export function leesGeheim(body: unknown, veld = 'wachtwoord'): string | null {
+  const w = typeof body === 'object' && body !== null ? (body as Record<string, unknown>)[veld] : null
+  return typeof w === 'string' && w.length > 0 && w.length <= 128 ? w : null
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i

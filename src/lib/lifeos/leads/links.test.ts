@@ -8,7 +8,8 @@
 
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { beoordeelPin, kiesPin, logIn, sessieGeldig, startBeheerSessie, type LeadLink } from './links'
+import { beoordeelPin, kiesPin, logIn, sessieGeldig, startBeheerSessie, wijzigWachtwoord, type LeadLink } from './links'
+import { pinKlopt } from './pin'
 import { MAX_BLOKKADES, MAX_POGINGEN, MAX_SESSIES_PER_PERSOON, controleCode, hashPin, tokenHash } from './pin'
 
 type Rij = Record<string, unknown>
@@ -68,17 +69,17 @@ const later = (dagen: number, uren = 0) => new Date(NU.getTime() + (dagen * 24 +
 
 const joey = (over: Partial<LeadLink> = {}): LeadLink => ({
   rol: 'pt', userId: USER, persoonId: JOEY, code: 'joey', naam: 'Joey', pinStatus: 'actief', pinHash: hashPin(PIN),
-  mislukt: 0, geblokkeerdTot: null, blokkades: 0, clubs: [], ...over,
+  mislukt: 0, geblokkeerdTot: null, blokkades: 0, wachtwoord: true, clubs: [], ...over,
 })
 const kane = (): LeadLink => ({ ...joey(), rol: 'beheerder', persoonId: KANE, code: 'kane', naam: 'Kane', pinHash: null })
 const linkRij = (l: LeadLink): Rij => ({
   rol: l.rol, user_id: l.userId, persoon_id: l.persoonId, code: l.code, actief: true, pin_hash: l.pinHash,
-  pin_status: l.pinStatus, mislukt: l.mislukt, geblokkeerd_tot: l.geblokkeerdTot, blokkades: l.blokkades,
+  pin_status: l.pinStatus, mislukt: l.mislukt, geblokkeerd_tot: l.geblokkeerdTot, blokkades: l.blokkades, wachtwoord_op: l.wachtwoord ? NU.toISOString() : null,
 })
 const rij = (persoonId: string) => tabellen.pt_lead_links.find((r) => r.persoon_id === persoonId)!
 const sessies = (persoonId: string) => tabellen.pt_lead_sessies.filter((r) => r.persoon_id === persoonId)
 /** Joey's link in een bepaalde staat — in de database én als geladen `LeadLink` (zoals `vindLink` 'm geeft). */
-function joeyMet(over: Partial<LeadLink>): LeadLink {
+function joeyMet(over: Partial<LeadLink> = {}): LeadLink {
   const l = joey(over)
   Object.assign(rij(JOEY), linkRij(l))
   return l
@@ -140,6 +141,35 @@ describe('logIn', () => {
     expect(await logIn(admin, joey({ pinStatus: 'wacht' }), PIN, NU)).toEqual({ staat: 'niet_actief' })
     expect(await logIn(admin, kane(), PIN, NU)).toEqual({ staat: 'geen_pincode' })
     expect(sessies(KANE)).toHaveLength(0)
+  })
+})
+
+describe('wachtwoord (besluit Kane 26-12-2026)', () => {
+  const NIEUW = 'Sterk2026!traject'
+  it('oude pincode klopt: eerst een wachtwoord kiezen, nog geen sessie', async () => {
+    expect(await logIn(admin, joeyMet({ wachtwoord: false }), PIN, NU)).toEqual({ staat: 'kies_wachtwoord' })
+    expect(sessies(JOEY)).toHaveLength(0)
+  })
+  it('oude pincode fout: telt gewoon als foute poging', async () => {
+    expect(await logIn(admin, joeyMet({ wachtwoord: false }), '000000', NU)).toEqual({ staat: 'fout', over: MAX_POGINGEN - 1 })
+  })
+  it('wijzigen met de oude pincode: nieuwe hash, wachtwoord_op gezet, andere toestellen uit, dit toestel in', async () => {
+    await logIn(admin, joeyMet(), PIN, NU)
+    expect(sessies(JOEY)).toHaveLength(1)
+    const uit = await wijzigWachtwoord(admin, joeyMet({ wachtwoord: false }), PIN, NIEUW, later(1))
+    if (uit.staat !== 'ok') throw new Error(`verwacht ok, kreeg ${uit.staat}`)
+    expect(sessies(JOEY)).toEqual([expect.objectContaining({ token_hash: tokenHash(uit.token) })])
+    expect(pinKlopt(NIEUW, rij(JOEY).pin_hash as string)).toBe(true)
+    expect(pinKlopt(PIN, rij(JOEY).pin_hash as string)).toBe(false)
+    expect(rij(JOEY).wachtwoord_op).toBe(later(1).toISOString())
+  })
+  it('wijzigen met een fout huidig wachtwoord: niets verandert', async () => {
+    const link = joeyMet()
+    expect(await wijzigWachtwoord(admin, link, 'fout-wachtwoord1', NIEUW, NU)).toEqual({ staat: 'fout', over: MAX_POGINGEN - 1 })
+    expect(rij(JOEY).pin_hash).toBe(link.pinHash)
+  })
+  it('beheerderslink: geen wachtwoord in de PT-app', async () => {
+    expect(await wijzigWachtwoord(admin, kane(), PIN, NIEUW, NU)).toEqual({ staat: 'geen_pincode' })
   })
 })
 

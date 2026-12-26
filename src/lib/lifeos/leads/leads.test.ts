@@ -3,7 +3,7 @@ import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   GERESERVEERD, CODE_PATROON, leadRegel, leesContactmoment, leesLead, leesLeadNotitieTekst, leesTijd, vergelijkLeads, leesLeadSamenvatting, leesNieuweLead, linkCodeVoor, moetOpvolgen, slugVoorNaam,
-  vatLeadsSamen, type Lead,
+  vatLeadsSamen, wachtwoordProbleem, type Lead,
 } from './leads'
 
 const lead = (over: Partial<Lead> = {}): Lead => ({
@@ -159,5 +159,28 @@ describe('contactmoment', () => {
       lead({ id: 'vroeg', status: 'opvolgen', opvolgdatum: '2026-10-08', opvolgtijd: '09:00' }),
     ]
     expect([...ls].sort(vergelijkLeads('2026-10-08')).map((l) => l.id)).toEqual(['vroeg', 'laat', 'zonder'])
+  })
+})
+
+describe('wachtwoordProbleem (besluit Kane 26-12-2026)', () => {
+  test('goed wachtwoord', () => {
+    expect(wachtwoordProbleem('Zomer2027rennen')).toBeNull()
+    expect(wachtwoordProbleem('tafel-lamp-73-boom', 'Iris de Vries')).toBeNull()
+  })
+  test.each([
+    ['kort1', 'Kies minstens 10 tekens.'],
+    ['alleenletters', 'Gebruik minstens een letter en een cijfer.'],
+    ['1234567890', 'Gebruik minstens een letter en een cijfer.'],
+    ['aaaaaaaaa1', 'Gebruik meer verschillende tekens.'],
+    ['Wachtwoord2026', 'Dit wachtwoord is te makkelijk te raden. Kies iets anders.'],
+    ['fitfactory-99', 'Dit wachtwoord is te makkelijk te raden. Kies iets anders.'],
+  ])('%s', (w, fout) => {
+    expect(wachtwoordProbleem(w)).toBe(fout)
+  })
+  test('niet je eigen naam', () => {
+    expect(wachtwoordProbleem('iris2026xyz', 'Iris')).toBe('Gebruik niet je eigen naam.')
+  })
+  test('te lang', () => {
+    expect(wachtwoordProbleem(`a1${'x'.repeat(200)}`)).toBe('Hooguit 128 tekens.')
   })
 })

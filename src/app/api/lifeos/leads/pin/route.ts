@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
   if (typeof o.persoonId !== 'string' || !isUuid(o.persoonId) || !actie) return NextResponse.json({ fout: 'Ongeldige invoer.' }, { status: 400 })
 
   const uit = await beoordeelPin(toegang.admin, toegang.userId, o.persoonId, actie)
-  if (uit === 'niet_gevonden') return NextResponse.json({ fout: 'Er wacht geen pincode op goedkeuring.' }, { status: 404 })
+  if (uit === 'niet_gevonden') return NextResponse.json({ fout: 'Er wacht geen wachtwoord op goedkeuring.' }, { status: 404 })
   if (uit === 'db') return NextResponse.json({ fout: 'Opslaan mislukt.' }, { status: 502 })
   return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'private, no-store' } })
 }

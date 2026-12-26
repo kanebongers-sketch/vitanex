@@ -4169,17 +4169,40 @@ body {
 .lifeos-root.ff .ff-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 6px 6px max(8px, env(safe-area-inset-bottom)); background: rgba(16, 16, 20, 0.94); backdrop-filter: blur(16px); border-top: 1px solid var(--line); }
 .lifeos-root.ff .ff-tabs a { display: grid; justify-items: center; gap: 3px; padding: 6px 2px; border-radius: 10px; text-decoration: none; color: var(--text-3); font-family: var(--ff-kop); font-size: 12.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; transition: color 160ms var(--ease); }
 .lifeos-root.ff .ff-tabs a svg { width: 22px; height: 22px; }
-/* Beheerder: zes tabs — iets compacter zodat ze op 320px passen. */
-.lifeos-root.ff .ff-tabs:has(> a:nth-child(6)) a { font-size: 11px; letter-spacing: 0.02em; }
 .lifeos-root.ff .ff-tabs a:hover { color: var(--text-1); }
 .lifeos-root.ff .ff-tabs a[aria-current='page'] { color: var(--brand); }
 .lifeos-root.ff .ff-tabs a:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+/* Meer: telefoon = vier vaste tabs plus Meer; de rest staat in een paneel boven de balk. */
+.lifeos-root.ff .ff-tabs > .ff-tab-breed { display: none; }
+.lifeos-root.ff .ff-meer > summary { display: grid; justify-items: center; gap: 3px; padding: 6px 2px; border-radius: 10px; list-style: none; cursor: pointer; color: var(--text-3); font-family: var(--ff-kop); font-size: 12.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.lifeos-root.ff .ff-meer > summary::-webkit-details-marker { display: none; }
+.lifeos-root.ff .ff-meer > summary svg { width: 22px; height: 22px; }
+.lifeos-root.ff .ff-meer > summary:hover, .lifeos-root.ff .ff-meer[open] > summary { color: var(--text-1); }
+.lifeos-root.ff .ff-meer > summary[aria-current] { color: var(--brand); }
+.lifeos-root.ff .ff-meer > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.lifeos-root.ff .ff-meer-breed { display: none; }
+.lifeos-root.ff .ff-meer-paneel { position: fixed; left: 8px; right: 8px; bottom: calc(76px + env(safe-area-inset-bottom)); display: grid; gap: 2px; padding: 6px; border: 1px solid var(--line-strong, var(--line)); border-radius: 16px; background: var(--bg-card); box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.45); }
+.lifeos-root.ff .ff-meer-paneel a, .lifeos-root.ff .ff-meer-knop { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 10px 12px; border: 0; border-radius: 10px; background: none; color: var(--text-1); font-family: inherit; font-size: 16px; font-weight: 500; letter-spacing: normal; text-transform: none; text-align: left; text-decoration: none; cursor: pointer; }
+.lifeos-root.ff .ff-meer-paneel a svg, .lifeos-root.ff .ff-meer-knop svg { width: 20px; height: 20px; color: var(--text-3); flex: none; }
+.lifeos-root.ff .ff-meer-paneel a:hover, .lifeos-root.ff .ff-meer-knop:hover { background: var(--bg-raised); }
+.lifeos-root.ff .ff-meer-paneel a[aria-current='page'] { color: var(--brand); background: var(--brand-soft); }
+.lifeos-root.ff .ff-meer-paneel a[aria-current='page'] svg { color: var(--brand); }
+.lifeos-root.ff .ff-meer-knop { border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; margin-top: 4px; color: var(--text-2); }
+.lifeos-root.ff .ff-meer-knop:focus-visible, .lifeos-root.ff .ff-meer-paneel a:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 @media (min-width: 820px) {
   .lifeos-root.ff .ff-inhoud { padding-bottom: 64px; }
   .lifeos-root.ff .ff-tabs { position: sticky; top: 64px; bottom: auto; margin: 14px var(--ff-rand) 0; border: 1px solid var(--line); border-radius: 14px; padding: 4px; }
-  .lifeos-root.ff .ff-tabs a { grid-auto-flow: column; align-items: center; justify-content: center; gap: 8px; padding: 10px 8px; font-size: 15px; }
-  .lifeos-root.ff .ff-tabs a svg { width: 18px; height: 18px; }
-  .lifeos-root.ff .ff-tabs a[aria-current='page'] { background: var(--brand-soft); }
+  .lifeos-root.ff .ff-tabs > a, .lifeos-root.ff .ff-meer > summary { grid-auto-flow: column; align-items: center; justify-content: center; gap: 8px; padding: 10px 8px; font-size: 15px; }
+  .lifeos-root.ff .ff-tabs > a svg, .lifeos-root.ff .ff-meer > summary svg { width: 18px; height: 18px; }
+  .lifeos-root.ff .ff-tabs > a[aria-current='page'], .lifeos-root.ff .ff-meer > summary[aria-current] { background: var(--brand-soft); }
+  /* Pc: alles naast elkaar; Meer heet Account en houdt alleen wachtwoord en uitloggen. */
+  .lifeos-root.ff .ff-tabs > .ff-tab-breed { display: grid; }
+  .lifeos-root.ff .ff-meer-paneel .ff-tab-smal { display: none; }
+  .lifeos-root.ff .ff-meer-smal { display: none; }
+  .lifeos-root.ff .ff-meer-breed { display: inline; }
+  .lifeos-root.ff .ff-meer { position: relative; }
+  .lifeos-root.ff .ff-meer-paneel { position: absolute; left: auto; right: 0; bottom: auto; top: calc(100% + 8px); width: 260px; box-shadow: 0 16px 32px rgba(0, 0, 0, 0.45); }
+  .lifeos-root.ff .ff-meer-knop { margin-top: 0; border-top: 0; border-radius: 10px; }
 }
 .lifeos-root.ff .ff-voet { display: grid; gap: 6px; justify-items: center; text-align: center; margin-top: 18px; color: var(--text-4); font-size: 12px; line-height: 1.5; }
 .lifeos-root.ff .ff-voet img { height: 22px; width: auto; opacity: 0.75; }
@@ -4571,3 +4594,5 @@ body {
 .lifeos-root .finx-ai { margin: 0; padding: 8px 12px; border-radius: 10px; font-size: 13.5px; background: color-mix(in srgb, var(--brand) 10%, transparent); border: 1px solid color-mix(in srgb, var(--brand) 35%, var(--line)); }
 .lifeos-root .finx-breed { grid-column: 1 / -1; }
 .lifeos-root fieldset.finx-kolommen { border: 0; padding: 0; margin: 0; min-width: 0; }
+.lifeos-root .ptd-wachtwoord { display: flex; gap: 8px; align-items: center; }
+.lifeos-root .ptd-wachtwoord .ptd-invoer { flex: 1; min-width: 0; }

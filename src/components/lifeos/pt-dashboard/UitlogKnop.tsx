@@ -1,18 +1,17 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { LogOut } from 'lucide-react'
 import { leesLeeg, ptApi } from './api'
 
-/** Dit toestel uitloggen (bv. een gedeelde telefoon). */
-export function UitlogKnop({ code }: { code: string }) {
+/** Dit toestel uitloggen (bv. een gedeelde telefoon). Staat in Meer/Account van de navigatie. */
+export function UitlogKnop({ code, icoon }: { code: string; icoon?: ReactNode }) {
   const router = useRouter()
   const [bezig, setBezig] = useState(false)
   return (
     <button
       type="button"
-      className="ptd-knop ptd-knop--klein"
+      className="ff-meer-knop"
       disabled={bezig}
       onClick={async () => {
         setBezig(true)
@@ -20,7 +19,8 @@ export function UitlogKnop({ code }: { code: string }) {
         router.refresh()
       }}
     >
-      <LogOut size={14} aria-hidden /> Uitloggen
+      {icoon}
+      <span>{bezig ? 'Bezig…' : 'Uitloggen'}</span>
     </button>
   )
 }

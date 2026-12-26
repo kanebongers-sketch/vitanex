@@ -1,63 +1,86 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { BookOpen, LayoutDashboard, MessagesSquare, Settings2, Shirt, TrendingUp, UserPlus, Users, Wallet, type LucideIcon } from 'lucide-react'
+import { KeyRound, LogOut, Menu } from 'lucide-react'
 import type { LinkRol } from '@/lib/lifeos/leads/links'
+import { NAV, type NavItem as Item } from './nav-items'
+import { UitlogKnop } from './UitlogKnop'
 
-// De app-navigatie: op de telefoon een tabbalk onderin (duimbereik, zoals een
-// echte app), vanaf tablet een rij bovenaan. Actief = aria-current. Een eigenaar
-// krijgt dezelfde tabs, maar "Home" heet "Team" (ook actief op /team/<id>); de
-// beheerder (Kane) krijgt daarnaast "Beheer". Een clubmanager ziet zijn club:
-// geen Coach (coachgesprekken zijn tussen Kane en de PT'er), een PT'er ook niet
-// (die ziet niets van de coachgesprekken, besluit Kane 23-11-2026). PT'ers en
-// clubmanagers hebben een tab "Groei" (het groeiplan); eigenaren en Kane zitten
-// al op zes tabs en komen er via de kaart op hun Team-scherm. PT'ers zien het
-// groeiplan sinds 23-12-2026 weer (zie zietGroeiplan).
+// De app-navigatie (besluit Kane 26-12-2026: "zo makkelijk en duidelijk
+// mogelijk"). Op de telefoon onderin, in duimbereik: altijd vier vaste tabs plus
+// Meer. Vanaf tablet een rij bovenaan met alles naast elkaar en rechts Account.
+// Meer/Account heeft de overige onderdelen plus Wachtwoord wijzigen en Uitloggen.
+// Rechten: een PT'er ziet nooit Coach (besluit Kane 23-11-2026) en nooit
+// Financials; Financials alleen voor Kane en de eigenaren (zietFinancials), Beheer
+// alleen voor Kane. De pagina's zelf controleren dat ook op de server.
 
-interface Item {
-  pad: string
-  label: string
-  icoon: LucideIcon
-  /** Subpaden die dit item ook actief maken. */
-  ook?: string
+function isActief(huidig: string, code: string, { pad, ook }: Item): boolean {
+  const href = `/${code}${pad}`
+  const op = (h: string) => huidig === h || huidig.startsWith(`${h}/`)
+  return (pad === '' ? huidig === href : op(href)) || (!!ook && op(`/${code}${ook}`))
 }
 
-const BASIS: Item[] = [
-  { pad: '', label: 'Home', icoon: LayoutDashboard },
-  { pad: '/lead', label: 'Leads', icoon: UserPlus },
-  { pad: '/klanten', label: 'Klanten', icoon: Users },
-  { pad: '/coach', label: 'Coach', icoon: MessagesSquare },
-  { pad: '/bibliotheek', label: 'Kennis', icoon: BookOpen },
-]
-const GROEI: Item = { pad: '/groeiplan', label: 'Groei', icoon: TrendingUp }
-// PT'ers zien niets van de coachgesprekken (besluit Kane 23-11-2026): geen tab Coach.
-const ITEMS: Item[] = [...BASIS.filter((i) => i.pad !== '/coach').slice(0, 3), GROEI, BASIS[BASIS.length - 1]]
-
-const TEAM_ITEMS: Item[] = BASIS.map((i) => (i.pad === '' ? { ...i, label: 'Team', ook: '/team' } : i))
-// Eigenaren: ook Kleding (Kane bereikt die via Beheer; zes tabs is het maximum op een telefoon).
-// PT Financials: alleen Kane en de eigenaren (zietFinancials), nooit een PT'er of clubmanager.
-const FINANCIALS: Item = { pad: '/financials', label: 'Financials', icoon: Wallet }
-const EIGENAAR_ITEMS: Item[] = [...TEAM_ITEMS.slice(0, 4), FINANCIALS, { pad: '/kleding', label: 'Kleding', icoon: Shirt }, ...TEAM_ITEMS.slice(4)]
-const BEHEERDER_ITEMS: Item[] = [...TEAM_ITEMS.slice(0, 4), FINANCIALS, { pad: '/beheer', label: 'Beheer', icoon: Settings2, ook: '/kleding' }, ...TEAM_ITEMS.slice(4)]
-const CLUBMANAGER_ITEMS: Item[] = [...TEAM_ITEMS.slice(0, 3).map((i) => (i.pad === '' ? { ...i, label: 'Club' } : i)), GROEI, ...TEAM_ITEMS.slice(4)]
-const ITEMS_VOOR: Record<LinkRol, Item[]> = { pt: ITEMS, eigenaar: EIGENAAR_ITEMS, beheerder: BEHEERDER_ITEMS, clubmanager: CLUBMANAGER_ITEMS }
+function Tab({ code, item, actief, className }: { code: string; item: Item; actief: boolean; className?: string }) {
+  const Icoon = item.icoon
+  return (
+    <Link href={`/${code}${item.pad}`} aria-current={actief ? 'page' : undefined} className={className}>
+      <Icoon aria-hidden strokeWidth={2} />
+      <span>{item.label}</span>
+    </Link>
+  )
+}
 
 export function PtNav({ code, rol = 'pt' }: { code: string; rol?: LinkRol }) {
   const pad = usePathname()
+  const meerRef = useRef<HTMLDetailsElement>(null)
+  const { vast, meer } = NAV[rol]
+  const wachtwoordHref = `/${code}/wachtwoord`
+  const inMeer = meer.some((i) => isActief(pad, code, i)) || pad === wachtwoordHref
+
+  // Na een klik naar een andere pagina gaat Meer vanzelf dicht; Escape of ernaast tikken sluit hem ook.
+  useEffect(() => {
+    if (meerRef.current) meerRef.current.open = false
+  }, [pad])
+  useEffect(() => {
+    const sluit = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && meerRef.current?.open) meerRef.current.open = false
+    }
+    const buiten = (e: PointerEvent) => {
+      const d = meerRef.current
+      if (d?.open && e.target instanceof Node && !d.contains(e.target)) d.open = false
+    }
+    window.addEventListener('keydown', sluit)
+    document.addEventListener('pointerdown', buiten)
+    return () => {
+      window.removeEventListener('keydown', sluit)
+      document.removeEventListener('pointerdown', buiten)
+    }
+  }, [])
+
   return (
     <nav className="ff-tabs" aria-label="PT-app">
-      {ITEMS_VOOR[rol].map(({ pad: p, label, icoon: Icoon, ook }) => {
-        const href = `/${code}${p}`
-        const actief =
-          (p === '' ? pad === href : pad === href || pad.startsWith(`${href}/`)) || (!!ook && (pad === `/${code}${ook}` || pad.startsWith(`/${code}${ook}/`)))
-        return (
-          <Link key={href} href={href} aria-current={actief ? 'page' : undefined}>
-            <Icoon aria-hidden strokeWidth={2} />
-            <span>{label}</span>
-          </Link>
-        )
-      })}
+      {vast.map((i) => <Tab key={i.label} code={code} item={i} actief={isActief(pad, code, i)} />)}
+      {meer.map((i) => <Tab key={i.label} code={code} item={i} actief={isActief(pad, code, i)} className="ff-tab-breed" />)}
+      <details ref={meerRef} className="ff-meer">
+        <summary aria-current={inMeer ? 'true' : undefined}>
+          <Menu aria-hidden strokeWidth={2} />
+          <span className="ff-meer-smal">Meer</span>
+          <span className="ff-meer-breed">Account</span>
+        </summary>
+        <div className="ff-meer-paneel">
+          {meer.map((i) => <Tab key={i.label} code={code} item={i} actief={isActief(pad, code, i)} className="ff-tab-smal" />)}
+          {/* Kane logt in met zijn hoofdaccount: geen eigen wachtwoord in de PT-app. */}
+          {rol !== 'beheerder' ? (
+            <Link href={wachtwoordHref} aria-current={pad === wachtwoordHref ? 'page' : undefined}>
+              <KeyRound aria-hidden strokeWidth={2} />
+              <span>Wachtwoord wijzigen</span>
+            </Link>
+          ) : null}
+          <UitlogKnop code={code} icoon={<LogOut aria-hidden strokeWidth={2} />} />
+        </div>
+      </details>
     </nav>
   )
 }
