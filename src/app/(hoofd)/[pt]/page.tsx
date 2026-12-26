@@ -1,12 +1,13 @@
 import { meekijker, ptGegevens, ptSessie } from '@/lib/lifeos/pt-dashboard/sessie'
 import { haalDossierStand } from '@/lib/lifeos/pt-dashboard/dossier-opslag'
 import { dossierTaken } from '@/lib/lifeos/pt-dashboard/dossier-agenda'
-import { DossiersDezeWeek } from '@/components/lifeos/pt-dashboard/DossiersDezeWeek'
 import { meestGebruikteClub, ptOverzicht } from '@/lib/lifeos/pt-dashboard/overzicht'
 import { CLUB_LABEL } from '@/lib/lifeos/pt-dashboard/clubs'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { doelenWeergave } from '@/lib/lifeos/pt-dashboard/doelen'
-import { Overzicht } from '@/components/lifeos/pt-dashboard/Overzicht'
+import { Overzicht, SnelleKnoppen } from '@/components/lifeos/pt-dashboard/Overzicht'
+import { TeDoenLijst } from '@/components/lifeos/pt-dashboard/TeDoenLijst'
+import { teDoen } from '@/lib/lifeos/pt-dashboard/te-doen'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 import { BeginschermHint } from '@/components/lifeos/pt-dashboard/BeginschermHint'
 import { EigenaarTeam } from '@/components/lifeos/pt-eigenaar/EigenaarTeam'
@@ -15,7 +16,6 @@ import { haalGroeiplan } from '@/lib/lifeos/pt-dashboard/groeiplan-opslag'
 import { GroeiplanKaart } from '@/components/lifeos/pt-groei/GroeiplanKaart'
 import { haalBelangrijkVoorPt } from '@/lib/lifeos/pt-dashboard/belangrijk-opslag'
 import { Belangrijk } from '@/components/lifeos/pt-dashboard/Belangrijk'
-import { KlantMomenten } from '@/components/lifeos/pt-dashboard/KlantMomenten'
 import { ptTaken } from '@/lib/lifeos/pt-dashboard/pt-taken'
 import { SessiesDezeWeek } from '@/components/lifeos/pt-dashboard/SessiesDezeWeek'
 import { haalSessies } from '@/lib/lifeos/pt-dashboard/sessies-opslag'
@@ -23,9 +23,10 @@ import { maandagVanDag } from '@/lib/lifeos/pt-dashboard/sessies'
 import { PushMeldingen } from '@/components/lifeos/pt-dashboard/PushMeldingen'
 import { ptPubliekeSleutel } from '@/lib/lifeos/pt-push/sleutels'
 
-// /<naam> — het overzicht van de PT'er (of, voor een eigenaar, van het hele team).
-// Bovenaan bij een PT'er: "Belangrijk" (de algemene punten van Kane en, zolang
-// ze ontbreken, de kledingmaten).
+// /<naam> — Home van de PT'er (of, voor een eigenaar, het hele team). Besluit
+// Kane 26-12-2026 ("zo simpel mogelijk"): van boven naar beneden wat je vandaag
+// doet. Belangrijk (zolang er iets open is), de twee knoppen, sessies afvinken,
+// een lijst Te doen, en onderaan hoe je ervoor staat. Grafieken staan bij Groei.
 
 export default async function PtOverzichtPagina({ params }: { params: Promise<{ pt: string }> }) {
   const { pt } = await params
@@ -45,24 +46,19 @@ export default async function PtOverzichtPagina({ params }: { params: Promise<{ 
         haalSessies(s.admin, g.link, g.klanten.map((k) => k.id), maandagVanDag(g.vandaag)),
       ])
     : [new Map(), null, null, null]
-  const taken = dossierTaken(g.klanten, stand, g.vandaag)
+  const o = ptOverzicht(g.leads, g.klanten, g.vandaag)
+  const lijst = teDoen(ptTaken(g.leads, g.klanten, stand, g.vandaag), dossierTaken(g.klanten, stand, g.vandaag), o.zonderPlan)
   return (
     <>
       <FfHero boventitel={club ? `Personal Trainer · ${CLUB_LABEL[club]}` : 'Personal Trainer'} titel={`Hoi ${g.link.naam}`} />
       {belangrijk ? <Belangrijk code={g.link.code} b={belangrijk.b} maten={belangrijk.maten} /> : null}
-      <BeginschermHint />
-      <Overzicht
-        code={g.link.code}
-        vandaag={g.vandaag}
-        o={ptOverzicht(g.leads, g.klanten, g.vandaag)}
-        doelen={doelenWeergave(g.doelen, g.leads, g.klanten, g.vandaag)}
-        leads={g.leads}
-      />
+      <SnelleKnoppen code={g.link.code} />
       {sessies ? <SessiesDezeWeek code={g.link.code} vandaag={g.vandaag} klanten={g.klanten} begin={sessies} /> : null}
-      <DossiersDezeWeek code={g.link.code} taken={taken} />
-      <KlantMomenten code={g.link.code} taken={ptTaken(g.leads, g.klanten, stand, g.vandaag)} />
-      {g.link.rol === 'pt' ? <PushMeldingen code={g.link.code} sleutel={ptPubliekeSleutel(process.env)} /> : null}
+      <TeDoenLijst code={g.link.code} vandaag={g.vandaag} lijst={lijst} />
+      <Overzicht o={o} doelen={doelenWeergave(g.doelen, g.leads, g.klanten, g.vandaag)} />
       {groeiplan ? <GroeiplanKaart code={g.link.code} focus={groeiplan.plan.focus} /> : null}
+      {g.link.rol === 'pt' ? <PushMeldingen code={g.link.code} sleutel={ptPubliekeSleutel(process.env)} /> : null}
+      <BeginschermHint />
     </>
   )
 }

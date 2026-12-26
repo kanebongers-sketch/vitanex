@@ -14,6 +14,9 @@ import { haalLopendeAfspraken } from '@/lib/lifeos/pt-dashboard/afspraken-opslag
 import { checkupStand, scoreAfspraak, type Afspraak } from '@/lib/lifeos/pt-dashboard/checkup'
 import { CheckupTabel, ClubTabel, GroeiActies, GroeiFocus, GroeiTegels, JouwAfspraak, type CheckupRij } from '@/components/lifeos/pt-groei/GroeiplanWeergave'
 import { GroeiplanBewerken } from '@/components/lifeos/pt-groei/GroeiplanBewerken'
+import { WeekTrend } from '@/components/lifeos/pt-dashboard/WeekTrend'
+import { Funnel } from '@/components/lifeos/pt-dashboard/Funnel'
+import { funnel, weekReeks } from '@/lib/lifeos/pt-dashboard/analyse'
 
 // /<code>/groeiplan — het plan voor meer PT-klanten, voor iedereen in de PT-app.
 // PT'ers en clubmanagers zien hun acties; Kane en de eigenaren alles, en passen
@@ -67,6 +70,18 @@ export default async function GroeiplanPagina({ params }: { params: Promise<{ pt
         <>
           <GroeiTegels titel="Jouw cijfers" c={groeiCijfers(g.leads.get(s.link.persoonId) ?? [], g.klanten.get(s.link.persoonId) ?? [], vandaag)} />
           {eigen ? <JouwAfspraak {...jouwAfspraak(g, s.link.persoonId, eigen.get(s.link.persoonId) ?? null, vandaag)} /> : null}
+          {(g.leads.get(s.link.persoonId) ?? []).length > 0 ? (
+            <section className="ptd-sectie" aria-labelledby="trend-kop">
+              <div className="ptd-sectiekop">
+                <h2 id="trend-kop">Jouw trend</h2>
+                <span>uit je eigen leads</span>
+              </div>
+              <div className="ptd-an-raster">
+                <WeekTrend weken={weekReeks(g.leads.get(s.link.persoonId) ?? [], vandaag)} />
+                <Funnel stappen={funnel(g.leads.get(s.link.persoonId) ?? [])} />
+              </div>
+            </section>
+          ) : null}
         </>
       ) : null}
       <GroeiTegels titel={club ? `${club}` : 'Het team'} c={groeiCijfers(leads, klanten, vandaag)} />
