@@ -27,13 +27,14 @@ export const OPEN_STATUSSEN: readonly LeadStatus[] = ['nieuw', 'opvolgen', 'proe
 export const isStatus = keuze(LEAD_STATUSSEN)
 
 /** Waarom iemand na een intake of proefles geen klant werd (optioneel, bij status geen_klant). */
-export const GEEN_KLANT_REDENEN = ['te_duur', 'geen_tijd', 'zelf_trainen', 'elders', 'anders'] as const
+export const GEEN_KLANT_REDENEN = ['te_duur', 'geen_tijd', 'zelf_trainen', 'elders', 'geen_reactie', 'anders'] as const
 export type GeenKlantReden = (typeof GEEN_KLANT_REDENEN)[number]
 export const GEEN_KLANT_REDEN_LABEL: Record<GeenKlantReden, string> = {
   te_duur: 'Te duur',
   geen_tijd: 'Geen tijd',
   zelf_trainen: 'Traint liever zelf',
   elders: 'Gaat ergens anders',
+  geen_reactie: 'Geen reactie',
   anders: 'Anders',
 }
 export const isGeenKlantReden = keuze(GEEN_KLANT_REDENEN)
@@ -131,6 +132,8 @@ export interface ContactmomentInvoer {
   /** null = geen opvolging meer (bv. klant geworden). */
   opvolgdatum?: string | null
   opvolgtijd?: string | null
+  /** Alleen bij status geen_klant (bv. "Geen reactie" na de opvolgreeks). */
+  geenKlantReden?: GeenKlantReden
 }
 
 const TIJD = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/
@@ -250,6 +253,10 @@ export function leesContactmoment(body: unknown): Lees<ContactmomentInvoer> {
   if (uit.status && !OPEN_STATUSSEN.includes(uit.status)) {
     uit.opvolgdatum = null
     uit.opvolgtijd = null
+  }
+  if (o.geenKlantReden !== undefined && o.geenKlantReden !== null) {
+    if (uit.status !== 'geen_klant' || !isGeenKlantReden(o.geenKlantReden)) return { ok: false, fout: 'Kies een geldige reden.' }
+    uit.geenKlantReden = o.geenKlantReden
   }
   return { ok: true, waarde: uit }
 }

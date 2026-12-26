@@ -131,6 +131,12 @@ test('vergelijkLeads: te laat, vandaag, zonder plan, later; afgesloten onderaan,
 describe('contactmoment', () => {
   test('alleen tekst = alleen een notitie (lead blijft ongemoeid)', () => {
     expect(leesContactmoment({ tekst: 'gebeld' })).toEqual({ ok: true, waarde: { tekst: 'gebeld' } })
+    // Opvolgreeks: afsluiten met reden Geen reactie, alleen bij geen_klant.
+    expect(leesContactmoment({ tekst: 'x', status: 'geen_klant', geenKlantReden: 'geen_reactie' })).toEqual({
+      ok: true, waarde: { tekst: 'x', status: 'geen_klant', geenKlantReden: 'geen_reactie', opvolgdatum: null, opvolgtijd: null },
+    })
+    expect(leesContactmoment({ tekst: 'x', status: 'opvolgen', geenKlantReden: 'geen_reactie' }).ok).toBe(false)
+    expect(leesContactmoment({ tekst: 'x', status: 'geen_klant', geenKlantReden: 'onzin' }).ok).toBe(false)
   })
   test('status + opvolging; lege datum wist de opvolging; tijd alleen met datum', () => {
     expect(leesContactmoment({ tekst: 'x', status: 'opvolgen', opvolgdatum: '2026-10-20', opvolgtijd: '10:00:00' })).toEqual({

@@ -290,6 +290,7 @@ export async function voegContactmomentToe(
   const wijziging = {
     bijgewerkt_op: new Date().toISOString(),
     ...(m.status ? { status: m.status } : {}),
+    ...(m.geenKlantReden ? { geen_klant_reden: m.geenKlantReden } : {}),
     ...(opvolging ? { opvolgdatum: m.opvolgdatum, opvolgtijd: m.opvolgtijd ?? null } : {}),
   }
   const bij = await admin.from('pt_leads').update(wijziging).eq('id', leadId).eq('user_id', userId).eq('persoon_id', link.persoonId).select(KOLOMMEN).maybeSingle()

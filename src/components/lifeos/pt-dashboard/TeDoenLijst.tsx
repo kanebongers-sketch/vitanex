@@ -3,19 +3,23 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { CalendarClock, ClipboardList, Handshake, PhoneOff } from 'lucide-react'
+import { Activity, CalendarClock, ClipboardList, Handshake, PhoneOff } from 'lucide-react'
 import { STAP_LABEL, type Lead } from '@/lib/lifeos/leads/leads'
 import { plusDagen } from '@/lib/lifeos/pt-dashboard/abonnementen'
 import { DOSSIER_SIGNAAL_LABEL, dossierTaakTekst } from '@/lib/lifeos/pt-dashboard/dossier-agenda'
 import { dagKort, geleden, relatief } from '@/lib/lifeos/pt-dashboard/datum'
 import { teDoenSleutel, type TeDoen } from '@/lib/lifeos/pt-dashboard/te-doen'
+import { stopSignaalTekst } from '@/lib/lifeos/pt-dashboard/stopsignaal'
+import { GEEN_GEHOOR, MAX_POGINGEN_REEKS, volgendePoging, wachtTekst } from '@/lib/lifeos/leads/opvolgreeks'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 import { ContactActies } from './velden'
 import { leesLeeg, ptApi } from './api'
 
 // Home: alles wat vandaag aandacht vraagt in een lijst (regels in te-doen.ts).
-// Per regel een duidelijke actie. Bij een lead kan "Geen gehoor, morgen" in een
-// tik: het contactmoment gaat in het logboek en de lead staat morgen weer hier.
+// Per regel een duidelijke actie. Bij een lead is "Geen gehoor" een tik: het
+// contactmoment gaat in het logboek en de volgende poging staat vanzelf gepland
+// volgens de opvolgreeks (opvolgreeks.ts); de 5e keer sluit de lead af met de
+// reden "Geen reactie".
 
 export function TeDoenLijst({ code, vandaag, lijst }: { code: string; vandaag: string; lijst: readonly TeDoen[] }) {
   return (
@@ -45,12 +49,21 @@ function LeadRegel({ code, vandaag, lead: l, wanneer }: { code: string; vandaag:
   const [fout, setFout] = useState<string | null>(null)
   const laatste = l.logboek?.[0]
   const wat = l.volgendeStap ? STAP_LABEL[l.volgendeStap] : 'Opvolgen'
+  const volgende = volgendePoging(l)
+  const knop =
+    volgende.soort === 'afsluiten'
+      ? `Geen gehoor, ${MAX_POGINGEN_REEKS}e keer: afsluiten`
+      : `Geen gehoor${volgende.poging > 1 ? ` (${volgende.poging}e keer)` : ''}, ${wachtTekst(volgende.wachtDagen)} weer`
 
   async function geenGehoor() {
     if (bezig) return
+    if (volgende.soort === 'afsluiten' && !window.confirm(`${l.naam} afsluiten als geen klant, reden Geen reactie?`)) return
     setBezig(true)
     setFout(null)
-    const body = { tekst: 'Gebeld, geen gehoor', status: l.status, opvolgdatum: plusDagen(vandaag, 1), opvolgtijd: l.opvolgtijd }
+    const body =
+      volgende.soort === 'afsluiten'
+        ? { tekst: `${GEEN_GEHOOR} (${volgende.poging}e keer), afgesloten`, status: 'geen_klant', geenKlantReden: 'geen_reactie' }
+        : { tekst: GEEN_GEHOOR, status: l.status, opvolgdatum: plusDagen(vandaag, volgende.wachtDagen), opvolgtijd: l.opvolgtijd }
     const uit = await ptApi(code, `leads/${l.id}/notities`, 'POST', body, leesLeeg)
     setBezig(false)
     if (!uit.ok) return setFout(uit.fout)
@@ -78,7 +91,7 @@ function LeadRegel({ code, vandaag, lead: l, wanneer }: { code: string; vandaag:
         <ContactActies contact={l.contact} naam={l.naam} />
         {wanneer === 'zonder_plan' ? null : (
           <button type="button" className="ptd-knop ptd-knop--klein" onClick={() => void geenGehoor()} disabled={bezig}>
-            <PhoneOff size={14} aria-hidden /> {bezig ? 'Bezig…' : 'Geen gehoor, morgen'}
+            <PhoneOff size={14} aria-hidden /> {bezig ? 'Bezig…' : knop}
           </button>
         )}
         <Link className="ptd-knop ptd-knop--klein ptd-knop--primair" href={`/${code}/lead?open=${l.id}#lead-${l.id}`}>
@@ -91,6 +104,19 @@ function LeadRegel({ code, vandaag, lead: l, wanneer }: { code: string; vandaag:
 }
 
 function KlantRegel({ code, t }: { code: string; t: Exclude<TeDoen, { soort: 'lead' }> }) {
+  if (t.soort === 'stil') {
+    const { klant } = t.signaal
+    return (
+      <>
+        <div className="ptd-rij-kop">
+          <Link className="ptd-naam ptd-link" href={`/${code}/klanten/${klant.id}`}>{klant.naam}</Link>
+          <span className="ptd-badge ptd-badge--let-op">Komt minder</span>
+        </div>
+        <p className="ptd-meta"><span><Activity size={13} aria-hidden /> {stopSignaalTekst(t.signaal)}</span></p>
+        <div className="ptd-acties ptd-acties--rij"><ContactActies contact={klant.contact} naam={klant.naam} /></div>
+      </>
+    )
+  }
   if (t.soort === 'dossier') {
     const { klant, moment, signalen } = t.taak
     const tab = signalen.includes('intake_ontbreekt') ? 'intake' : 'metingen'

@@ -26,8 +26,9 @@ describe('teDoen', () => {
       { leadsTeLaat: [lead('laat')], leadsVandaag: [lead('nu')], verlenggesprek: [{ klant: anna, einde: '2027-01-20' }], referral: [bert] },
       [taak(anna, { moment: EIND }), taak(bert, { signalen: ['nulmeting_ontbreekt'] })],
       [lead('los')],
+      [{ klant: klant('cor'), reden: 'lang_niet', dagen: 12 }],
     )
-    expect(lijst.map(teDoenSleutel)).toEqual(['lead-laat', 'lead-nu', 'dossier-bert', 'verleng-anna', 'referral-bert', 'lead-los'])
+    expect(lijst.map(teDoenSleutel)).toEqual(['lead-laat', 'lead-nu', 'stil-cor', 'dossier-bert', 'verleng-anna', 'referral-bert', 'lead-los'])
   })
 
   test('eindevaluatie met een ontbrekend dossierstuk blijft wel staan', () => {

@@ -19,7 +19,8 @@ import { Belangrijk } from '@/components/lifeos/pt-dashboard/Belangrijk'
 import { ptTaken } from '@/lib/lifeos/pt-dashboard/pt-taken'
 import { SessiesDezeWeek } from '@/components/lifeos/pt-dashboard/SessiesDezeWeek'
 import { haalSessies } from '@/lib/lifeos/pt-dashboard/sessies-opslag'
-import { maandagVanDag } from '@/lib/lifeos/pt-dashboard/sessies'
+import { plusDagen } from '@/lib/lifeos/pt-dashboard/abonnementen'
+import { stopSignalen } from '@/lib/lifeos/pt-dashboard/stopsignaal'
 import { PushMeldingen } from '@/components/lifeos/pt-dashboard/PushMeldingen'
 import { ptPubliekeSleutel } from '@/lib/lifeos/pt-push/sleutels'
 
@@ -43,11 +44,12 @@ export default async function PtOverzichtPagina({ params }: { params: Promise<{ 
         zietGroeiplan(g.link.rol) ? haalGroeiplan(s.admin, g.link.userId) : null,
         // "Belangrijk" is een extra laag: niet leesbaar → het startscherm zonder dat blok.
         haalBelangrijkVoorPt(s.admin, g.link.userId, g.link.persoonId),
-        haalSessies(s.admin, g.link, g.klanten.map((k) => k.id), maandagVanDag(g.vandaag)),
+        // Vier maanden: deze week om af te vinken, de rest voor het stopsignaal (ook wie al lang wegblijft).
+        haalSessies(s.admin, g.link, g.klanten.map((k) => k.id), plusDagen(g.vandaag, -120)),
       ])
     : [new Map(), null, null, null]
   const o = ptOverzicht(g.leads, g.klanten, g.vandaag)
-  const lijst = teDoen(ptTaken(g.leads, g.klanten, stand, g.vandaag), dossierTaken(g.klanten, stand, g.vandaag), o.zonderPlan)
+  const lijst = teDoen(ptTaken(g.leads, g.klanten, stand, g.vandaag), dossierTaken(g.klanten, stand, g.vandaag), o.zonderPlan, sessies ? stopSignalen(g.klanten, sessies, stand, g.vandaag) : [])
   return (
     <>
       <FfHero boventitel={club ? `Personal Trainer · ${CLUB_LABEL[club]}` : 'Personal Trainer'} titel={`Hoi ${g.link.naam}`} />

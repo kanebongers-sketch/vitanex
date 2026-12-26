@@ -30,7 +30,7 @@ interface Props {
 
 function leeg(vandaag: string, club: Club | null): NieuweLead {
   return {
-    naam: '', contact: null, club, bron: 'vloer', interesse: null, status: 'nieuw', volgendeStap: null, opvolgdatum: null, opvolgtijd: null,
+    naam: '', contact: null, club, bron: 'vloer', interesse: null, status: 'nieuw', volgendeStap: null, opvolgdatum: vandaag, opvolgtijd: null,
     reviewGevraagd: false, referralGevraagd: false, kentIemand: null, notitie: null, geenKlantReden: null, gesprokenOp: vandaag,
   }
 }
