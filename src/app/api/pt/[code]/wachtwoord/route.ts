@@ -1,7 +1,7 @@
 // POST /api/pt/[code]/wachtwoord — wachtwoord wijzigen: { oud, nieuw }. Het oude
 // wachtwoord (of nog de oude pincode) is het bewijs, met dezelfde rem als inloggen.
 // Daarna zijn alle andere toestellen uitgelogd en blijft dit toestel ingelogd.
-// Vergeten? Kane reset het in de app; daarna kiest de persoon een nieuw wachtwoord.
+// Vergeten? Via de maillink (/maillink en /nieuw-wachtwoord).
 
 import { NextResponse, type NextRequest } from 'next/server'
 import { wachtwoordProbleem } from '@/lib/lifeos/leads/leads'

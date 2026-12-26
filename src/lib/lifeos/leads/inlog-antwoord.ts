@@ -9,7 +9,7 @@ import { GEEN_CACHE, foutAntwoord } from './toegang'
 
 const TIJD = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Amsterdam' })
 
-export function inlogAntwoord(code: string, uit: InlogUitkomst): NextResponse {
+export function inlogAntwoord(code: string, uit: InlogUitkomst | { staat: 'link_ongeldig' }): NextResponse {
   switch (uit.staat) {
     case 'ok': {
       const res = NextResponse.json({ staat: 'ok' }, { headers: GEEN_CACHE })
@@ -31,9 +31,11 @@ export function inlogAntwoord(code: string, uit: InlogUitkomst): NextResponse {
     case 'geblokkeerd':
       return foutAntwoord(`Te vaak een fout wachtwoord. Probeer het na ${TIJD.format(new Date(uit.totOp))} opnieuw.`, 429)
     case 'gesloten':
-      return foutAntwoord('Te vaak een fout wachtwoord: deze pagina is dicht. Vraag Kane om je wachtwoord te resetten.', 429)
+      return foutAntwoord('Te vaak een fout wachtwoord: inloggen is dicht. Kies Wachtwoord vergeten en zet via de mail een nieuw wachtwoord.', 429)
     case 'niet_actief':
-      return foutAntwoord('Je wachtwoord is nog niet goedgekeurd.', 403)
+      return foutAntwoord('Je hebt nog geen wachtwoord. Vraag hieronder een link aan via je mail.', 403)
+    case 'link_ongeldig':
+      return foutAntwoord('Deze link werkt niet meer: hij is al gebruikt of ouder dan een uur. Vraag een nieuwe aan.', 410)
     case 'geen_pincode':
       return foutAntwoord('Deze pagina heeft geen wachtwoord. Log in met je hoofdaccount.', 403)
     default:

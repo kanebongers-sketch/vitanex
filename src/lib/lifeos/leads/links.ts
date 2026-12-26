@@ -109,6 +109,8 @@ export interface LeadLink {
   blokkades: number
   /** Is het geheim al een wachtwoord (migratie 509)? Nee = nog een oude pincode van 6 cijfers. */
   wachtwoord: boolean
+  /** SERVER-ONLY: e-mailadres (crm_personen.email) voor de maillink bij wachtwoord vergeten. */
+  email: string | null
   /** Alleen bij een clubmanager: zijn club(s) (migratie 367); anders leeg. */
   clubs: readonly Club[]
 }
@@ -128,7 +130,7 @@ export async function vindLink(admin: SupabaseClient, code: string): Promise<Lea
   // elke PT-pagina begint hiermee, dus elk rondje naar de database telt.
   const samen = await admin
     .from('pt_lead_links')
-    .select(`${LINK_KOLOMMEN}, persoon:crm_personen(naam, groep, status, user_id)`)
+    .select(`${LINK_KOLOMMEN}, persoon:crm_personen(naam, groep, status, user_id, email)`)
     .eq('code', code)
     .maybeSingle()
   // Vangnet: lukt de gecombineerde vraag niet (bv. de relatie is onbekend bij de
@@ -137,9 +139,9 @@ export async function vindLink(admin: SupabaseClient, code: string): Promise<Lea
   if (error || !link || link.actief !== true) return null
 
   const ruw: unknown = samen.error
-    ? (await admin.from('crm_personen').select('naam, groep, status, user_id').eq('id', link.persoon_id).maybeSingle()).data
+    ? (await admin.from('crm_personen').select('naam, groep, status, user_id, email').eq('id', link.persoon_id).maybeSingle()).data
     : persoonUit(samen.data)
-  const p = typeof ruw === 'object' && ruw !== null ? (ruw as { naam: string; groep: string; status: string; user_id: string }) : null
+  const p = typeof ruw === 'object' && ruw !== null ? (ruw as { naam: string; groep: string; status: string; user_id: string; email?: string | null }) : null
   const rol = leesRol(link.rol)
   if (!p || p.user_id !== link.user_id || p.groep !== GROEP_VOOR_ROL[rol] || p.status === 'inactief' || isVergadering(p.naam)) return null
   // Een clubmanager zonder (geldige) club ziet niets: liever een 404 dan per ongeluk alle clubs.
@@ -157,6 +159,7 @@ export async function vindLink(admin: SupabaseClient, code: string): Promise<Lea
     geblokkeerdTot: link.geblokkeerd_tot,
     blokkades: typeof link.blokkades === 'number' ? link.blokkades : 0,
     wachtwoord: link.wachtwoord_op != null,
+    email: typeof p.email === 'string' && p.email.includes('@') ? p.email : null,
     clubs: rol === 'clubmanager' ? clubs : [],
   }
 }
@@ -176,27 +179,6 @@ function zonderPincode(link: Pick<LeadLink, 'rol'>): boolean {
 
 /** Tellers schoon: na een goede pin, een goedkeuring of een reset. */
 const TELLERS_SCHOON = { mislukt: 0, geblokkeerd_tot: null, blokkades: 0 } as const
-
-/**
- * De PT'er kiest een pin. Alleen als er nog geen is (of Kane 'm afwees/resette),
- * en nooit op een beheerderslink (die heeft geen pincode).
- */
-export type KiesUitkomst = { staat: 'ok'; controle: string } | { staat: 'al_gekozen' } | { staat: 'geen_pincode' } | { staat: 'db' }
-
-export async function kiesPin(admin: SupabaseClient, link: LeadLink, pin: string, nu: Date): Promise<KiesUitkomst> {
-  if (zonderPincode(link)) return { staat: 'geen_pincode' }
-  if (link.pinStatus !== 'geen') return { staat: 'al_gekozen' }
-  const hash = hashPin(pin)
-  const { data, error } = await admin
-    .from('pt_lead_links')
-    .update({ pin_hash: hash, pin_status: 'wacht', pin_aangevraagd_op: nu.toISOString(), wachtwoord_op: nu.toISOString(), ...TELLERS_SCHOON })
-    .eq('persoon_id', link.persoonId)
-    .eq('pin_status', 'geen')
-    .neq('rol', 'beheerder')
-    .select('persoon_id')
-  if (error) return { staat: 'db' }
-  return Array.isArray(data) && data.length === 1 ? { staat: 'ok', controle: controleCode(hash) } : { staat: 'al_gekozen' }
-}
 
 export type InlogUitkomst =
   | { staat: 'ok'; token: string; verlooptOp: Date }
@@ -235,13 +217,24 @@ export async function logIn(admin: SupabaseClient, link: LeadLink, geheim: strin
 export async function wijzigWachtwoord(admin: SupabaseClient, link: LeadLink, oud: string, nieuw: string, nu: Date): Promise<InlogUitkomst> {
   const fout = await controleer(admin, link, oud, nu)
   if (fout) return fout
-  const { error } = await admin
+  return zetWachtwoord(admin, link, nieuw, nu)
+}
+
+/**
+ * Het nieuwe wachtwoord opslaan (na het oude wachtwoord of een geldige maillink):
+ * link actief, tellers schoon (ook een dichtgelopen link gaat weer open), elk
+ * toestel uitgelogd en dit toestel een nieuwe sessie. Nooit op een beheerderslink.
+ */
+export async function zetWachtwoord(admin: SupabaseClient, link: LeadLink, nieuw: string, nu: Date): Promise<InlogUitkomst> {
+  if (zonderPincode(link)) return { staat: 'geen_pincode' }
+  const { data, error } = await admin
     .from('pt_lead_links')
-    .update({ pin_hash: hashPin(nieuw), wachtwoord_op: nu.toISOString(), ...TELLERS_SCHOON })
+    .update({ pin_hash: hashPin(nieuw), pin_status: 'actief', wachtwoord_op: nu.toISOString(), ...TELLERS_SCHOON })
     .eq('persoon_id', link.persoonId)
-    .eq('pin_status', 'actief')
+    .eq('actief', true)
     .neq('rol', 'beheerder')
-  if (error) return { staat: 'db' }
+    .select('persoon_id')
+  if (error || !Array.isArray(data) || data.length !== 1) return { staat: 'db' }
   const { error: weg } = await admin.from('pt_lead_sessies').delete().eq('persoon_id', link.persoonId)
   if (weg) return { staat: 'db' }
   return nieuweSessie(admin, link, nu)
