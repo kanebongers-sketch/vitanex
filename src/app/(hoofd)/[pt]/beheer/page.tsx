@@ -23,7 +23,7 @@ export default async function BeheerPagina({ params }: { params: Promise<{ pt: s
   if (s.link.rol !== 'beheerder') notFound()
   return (
     <>
-      <FfHero boventitel="Fit Factory PT · beheer" titel="Beheer" />
+      <FfHero beeld="ingang" boventitel="Fit Factory PT · beheer" titel="Beheer" />
       <BelangrijkSectie code={s.link.code} />
       <BeheerPaneel code={s.link.code} />
     </>

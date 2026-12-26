@@ -12,6 +12,8 @@ const BEELDEN = {
   coaching: { naam: 'coaching', breed: true, groot: 1600, hoogte: 533, focus: 'center 25%' },
   stretch: { naam: 'stretch', breed: true, groot: 1600, hoogte: 533, focus: 'center 18%' },
   touwen: { naam: 'touwen', breed: true, groot: 1600, hoogte: 533, focus: 'center 20%' },
+  ingang: { naam: 'ingang', breed: true, groot: 1600, hoogte: 533, focus: 'center 30%' },
+  binnen: { naam: 'binnen', breed: true, groot: 1600, hoogte: 533, focus: 'center 35%' },
   loopband: { naam: 'loopband', breed: true, groot: 1600, hoogte: 533, focus: 'center 20%' },
 } as const
 
@@ -21,13 +23,15 @@ interface Props {
   boventitel: string
   titel: string
   beeld?: HeroBeeld
+  /** Smalle fotobalk voor werkpagina's (Leads, Klanten, Coach). */
+  klein?: boolean
   children?: ReactNode
 }
 
-export function FfHero({ boventitel, titel, beeld = 'team', children }: Props) {
+export function FfHero({ boventitel, titel, beeld = 'team', klein = false, children }: Props) {
   const b = BEELDEN[beeld]
   return (
-    <section className={b.breed ? "ff-hero ff-hero-breed" : "ff-hero"} aria-label={titel} style={{ '--ff-hero-focus': b.focus } as CSSProperties}>
+    <section className={['ff-hero', b.breed ? 'ff-hero-breed' : '', klein ? 'ff-hero-klein' : ''].filter(Boolean).join(' ')} aria-label={titel} style={{ '--ff-hero-focus': b.focus } as CSSProperties}>
       <picture>
         {b.breed ? (
           <source media="(min-width: 900px)" srcSet={`/fitfactory/${b.naam}-breed-1000.webp 1000w, /fitfactory/${b.naam}-breed-1600.webp 1600w`} sizes="100vw" type="image/webp" />

@@ -29,7 +29,7 @@ export default async function ClubcheckBezoek({ params }: { params: Promise<{ pt
 
   return (
     <>
-      <FfHero beeld="loopband" boventitel={`Club check · ${datumTekst(check.datum)}`} titel={CLUB_LABEL[check.club]}>
+      <FfHero beeld="binnen" boventitel={`Club check · ${datumTekst(check.datum)}`} titel={CLUB_LABEL[check.club]}>
         <p className="ff-hero-sub">
           Cijfer <strong>{cijferTekst(cijfer)}</strong> · <Link className="ptd-link" href={`${basis}?maand=${check.datum.slice(0, 7)}`}>Terug naar het overzicht</Link>
         </p>

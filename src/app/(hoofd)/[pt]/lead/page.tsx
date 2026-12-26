@@ -1,4 +1,5 @@
 import { meekijker, ptGegevens } from '@/lib/lifeos/pt-dashboard/sessie'
+import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { meestGebruikteClub } from '@/lib/lifeos/pt-dashboard/overzicht'
 import { LeadsBeheer } from '@/components/lifeos/pt-dashboard/LeadsBeheer'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
@@ -15,7 +16,7 @@ interface Props {
 export default async function LeadsPagina({ params, searchParams }: Props) {
   const [{ pt }, zoek] = await Promise.all([params, searchParams])
   const mee = await meekijker(pt)
-  if (mee) return <><h1 className="sr-only">Leads van het team</h1><EigenaarLeads code={mee.code} pt={param(zoek, 'pt')} toon={param(zoek, 'toon')} club={param(zoek, 'club')} /></>
+  if (mee) return <><FfHero klein beeld="coaching" boventitel="Fit Factory PT · team" titel="Leads" /><EigenaarLeads code={mee.code} pt={param(zoek, 'pt')} toon={param(zoek, 'toon')} club={param(zoek, 'club')} /></>
   const g = await ptGegevens(pt)
   if (!g) return null
   // Zonder klanten weet de pagina niet welke leads al klant zijn: dan zou elke
@@ -24,7 +25,7 @@ export default async function LeadsPagina({ params, searchParams }: Props) {
   const open = typeof zoek.open === 'string' ? zoek.open : null
   return (
     <>
-    <h1 className="sr-only">Mijn leads</h1>
+    <FfHero klein beeld="coaching" boventitel="Fit Factory PT" titel="Mijn leads" />
     <LeadsBeheer
       code={g.link.code}
       vandaag={g.vandaag}

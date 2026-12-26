@@ -17,7 +17,7 @@ export default async function WachtwoordPagina({ params }: { params: Promise<{ p
   if (s.link.rol === 'beheerder') notFound()
   return (
     <>
-      <FfHero boventitel="Account" titel="Wachtwoord" />
+      <FfHero beeld="binnen" boventitel="Account" titel="Wachtwoord" />
       <WachtwoordWijzigen code={s.link.code} />
     </>
   )

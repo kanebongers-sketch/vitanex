@@ -41,7 +41,7 @@ export default async function KledingPagina({ params }: { params: Promise<{ pt: 
 
   return (
     <>
-      <FfHero beeld="touwen" boventitel="Fit Factory PT · kleding" titel="Kleding">
+      <FfHero beeld="ingang" boventitel="Fit Factory PT · kleding" titel="Kleding">
         <p className="ff-hero-sub">
           Welke kleding elke PT&apos;er heeft en wat er in Eersel op voorraad ligt.{beheerder ? '' : ' Kane houdt dit bij; jij kijkt mee.'}
         </p>

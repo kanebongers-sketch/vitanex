@@ -95,6 +95,7 @@ export default async function PtLayout({ children, params }: Props) {
         ) : (
           <>
             <FfHero
+              beeld="binnen"
               boventitel={`Personal Training · ${ROL_LABEL[s.link.rol]}${s.link.clubs.length > 0 ? ` · ${clubsLabel(s.link.clubs)}` : ''}`}
               titel={`Hoi ${s.link.naam}`}
             />

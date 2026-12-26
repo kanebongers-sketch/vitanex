@@ -38,7 +38,7 @@ export async function EigenaarTeam({ code }: { code: string }) {
 
   return (
     <>
-      <FfHero boventitel={`Fit Factory PT · ${ROL_KOP[g.link.rol]}${club ? ` ${club}` : ''}`} titel={`Hoi ${g.link.naam}`}>
+      <FfHero beeld="ingang" boventitel={`Fit Factory PT · ${ROL_KOP[g.link.rol]}${club ? ` ${club}` : ''}`} titel={`Hoi ${g.link.naam}`}>
         <p className="ff-hero-sub">
           {club
             ? `De PT in ${club}, live: leads, opvolging, klanten en prestaties per PT'er. Je kijkt mee; invullen doen de PT'ers zelf.`
