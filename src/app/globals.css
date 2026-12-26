@@ -4034,6 +4034,9 @@ body {
 .lifeos-root .ptd-fout { margin: 8px 0 0; font-size: 13px; color: var(--status-aandacht); }
 .lifeos-root .ptd-sessies-dag { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 10px; font-size: 13px; color: var(--text-3); }
 .lifeos-root .ptd-sessies-dag .ptd-invoer { width: auto; min-width: 110px; }
+.lifeos-root details.ptd-sessies-dag > summary { cursor: pointer; width: 100%; list-style: none; color: var(--text-3); }
+.lifeos-root details.ptd-sessies-dag > summary::-webkit-details-marker { display: none; }
+.lifeos-root details.ptd-sessies-dag > summary:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px; }
 .lifeos-root .ptd-sessie-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
 .lifeos-root .ptd-sessie-chips button { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; }
 .lifeos-root .ptd-sessie-knoppen { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }

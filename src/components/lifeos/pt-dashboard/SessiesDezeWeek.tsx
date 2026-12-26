@@ -8,8 +8,9 @@ import { DUREN, leesSessie, SESSIE_LABEL, sessiesWeek, teltAlsSessie, type Sessi
 import { leesLeeg, ptApi } from './api'
 
 // Sessies deze week (besluit Kane 23-12-2026): per klant hoeveel sessies het
-// abonnement belooft en hoeveel er gebruikt zijn. Met een tik: gegeven, op tijd
-// afgezegd, binnen 24 uur afgezegd of no-show. Een tik op een vastgelegde
+// abonnement belooft en hoeveel er gebruikt zijn. Een tik: Gegeven (vandaag,
+// 60 minuten). Niet doorgegaan opent op tijd afgezegd, binnen 24 uur afgezegd
+// en no-show. Andere dag of duur staat ingeklapt. Een tik op een vastgelegde
 // sessie maakt hem ongedaan. Binnen 24 uur afgezegd en no-show tellen als sessie.
 
 interface Props {
@@ -27,9 +28,9 @@ const AFZEG: SessieUitkomst[] = ['afgezegd', 'laat_afgezegd', 'no_show']
 export function SessiesDezeWeek({ code, vandaag, klanten, begin }: Props) {
   const [sessies, setSessies] = useState<Sessie[]>([...begin])
   const [dag, setDag] = useState(vandaag)
-  const [tijd, setTijd] = useState('')
   const [duur, setDuur] = useState(60)
   const [bezig, setBezig] = useState<string | null>(null)
+  const [afzeggen, setAfzeggen] = useState<string | null>(null)
   const [fout, setFout] = useState<string | null>(null)
   const week = useMemo(() => sessiesWeek(klanten, sessies, vandaag), [klanten, sessies, vandaag])
   const dagen = useMemo(() => {
@@ -43,9 +44,10 @@ export function SessiesDezeWeek({ code, vandaag, klanten, begin }: Props) {
   async function leg(klantId: string, uitkomst: SessieUitkomst) {
     setBezig(klantId)
     setFout(null)
-    const uit = await ptApi(code, `klanten/${klantId}/sessies`, 'POST', { datum: dag, uitkomst, begintijd: tijd || null, duurMin: duur }, leesSessie)
+    const uit = await ptApi(code, `klanten/${klantId}/sessies`, 'POST', { datum: dag, uitkomst, begintijd: null, duurMin: duur }, leesSessie)
     setBezig(null)
     if (!uit.ok) return setFout(uit.fout)
+    setAfzeggen(null)
     setSessies((s) => [...s, uit.waarde])
   }
 
@@ -65,18 +67,17 @@ export function SessiesDezeWeek({ code, vandaag, klanten, begin }: Props) {
         <h2 id="sessies-kop">Sessies deze week</h2>
         <span>{week.open === 0 ? 'alles gedaan' : `${week.open} nog open`}</span>
       </div>
-      <div className="ptd-sessies-dag">
+      <details className="ptd-sessies-dag">
+        <summary>{dag === vandaag && duur === 60 ? 'Vandaag, 60 min' : `${dagLabel(dag, vandaag)}, ${duur} min`} · andere dag of duur</summary>
         <label htmlFor="sessie-dag">Dag</label>
         <select id="sessie-dag" className="ptd-invoer" value={dag} onChange={(e) => setDag(e.target.value)}>
           {dagen.map((d) => <option key={d} value={d}>{dagLabel(d, vandaag)}</option>)}
         </select>
-        <label htmlFor="sessie-tijd">Begintijd</label>
-        <input id="sessie-tijd" type="time" className="ptd-invoer" value={tijd} onChange={(e) => setTijd(e.target.value)} step={900} />
         <label htmlFor="sessie-duur">Duur</label>
         <select id="sessie-duur" className="ptd-invoer" value={duur} onChange={(e) => setDuur(Number(e.target.value))}>
           {DUREN.map((d) => <option key={d} value={d}>{d} min</option>)}
         </select>
-      </div>
+      </details>
       <ul className="ptd-lijst">
         {week.rijen.map(({ klant, stand }) => (
           <li key={klant.id} className="ptd-rij ptd-sessie-rij">
@@ -106,11 +107,17 @@ export function SessiesDezeWeek({ code, vandaag, klanten, begin }: Props) {
               <button type="button" className="ptd-knop ptd-knop--klein ptd-knop--primair" onClick={() => void leg(klant.id, 'gegeven')} disabled={bezig === klant.id}>
                 <Check size={14} strokeWidth={2.4} aria-hidden /> Gegeven
               </button>
-              {AFZEG.map((u) => (
-                <button key={u} type="button" className="ptd-knop ptd-knop--klein" onClick={() => void leg(klant.id, u)} disabled={bezig === klant.id}>
-                  {SESSIE_LABEL[u]}
+              {afzeggen === klant.id ? (
+                AFZEG.map((u) => (
+                  <button key={u} type="button" className="ptd-knop ptd-knop--klein" onClick={() => void leg(klant.id, u)} disabled={bezig === klant.id}>
+                    {SESSIE_LABEL[u]}
+                  </button>
+                ))
+              ) : (
+                <button type="button" className="ptd-knop ptd-knop--klein" aria-expanded={false} onClick={() => setAfzeggen(klant.id)} disabled={bezig === klant.id}>
+                  Niet doorgegaan
                 </button>
-              ))}
+              )}
             </div>
           </li>
         ))}
