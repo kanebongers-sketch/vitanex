@@ -19,7 +19,7 @@ export default async function NieuweClubcheck({ params }: { params: Promise<{ pt
 
   return (
     <>
-      <FfHero boventitel="Club check" titel="Nieuw bezoek">
+      <FfHero beeld="loopband" boventitel="Club check" titel="Nieuw bezoek">
         <p className="ff-hero-sub"><Link className="ptd-link" href={basis}>Terug naar het overzicht</Link></p>
       </FfHero>
       <ClubcheckFormulier basis={basis} vandaag={dagSleutelNl(new Date())} />

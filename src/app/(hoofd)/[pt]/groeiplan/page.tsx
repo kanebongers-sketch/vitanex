@@ -56,7 +56,7 @@ export default async function GroeiplanPagina({ params }: { params: Promise<{ pt
 
   return (
     <>
-      <FfHero boventitel={`Fit Factory PT · groeiplan${club ? ` ${club}` : ''}`} titel="Meer PT-klanten">
+      <FfHero beeld="loopband" boventitel={`Fit Factory PT · groeiplan${club ? ` ${club}` : ''}`} titel="Meer PT-klanten">
         <p className="ff-hero-sub">
           {magAanpassen
             ? 'Het plan voor het hele team. Wat je hier aanpast, zien de PT\'ers en clubmanagers meteen.'

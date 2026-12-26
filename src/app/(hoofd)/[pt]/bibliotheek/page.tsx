@@ -22,7 +22,7 @@ export default async function BibliotheekPagina({ params }: { params: Promise<{ 
 
   return (
     <>
-      <FfHero boventitel="Fit Factory PT · naslag" titel="Kennisbank">
+      <FfHero beeld="gesprek" boventitel="Fit Factory PT · naslag" titel="Kennisbank">
         <p className="ff-hero-sub">Het protocol, de intake, de abonnementen, de Fit Guide, de PT Academy en de handleiding, op één plek.</p>
       </FfHero>
       {lijst.ok && zoekbron.ok && lijst.waarde.length > 0 ? <KennisZoek code={code} docs={zoekbron.waarde} /> : null}
