@@ -58,7 +58,7 @@ export default async function PtOverzichtPagina({ params }: { params: Promise<{ 
   )
   return (
     <>
-      <FfHero beeld="coaching" boventitel={club ? `Personal Trainer · ${CLUB_LABEL[club]}` : 'Personal Trainer'} titel={`Hoi ${g.link.naam}`} />
+      <FfHero beeld="highfive" boventitel={club ? `Personal Trainer · ${CLUB_LABEL[club]}` : 'Personal Trainer'} titel={`Hoi ${g.link.naam}`} />
       {belangrijk ? <Belangrijk code={g.link.code} b={belangrijk.b} maten={belangrijk.maten} /> : null}
       <SnelleKnoppen code={g.link.code} />
       {sessies ? <SessiesDezeWeek code={g.link.code} vandaag={g.vandaag} klanten={g.klanten} begin={sessies} /> : null}

@@ -7,10 +7,11 @@ import type { CSSProperties, ReactNode } from 'react'
 
 const BEELDEN = {
   team: { naam: 'team', groot: 1257, hoogte: 533, focus: 'center 30%' },
+  highfive: { naam: 'highfive', groot: 1600, hoogte: 533, focus: 'center 22%' },
   coaching: { naam: 'coaching', groot: 1600, hoogte: 533, focus: 'center 25%' },
-  gesprek: { naam: 'gesprek', groot: 1600, hoogte: 533, focus: 'center 12%' },
-  loopband: { naam: 'loopband', groot: 1600, hoogte: 533, focus: 'center 8%' },
-  samen: { naam: 'samen', groot: 1600, hoogte: 533, focus: 'center 32%' },
+  stretch: { naam: 'stretch', groot: 1600, hoogte: 533, focus: 'center 18%' },
+  touwen: { naam: 'touwen', groot: 1600, hoogte: 533, focus: 'center 20%' },
+  loopband: { naam: 'loopband', groot: 1600, hoogte: 533, focus: 'center 40%' },
 } as const
 
 export type HeroBeeld = keyof typeof BEELDEN
