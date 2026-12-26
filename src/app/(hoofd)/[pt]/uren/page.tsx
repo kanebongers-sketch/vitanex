@@ -1,0 +1,141 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { ChevronLeft } from 'lucide-react'
+import { zietUren } from '@/lib/lifeos/leads/links'
+import { dagSleutelNl } from '@/lib/lifeos/leads/leads'
+import { dagKort } from '@/lib/lifeos/pt-dashboard/datum'
+import { eigenaarGegevens, ptGegevens, ptSessie } from '@/lib/lifeos/pt-dashboard/sessie'
+import { haalTrainers } from '@/lib/lifeos/pt-dashboard/team-opslag'
+import { haalBevestigingen } from '@/lib/lifeos/pt-uren/bevestigingen-opslag'
+import { laadUren, type UrenUitkomst } from '@/lib/lifeos/pt-uren/laden'
+import { leesPeriode, magBevestigen, nietInApp, periodeVan, periodeVerschuif, urenTekst, type Periode } from '@/lib/lifeos/pt-uren/uren'
+import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
+import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
+import { param } from '@/components/lifeos/pt-eigenaar/FilterRij'
+import { BevestigUren } from '@/components/lifeos/pt-uren/BevestigUren'
+import { TeVerbeteren, UrenVanPt } from '@/components/lifeos/pt-uren/UrenVanPt'
+import { UrenTeam } from '@/components/lifeos/pt-uren/UrenTeam'
+
+// /<naam>/uren — de PT-uren per periode (21e t/m 20e) uit de Google-agenda
+// "Fit Factory Personal Training" (besluit Kane 26-12-2026). Een PT'er ziet en
+// bevestigt alleen de eigen uren; Kane en de eigenaren zien iedereen. Een
+// clubmanager krijgt een 404. Geen bedragen.
+
+export const metadata: Metadata = { title: 'Uren · Fit Factory PT' }
+
+interface Props {
+  params: Promise<{ pt: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+function periodeTekst(p: Periode): string {
+  return `${dagKort(p.van)} t/m ${dagKort(p.tot)}`
+}
+
+function PeriodeNav({ periode, vandaag, href }: { periode: Periode; vandaag: string; href: (p: Periode) => string }) {
+  const volgende = periodeVerschuif(periode, 1)
+  return (
+    <nav className="ccx-maandnav" aria-label="Periode kiezen">
+      <Link className="ptd-knop ptd-knop--klein" href={href(periodeVerschuif(periode, -1))}>Vorige</Link>
+      <strong>{periodeTekst(periode)}</strong>
+      {volgende.van <= periodeVan(vandaag).van ? <Link className="ptd-knop ptd-knop--klein" href={href(volgende)}>Volgende</Link> : <span />}
+    </nav>
+  )
+}
+
+function AgendaMelding({ uren, beheerder }: { uren: Exclude<UrenUitkomst, { staat: 'ok' }>; beheerder: boolean }) {
+  if (uren.staat === 'geen_agenda') {
+    return <Foutmelding bericht={beheerder ? 'De agenda "Fit Factory Personal Training" staat niet in het Google-account dat aan LifeOS gekoppeld is.' : 'De PT-agenda is nu niet te lezen. Probeer het later opnieuw.'} />
+  }
+  if (uren.staat === 'niet_gekoppeld') {
+    return <Foutmelding bericht={beheerder ? 'LifeOS is niet (meer) aan Google gekoppeld. Koppel de agenda opnieuw in LifeOS.' : 'De PT-agenda is nu niet te lezen. Probeer het later opnieuw.'} />
+  }
+  return <Foutmelding bericht="De agenda kon niet gelezen worden. Vernieuw de pagina." />
+}
+
+export default async function UrenPagina({ params, searchParams }: Props) {
+  const [{ pt }, zoek] = await Promise.all([params, searchParams])
+  const s = await ptSessie(pt)
+  if (!s?.ingelogd) return null
+  if (!zietUren(s.link.rol)) notFound()
+
+  const vandaag = dagSleutelNl(new Date())
+  const periode = leesPeriode(param(zoek, 'periode'), vandaag)
+  const basis = `/${s.link.code}/uren`
+  const href = (p: Periode) => `${basis}?periode=${p.van}`
+  const kop = (
+    <FfHero boventitel="Fit Factory PT · uren" titel={s.link.rol === 'pt' ? 'Mijn uren' : 'PT-uren'}>
+      <p className="ff-hero-sub">Uit de agenda Fit Factory Personal Training, per periode van de 21e tot en met de 20e. Intake en weging tellen niet mee.</p>
+    </FfHero>
+  )
+
+  if (s.link.rol === 'pt') {
+    const [g, trainers, bevestigingen] = await Promise.all([ptGegevens(pt), haalTrainers(s.admin, s.link.userId), haalBevestigingen(s.admin, s.link.userId, periode.van)])
+    if (!g?.klanten || !trainers) return <>{kop}<Foutmelding bericht="Je uren konden niet geladen worden. Vernieuw de pagina." /></>
+    const uren = await laadUren(s.admin, s.link.userId, trainers, periode)
+    if (uren.staat !== 'ok') return <>{kop}<PeriodeNav periode={periode} vandaag={vandaag} href={href} /><AgendaMelding uren={uren} beheerder={false} /></>
+    const eigen = uren.overzicht.perPt.find((p) => p.ptId === s.link.persoonId)
+    if (!eigen) return <>{kop}<Foutmelding bericht="Je staat (nog) niet in het PT-team." /></>
+    const bevestiging = bevestigingen?.get(s.link.persoonId) ?? null
+    return (
+      <>
+        {kop}
+        <PeriodeNav periode={periode} vandaag={vandaag} href={href} />
+        <section className="ptd-sectie uren-bevestig" aria-label="Bevestigen">
+          {bevestiging ? (
+            <p className="ptd-tekst">
+              Bevestigd op {dagKort(bevestiging.bevestigdOp.slice(0, 10))}: {urenTekst(bevestiging.ptMinuten)}.
+              {bevestiging.ptMinuten !== eigen.ptMinuten ? ` De agenda is daarna veranderd (nu ${urenTekst(eigen.ptMinuten)}). Bevestig opnieuw als het klopt.` : ''}
+            </p>
+          ) : magBevestigen(periode, vandaag) ? (
+            <p className="ptd-tekst">Klopt alles hieronder? Bevestig je uren, dan weet Kane dat ze kloppen.</p>
+          ) : (
+            <p className="ptd-tekst ptd-zacht">Vanaf {dagKort(periode.tot)} bevestig je hier je uren. Je hoeft geen urenoverzicht meer te sturen.</p>
+          )}
+          {magBevestigen(periode, vandaag) && (!bevestiging || bevestiging.ptMinuten !== eigen.ptMinuten) ? (
+            <BevestigUren code={s.link.code} periode={periode.van} opnieuw={bevestiging !== null} />
+          ) : null}
+        </section>
+        <UrenVanPt uren={eigen} nieuweKlanten={nietInApp(eigen, g.klanten.map((k) => k.naam))} toevoegenVia={`/${s.link.code}/klanten`} eigen />
+      </>
+    )
+  }
+
+  const [eg, bevestigingen] = await Promise.all([eigenaarGegevens(pt), haalBevestigingen(s.admin, s.link.userId, periode.van)])
+  if (!eg?.team) return <>{kop}<Foutmelding bericht="Het team kon niet geladen worden. Vernieuw de pagina." /></>
+  const team = eg.team
+  const uren = await laadUren(s.admin, s.link.userId, team.team, periode)
+  if (uren.staat !== 'ok') return <>{kop}<PeriodeNav periode={periode} vandaag={vandaag} href={href} /><AgendaMelding uren={uren} beheerder={s.link.rol === 'beheerder'} /></>
+  const namenVan = (id: string) => (team.klanten.get(id) ?? []).map((k) => k.naam)
+  const gekozen = param(zoek, 'pt')
+  const detail = gekozen ? uren.overzicht.perPt.find((p) => p.ptId === gekozen) : undefined
+
+  if (detail) {
+    return (
+      <>
+        {kop}
+        <Link href={href(periode)} className="ptd-link ffdos-terug"><ChevronLeft size={16} aria-hidden /> Hele team</Link>
+        <h2 className="ptd-titel">{detail.naam}</h2>
+        <PeriodeNav periode={periode} vandaag={vandaag} href={(p) => `${href(p)}&pt=${detail.ptId}`} />
+        <UrenVanPt uren={detail} nieuweKlanten={nietInApp(detail, namenVan(detail.ptId))} eigen={false} />
+      </>
+    )
+  }
+
+  const rijen = uren.overzicht.perPt.map((u) => ({ uren: u, nietInApp: nietInApp(u, namenVan(u.ptId)).length, bevestiging: bevestigingen?.get(u.ptId) ?? null }))
+  return (
+    <>
+      {kop}
+      <PeriodeNav periode={periode} vandaag={vandaag} href={href} />
+      <section className="ptd-sectie" aria-labelledby="uren-team-kop">
+        <div className="ptd-sectiekop">
+          <h2 id="uren-team-kop">Per PT&apos;er</h2>
+          <span>klik een naam voor de afspraken</span>
+        </div>
+        <UrenTeam rijen={rijen} basis={`${href(periode)}`} />
+      </section>
+      {uren.overzicht.onbekend.length > 0 ? <TeVerbeteren lijst={uren.overzicht.onbekend} eigen={false} titel="Bij geen PT'er te plaatsen" /> : null}
+    </>
+  )
+}

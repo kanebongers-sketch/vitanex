@@ -26,6 +26,8 @@ interface Props {
   /** Open leads zonder klant: om een nieuwe klant aan te koppelen. */
   kiesLeads?: readonly { id: string; naam: string; contact: string | null; club: Club | null }[]
   startNieuw: boolean
+  /** Vanuit Uren: naam en club van een klant uit de agenda. */
+  uitAgenda?: { naam: string; club: Club | null } | null
 }
 
 const FILTERS: { sleutel: Filter; label: string }[] = [
@@ -45,11 +47,12 @@ function past(k: PtKlant, f: Filter, vandaag: string): boolean {
   return k.status === f
 }
 
-export function KlantenBeheer({ code, vandaag, begin, standaardClub, vanLead, kiesLeads, startNieuw }: Props) {
+export function KlantenBeheer({ code, vandaag, begin, standaardClub, vanLead, kiesLeads, startNieuw, uitAgenda = null }: Props) {
   const router = useRouter()
   const [klanten, setKlanten] = useState<PtKlant[]>(begin)
   const [filter, setFilter] = useState<Filter>('lopend')
-  const [nieuw, setNieuw] = useState(startNieuw || vanLead !== null)
+  const [nieuw, setNieuw] = useState(startNieuw || vanLead !== null || uitAgenda !== null)
+  const opruimen = vanLead !== null || uitAgenda !== null
   const [bewerk, setBewerk] = useState<string | null>(null)
   const s = useMemo(() => vatKlantenSamen(klanten, vandaag), [klanten, vandaag])
   const tellers = useMemo(
@@ -82,15 +85,16 @@ export function KlantenBeheer({ code, vandaag, begin, standaardClub, vanLead, ki
           vandaag={vandaag}
           standaardClub={standaardClub}
           vanLead={vanLead ?? undefined}
+          uitAgenda={uitAgenda ?? undefined}
           kiesLeads={kiesLeads?.filter((l) => !klanten.some((k) => k.leadId === l.id))}
           onOpgeslagen={(k) => {
             vervang(k)
             setNieuw(false)
-            if (vanLead) router.replace(`/${code}/klanten`)
+            if (opruimen) router.replace(`/${code}/klanten`)
           }}
           onAnnuleer={() => {
             setNieuw(false)
-            if (vanLead) router.replace(`/${code}/klanten`)
+            if (opruimen) router.replace(`/${code}/klanten`)
           }}
         />
       ) : (

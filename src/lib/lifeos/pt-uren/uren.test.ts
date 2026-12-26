@@ -1,0 +1,139 @@
+import { describe, expect, test } from 'vitest'
+import { clubVanLocatie, leesPeriode, leesTitel, nietInApp, zelfdeKlant, magBevestigen, periodeVan, periodeVerschuif, urenOverzicht, urenTekst, aantalKlanten, type AgendaRegel } from './uren'
+
+const TRAINERS = [
+  { id: 'amey', naam: 'Amey Jansen' },
+  { id: 'kane', naam: 'Kane' },
+  { id: 'iris', naam: 'Iris de Vries' },
+]
+
+function regel(titel: string, datum = '2027-01-05', van: string | null = '14:00', tot: string | null = '15:00', minuten = 60): AgendaRegel {
+  return { id: `${titel}-${datum}-${van}`, titel, datum, van, tot, minuten }
+}
+
+describe('periode van de 21e tot en met de 20e', () => {
+  test('dag 21 en later begint een nieuwe periode', () => {
+    expect(periodeVan('2026-12-26')).toEqual({ van: '2026-12-21', tot: '2027-01-20' })
+    expect(periodeVan('2026-12-21')).toEqual({ van: '2026-12-21', tot: '2027-01-20' })
+    expect(periodeVan('2026-12-20')).toEqual({ van: '2026-11-21', tot: '2026-12-20' })
+    expect(periodeVan('2027-01-05')).toEqual({ van: '2026-12-21', tot: '2027-01-20' })
+  })
+
+  test('verschuiven over de jaargrens', () => {
+    expect(periodeVerschuif({ van: '2026-12-21', tot: '2027-01-20' }, -1)).toEqual({ van: '2026-11-21', tot: '2026-12-20' })
+    expect(periodeVerschuif({ van: '2026-12-21', tot: '2027-01-20' }, 1)).toEqual({ van: '2027-01-21', tot: '2027-02-20' })
+  })
+
+  test('uit de URL: ongeldig of toekomst wordt de huidige periode', () => {
+    expect(leesPeriode('2026-11-21', '2026-12-26').van).toBe('2026-11-21')
+    expect(leesPeriode('2027-03-21', '2026-12-26').van).toBe('2026-12-21')
+    expect(leesPeriode('2026-11-20', '2026-12-26').van).toBe('2026-12-21')
+    expect(leesPeriode(undefined, '2026-12-26').van).toBe('2026-12-21')
+  })
+
+  test('bevestigen kan vanaf de 20e', () => {
+    const p = { van: '2026-12-21', tot: '2027-01-20' }
+    expect(magBevestigen(p, '2027-01-19')).toBe(false)
+    expect(magBevestigen(p, '2027-01-20')).toBe(true)
+  })
+})
+
+describe('titel lezen', () => {
+  test('de vaste vorm, ook met andere hoofdletters en spaties', () => {
+    expect(leesTitel('Personal Training | Anouk Cools | Bladel | Amey', TRAINERS)).toEqual({ ok: true, soort: 'pt', klant: 'Anouk Cools', locatie: 'Bladel', ptId: 'amey' })
+    expect(leesTitel(' personal training|Ellen en Marjan|Bergeijk|  KANE ', TRAINERS)).toMatchObject({ ok: true, klant: 'Ellen en Marjan', ptId: 'kane' })
+    expect(leesTitel('Duo Personal Training | Ellen | Bergeijk | Kane', TRAINERS)).toMatchObject({ ok: false, reden: 'vorm' })
+  })
+
+  test('volledige naam van de PT\'er werkt ook', () => {
+    expect(leesTitel('Personal Training | X | Eersel | Iris de Vries', TRAINERS)).toMatchObject({ ok: true, ptId: 'iris' })
+  })
+
+  test('andere vorm: niet geteld, wel geraden bij wie hij hoort', () => {
+    expect(leesTitel('personal training - Hanneke - Iris - Bergeijk', TRAINERS)).toEqual({ ok: false, reden: 'vorm', vermoedelijkPtId: 'iris' })
+    expect(leesTitel('Huub vd Sanden PT Amey', TRAINERS)).toEqual({ ok: false, reden: 'vorm', vermoedelijkPtId: 'amey' })
+    expect(leesTitel('Pam en Lizzy', TRAINERS)).toEqual({ ok: false, reden: 'vorm', vermoedelijkPtId: null })
+  })
+
+  test('onbekende PT\'er', () => {
+    expect(leesTitel('Personal Training | Anouk | Bladel | Piet', TRAINERS)).toMatchObject({ ok: false, reden: 'pt_onbekend' })
+  })
+
+  test('intake en weging tellen niet, fotoshoot apart', () => {
+    expect(leesTitel('Intake | Anouk | Bladel | Amey', TRAINERS)).toMatchObject({ ok: true, soort: 'telt_niet' })
+    expect(leesTitel('Personal Training | Anouk weging | Bladel | Amey', TRAINERS)).toMatchObject({ ok: true, soort: 'telt_niet' })
+    expect(leesTitel('Fotoshoot | Anouk | Bladel | Amey', TRAINERS)).toMatchObject({ ok: true, soort: 'fotoshoot' })
+  })
+})
+
+describe('urenoverzicht', () => {
+  const periode = { van: '2026-12-21', tot: '2027-01-20' }
+
+  test('telt per PT\'er alleen Personal Training binnen de periode', () => {
+    const o = urenOverzicht([
+      regel('Personal Training | Anouk | Bladel | Amey', '2027-01-06', '09:00', '10:00', 60),
+      regel('Personal Training | Bas | Bladel | Amey', '2027-01-05', '16:15', '17:00', 45),
+      regel('Intake | Cor | Bladel | Amey', '2027-01-07'),
+      regel('Fotoshoot | Team | Bladel | Amey', '2027-01-08', '10:00', '12:00', 120),
+      regel('Personal Training | Dirk | Bladel | Amey', '2027-01-21'),
+      regel('Personal Training | Eva | Bladel | Amey', '2026-12-20'),
+    ], TRAINERS, periode)
+    const amey = o.perPt.find((p) => p.ptId === 'amey')!
+    expect(amey.ptMinuten).toBe(105)
+    expect(amey.fotoshootMinuten).toBe(120)
+    expect(amey.afspraken.map((a) => a.klant)).toEqual(['Bas', 'Anouk', 'Cor', 'Team'])
+    expect(aantalKlanten(amey)).toBe(2)
+  })
+
+  test('foute titels gaan naar de vermoedelijke PT\'er of naar onbekend', () => {
+    const o = urenOverzicht([
+      regel('Huub PT Amey'),
+      regel('Pam en Lizzy'),
+      regel('Personal Training | Anouk | Bladel | Amey', '2027-01-05', null, null, 0),
+      regel('   '),
+    ], TRAINERS, periode)
+    const amey = o.perPt.find((p) => p.ptId === 'amey')!
+    expect(amey.ptMinuten).toBe(0)
+    expect(amey.teVerbeteren.map((f) => f.reden)).toEqual(['geen_tijd', 'vorm'])
+    expect(o.onbekend.map((f) => f.titel)).toEqual(['Pam en Lizzy'])
+  })
+
+  test('elke PT\'er staat erin, ook zonder afspraken', () => {
+    expect(urenOverzicht([], TRAINERS, periode).perPt.map((p) => p.ptId)).toEqual(['amey', 'kane', 'iris'])
+  })
+})
+
+test('urenTekst', () => {
+  expect(urenTekst(0)).toBe('0 u')
+  expect(urenTekst(45)).toBe('45 min')
+  expect(urenTekst(120)).toBe('2 u')
+  expect(urenTekst(750)).toBe('12 u 30 min')
+})
+
+describe('klanten uit de agenda die niet in de app staan', () => {
+  test('dezelfde klant herkennen', () => {
+    expect(zelfdeKlant('Anouk', 'Anouk Cools')).toBe(true)
+    expect(zelfdeKlant('anouk cools', 'Anouk Cools')).toBe(true)
+    expect(zelfdeKlant('Ellen en Marjan', 'Marjan & Ellen')).toBe(true)
+    expect(zelfdeKlant('Huub vd Sanden', 'Huub van der Sanden')).toBe(true)
+    expect(zelfdeKlant('Anouk', 'Bas Cools')).toBe(false)
+    expect(zelfdeKlant('', 'Bas')).toBe(false)
+  })
+
+  test('club uit de locatie', () => {
+    expect(clubVanLocatie('Bladel')).toBe('bladel')
+    expect(clubVanLocatie('boschdijk')).toBe('eindhoven')
+    expect(clubVanLocatie('Thuis')).toBeNull()
+  })
+
+  test('alleen Personal Training, per klant een keer, met het aantal afspraken', () => {
+    const o = urenOverzicht([
+      regel('Personal Training | Anouk Cools | Bladel | Amey', '2027-01-05'),
+      regel('Personal Training | Nieuw Mens | Bladel | Amey', '2027-01-06'),
+      regel('Personal Training | nieuw mens | Bladel | Amey', '2027-01-08'),
+      regel('Intake | Lead Persoon | Bladel | Amey', '2027-01-07'),
+    ], TRAINERS, { van: '2026-12-21', tot: '2027-01-20' })
+    const amey = o.perPt.find((p) => p.ptId === 'amey')!
+    expect(nietInApp(amey, ['Anouk Cools'])).toEqual([{ naam: 'Nieuw Mens', locatie: 'Bladel', club: 'bladel', afspraken: 2 }])
+  })
+})

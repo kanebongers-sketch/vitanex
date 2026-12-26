@@ -23,6 +23,8 @@ interface Props {
   klant?: PtKlant
   /** Voorinvulling vanuit een klant-geworden lead. */
   vanLead?: { id: string; naam: string; contact: string | null; club: Club | null }
+  /** Voorinvulling vanuit Uren: een klant uit de agenda. */
+  uitAgenda?: { naam: string; club: Club | null }
   /** Bij een nieuwe klant zonder vanLead: de open leads om uit te kiezen (zodat conversie en bron kloppen). */
   kiesLeads?: readonly { id: string; naam: string; contact: string | null; club: Club | null }[]
   onOpgeslagen: (k: PtKlant) => void
@@ -36,13 +38,13 @@ interface Props {
 /** Tijdens het invullen mag de club nog leeg zijn; opslaan vraagt er dan om. */
 type Concept = Omit<KlantInvoer, 'club'> & { club: Club | null }
 
-export function KlantFormulier({ code, vandaag, standaardClub, klant, vanLead, kiesLeads, onOpgeslagen, onVerwijderd, onAnnuleer, trainers, trainerId: beginTrainer }: Props) {
+export function KlantFormulier({ code, vandaag, standaardClub, klant, vanLead, uitAgenda, kiesLeads, onOpgeslagen, onVerwijderd, onAnnuleer, trainers, trainerId: beginTrainer }: Props) {
   const [v, setV] = useState<Concept>(() =>
     klant
       ? { ...klant, bevrorenVan: klant.status === 'bevroren' ? (klant.bevrorenVan ?? vandaag) : null }
       : {
-          naam: vanLead?.naam ?? '', contact: vanLead?.contact ?? null, duoPartner: null,
-          club: vanLead?.club ?? standaardClub, abonnement: '1x', startdatum: vandaag,
+          naam: vanLead?.naam ?? uitAgenda?.naam ?? '', contact: vanLead?.contact ?? null, duoPartner: null,
+          club: vanLead?.club ?? uitAgenda?.club ?? standaardClub, abonnement: '1x', startdatum: vandaag,
           status: 'actief', opgezegdOp: null, notitie: null, leadId: vanLead?.id ?? null, stopReden: null, referralGevraagdOp: null, prijsAfwijkend: null,
           bevrorenVan: null, bevrorenTot: null,
         },

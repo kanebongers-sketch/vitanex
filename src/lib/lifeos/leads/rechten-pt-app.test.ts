@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { NAV } from '@/components/lifeos/pt-dashboard/nav-items'
-import { LINK_ROLLEN, kijktMee, magAandachtspuntenBeheren, magGroeiplanAanpassen, zietCoach, zietDossiers, zietClubcheck, zietFinancials, zietGeld, zietKleding } from './links'
+import { LINK_ROLLEN, kijktMee, magAandachtspuntenBeheren, magGroeiplanAanpassen, zietCoach, zietDossiers, zietClubcheck, zietFinancials, zietGeld, zietKleding, zietUren } from './links'
 
 // Bewaker rechten PT-app (besluit Kane 26-12-2026: "Rechten moeten ook strak
 // zijn"). Faalt als een API-route of pagina de toegangscontrole vergeet, of als
@@ -28,12 +28,13 @@ const AFSPRAAK = {
   zietCoach: ['eigenaar', 'beheerder'],
   zietFinancials: ['eigenaar', 'beheerder'],
   zietClubcheck: ['eigenaar', 'beheerder'],
+  zietUren: ['pt', 'eigenaar', 'beheerder'],
   magGroeiplanAanpassen: ['eigenaar', 'beheerder'],
   magAandachtspuntenBeheren: ['beheerder'],
   kijktMee: ['eigenaar', 'beheerder', 'clubmanager'],
 } as const
 
-const REGELS = { zietGeld, zietDossiers, zietKleding, zietCoach, zietFinancials, zietClubcheck, magGroeiplanAanpassen, magAandachtspuntenBeheren, kijktMee }
+const REGELS = { zietGeld, zietDossiers, zietKleding, zietCoach, zietFinancials, zietClubcheck, zietUren, magGroeiplanAanpassen, magAandachtspuntenBeheren, kijktMee }
 
 /** Routes zonder sessie: inloggen, wachtwoord wijzigen, maillink aanvragen en gebruiken, uitloggen. Die zoeken alleen de link op. */
 const ZONDER_SESSIE = new Set([
@@ -81,6 +82,7 @@ describe('PT-app: rechten per rol', () => {
       'coach/page.tsx': /zietCoach\(/,
       'kleding/page.tsx': /zietKleding\(/,
       'clubcheck/page.tsx': /zietClubcheck\(/,
+      'uren/page.tsx': /zietUren\(/,
       'clubcheck/nieuw/page.tsx': /rol !== 'beheerder'/,
       'clubcheck/[id]/page.tsx': /zietClubcheck\(/,
       'beheer/page.tsx': /rol !== 'beheerder'|magAandachtspuntenBeheren\(/,
@@ -101,6 +103,7 @@ describe('PT-app: rechten per rol', () => {
       expect(paden(rol).includes('/coach'), `${rol} coach`).toBe(zietCoach(rol))
       expect(paden(rol).includes('/financials'), `${rol} financials`).toBe(zietFinancials(rol))
       expect(paden(rol).includes('/clubcheck'), `${rol} club check`).toBe(zietClubcheck(rol))
+      expect(paden(rol).includes('/uren'), `${rol} uren`).toBe(zietUren(rol))
       expect(paden(rol).includes('/beheer'), `${rol} beheer`).toBe(magAandachtspuntenBeheren(rol))
       // Kleding: eigenaren als tab, Kane via Beheer.
       if (!zietKleding(rol)) expect(paden(rol), `${rol} kleding`).not.toContain('/kleding')

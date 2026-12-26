@@ -78,6 +78,14 @@ export function zietClubcheck(rol: LinkRol): boolean {
   return rol === 'beheerder' || rol === 'eigenaar'
 }
 
+/**
+ * Ziet deze rol de PT-uren uit de Google-agenda (besluit Kane 26-12-2026)? De PT'er
+ * alleen de eigen uren, Kane en de eigenaren iedereen; een clubmanager niet.
+ */
+export function zietUren(rol: LinkRol): boolean {
+  return rol === 'pt' || rol === 'beheerder' || rol === 'eigenaar'
+}
+
 /** Ziet deze rol de coachgesprekken (open punten, verslagen) van het team? */
 export function zietCoach(rol: LinkRol): boolean {
   return rol === 'eigenaar' || rol === 'beheerder'

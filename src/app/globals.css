@@ -4659,6 +4659,11 @@ body {
 /* Gratis kennismaking in het leadformulier */
 .lifeos-root .ptd-kennis { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 14px; margin: 0; display: grid; gap: 8px; }
 .lifeos-root .ptd-kennis legend { padding: 0 6px; font-weight: 600; font-size: 14px; color: var(--text-1); }
+/* Uren uit de Google-agenda */
+.lifeos-root .uren-nieuw { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.lifeos-root .uren-nieuw > .ptd-knop { margin-left: auto; }
+.lifeos-root .uren-fout .ptd-naam { font-weight: 500; }
+.lifeos-root .uren-bevestig { display: grid; gap: 10px; justify-items: start; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-card); }
 /* Referral: vriend toevoegen in Te doen */
 .lifeos-root .ptd-vriend { display: grid; gap: 10px; margin-top: 10px; }
 .lifeos-root .ptd-vriend .ptd-veld > span { display: block; font-size: 13px; color: var(--text-2); margin-bottom: 4px; }
