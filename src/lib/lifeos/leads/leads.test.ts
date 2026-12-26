@@ -3,7 +3,7 @@ import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   GERESERVEERD, CODE_PATROON, leadRegel, leesContactmoment, leesLead, leesLeadNotitieTekst, leesTijd, vergelijkLeads, leesLeadSamenvatting, leesNieuweLead, linkCodeVoor, moetOpvolgen, slugVoorNaam,
-  vatLeadsSamen, wachtwoordProbleem, type Lead,
+  vatLeadsSamen, wachtwoordEisen, wachtwoordProbleem, type Lead,
 } from './leads'
 
 const lead = (over: Partial<Lead> = {}): Lead => ({
@@ -159,6 +159,14 @@ describe('contactmoment', () => {
       lead({ id: 'vroeg', status: 'opvolgen', opvolgdatum: '2026-10-08', opvolgtijd: '09:00' }),
     ]
     expect([...ls].sort(vergelijkLeads('2026-10-08')).map((l) => l.id)).toEqual(['vroeg', 'laat', 'zonder'])
+  })
+})
+
+describe('wachtwoordEisen: vinkjes terwijl je typt', () => {
+  test('lengte en letter plus cijfer', () => {
+    expect(wachtwoordEisen('').map((e) => e.ok)).toEqual([false, false])
+    expect(wachtwoordEisen('abc1').map((e) => e.ok)).toEqual([false, true])
+    expect(wachtwoordEisen('Zomer2027rennen').map((e) => e.ok)).toEqual([true, true])
   })
 })
 

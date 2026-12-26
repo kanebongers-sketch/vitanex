@@ -15,7 +15,7 @@ vi.mock('resend', () => ({ Resend: class { emails = { send: mail.verstuur } } })
 vi.mock('next/server', async (orig) => ({ ...(await orig<typeof import('next/server')>()), after: (f: () => Promise<void>) => f() }))
 vi.mock('@/lib/lifeos/leads/links', async (importOriginal) => ({ ...(await importOriginal<typeof import('./links')>()), ...links }))
 const admin = vi.hoisted(() => ({ vereisLifeosToegang: vi.fn() }))
-const keten = { update: (w: unknown) => (mail.update(w), keten), eq: () => keten, select: () => Promise.resolve({ data: [{ id: 'p' }], error: null }) }
+const keten = { update: (w: unknown) => (mail.update(w), keten), eq: () => keten, is: () => keten, select: () => Promise.resolve({ data: [{ id: 'p' }], error: null }) }
 vi.mock('@/lib/lifeos/admin', () => ({ createLifeosAdminClient: () => ({ from: () => keten }), vereisLifeosToegang: admin.vereisLifeosToegang }))
 vi.mock('@/lib/utils/rate-limit', () => ({ isRateLimited: () => false }))
 
@@ -175,6 +175,24 @@ describe('overstap en wijzigen', () => {
       expect((await wachtwoordRoute(req('/api/pt/joey/wachtwoord', body), ctx('joey'))).status).toBe(400)
     }
     expect(links.wijzigWachtwoord).not.toHaveBeenCalled()
+  })
+  it('overstap in een scherm: e-mailadres gaat mee, maar pas na een goed wachtwoord', async () => {
+    links.wijzigWachtwoord.mockResolvedValue({ staat: 'ok', token: 'nieuw-token', verlooptOp: new Date('2027-01-01T00:00:00Z') })
+    const r = await wachtwoordRoute(req('/api/pt/joey/wachtwoord', { oud: '482915', nieuw: 'Zomer2027rennen', email: ' Joey@Voorbeeld.nl ' }), ctx('joey'))
+    expect(r.status).toBe(200)
+    expect(mail.update).toHaveBeenCalledWith({ email: 'joey@voorbeeld.nl' })
+    mail.update.mockClear()
+    links.wijzigWachtwoord.mockResolvedValue({ staat: 'fout', over: 4 })
+    expect((await wachtwoordRoute(req('/api/pt/joey/wachtwoord', { oud: '000000', nieuw: 'Zomer2027rennen', email: 'joey@voorbeeld.nl' }), ctx('joey'))).status).toBe(401)
+    expect(mail.update).not.toHaveBeenCalled()
+  })
+  it('overstap: ongeldig adres → 400 zonder iets te wijzigen; staat er al een adres, dan blijft dat', async () => {
+    expect((await wachtwoordRoute(req('/api/pt/joey/wachtwoord', { oud: '482915', nieuw: 'Zomer2027rennen', email: 'geen-adres' }), ctx('joey'))).status).toBe(400)
+    expect(links.wijzigWachtwoord).not.toHaveBeenCalled()
+    links.vindLink.mockResolvedValue({ ...JOEY, email: 'oud@voorbeeld.nl' })
+    links.wijzigWachtwoord.mockResolvedValue({ staat: 'ok', token: 't', verlooptOp: new Date('2027-01-01T00:00:00Z') })
+    expect((await wachtwoordRoute(req('/api/pt/joey/wachtwoord', { oud: '482915', nieuw: 'Zomer2027rennen', email: 'nieuw@voorbeeld.nl' }), ctx('joey'))).status).toBe(200)
+    expect(mail.update).not.toHaveBeenCalled()
   })
   it('wijzigen met fout huidig wachtwoord → 401, geen cookie', async () => {
     links.wijzigWachtwoord.mockResolvedValue({ staat: 'fout', over: 4 })

@@ -3,7 +3,8 @@
 import { useState, useSyncExternalStore, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
-import { WACHTWOORD_MIN, type PinStatus } from '@/lib/lifeos/leads/leads'
+import { Check } from 'lucide-react'
+import { WACHTWOORD_MIN, wachtwoordEisen, type PinStatus } from '@/lib/lifeos/leads/leads'
 import { tokenUitHash } from '@/lib/lifeos/leads/maillink-regels'
 import { ptApi } from './api'
 
@@ -13,7 +14,9 @@ import { ptApi } from './api'
 //  - nog geen wachtwoord maar wel een adres (Kane vulde het in): een link aanvragen;
 //  - wel een wachtwoord: inloggen, of Wachtwoord vergeten (zelfde maillink);
 //  - de link uit de mail opent deze pagina met #nieuw=<token>: nieuw wachtwoord kiezen;
-//  - nog een oude pincode: na het inloggen meteen een wachtwoord kiezen.
+//  - nog een oude pincode: na het inloggen op een scherm e-mailadres (als dat er
+//    nog niet is) en wachtwoord kiezen, en klaar.
+// Overal een wachtwoordveld met Toon en vinkjes per eis, geen herhaalveld.
 
 type Stap = 'eerste' | 'aanvragen' | 'inloggen' | 'overstappen' | 'verstuurd' | 'nieuw'
 
@@ -25,9 +28,8 @@ const luisterHash = (f: () => void) => {
   return () => window.removeEventListener('hashchange', f)
 }
 
-const NIEUW_UITLEG = `Minstens ${WACHTWOORD_MIN} tekens met een letter en een cijfer.`
 
-export function PinPoort({ code, pinStatus, heeftEmail }: { code: string; pinStatus: PinStatus; heeftEmail: boolean }) {
+export function PinPoort({ code, pinStatus, heeftEmail, heeftWachtwoord }: { code: string; pinStatus: PinStatus; heeftEmail: boolean; heeftWachtwoord: boolean }) {
   const token = useSyncExternalStore(luisterHash, () => tokenUitHash(window.location.hash), () => null)
   const [gekozen, setGekozen] = useState<Stap | null>(null)
   const stap: Stap = gekozen ?? (token ? 'nieuw' : pinStatus === 'actief' ? 'inloggen' : heeftEmail ? 'aanvragen' : 'eerste')
@@ -72,15 +74,15 @@ export function PinPoort({ code, pinStatus, heeftEmail }: { code: string; pinSta
   }
   if (stap === 'eerste') return <EersteKeer code={code} />
   if (stap === 'nieuw' && token) return <NieuwWachtwoord code={code} token={token} onOpnieuw={() => setGekozen('aanvragen')} />
-  return <Inloggen code={code} overstappen={stap === 'overstappen'} onOverstappen={() => setGekozen('overstappen')} onVergeten={() => void vraagLink()} bezigLink={bezig} foutLink={fout} />
+  return <Inloggen code={code} heeftEmail={heeftEmail} metPincode={!heeftWachtwoord} overstappen={stap === 'overstappen'} onOverstappen={() => setGekozen('overstappen')} onVergeten={() => void vraagLink()} bezigLink={bezig} foutLink={fout} />
 }
 
-function Inloggen({ code, overstappen, onOverstappen, onVergeten, bezigLink, foutLink }: {
-  code: string; overstappen: boolean; onOverstappen: () => void; onVergeten: () => void; bezigLink: boolean; foutLink: string | null
+function Inloggen({ code, heeftEmail, metPincode, overstappen, onOverstappen, onVergeten, bezigLink, foutLink }: {
+  code: string; heeftEmail: boolean; metPincode: boolean; overstappen: boolean; onOverstappen: () => void; onVergeten: () => void; bezigLink: boolean; foutLink: string | null
 }) {
   const router = useRouter()
   const [wachtwoord, setWachtwoord] = useState('')
-  const [herhaal, setHerhaal] = useState('')
+  const [email, setEmail] = useState('')
   const [oud, setOud] = useState('')
   const [bezig, setBezig] = useState(false)
   const [fout, setFout] = useState<string | null>(null)
@@ -88,11 +90,10 @@ function Inloggen({ code, overstappen, onOverstappen, onVergeten, bezigLink, fou
   async function verstuur(e: FormEvent) {
     e.preventDefault()
     if (bezig) return
-    if (overstappen && wachtwoord !== herhaal) return setFout('De twee wachtwoorden zijn niet gelijk.')
     setBezig(true)
     setFout(null)
     const uit = overstappen
-      ? await ptApi(code, 'wachtwoord', 'POST', { oud, nieuw: wachtwoord }, leesStaat)
+      ? await ptApi(code, 'wachtwoord', 'POST', { oud, nieuw: wachtwoord, ...(heeftEmail ? {} : { email }) }, leesStaat)
       : await ptApi(code, 'inloggen', 'POST', { wachtwoord }, leesStaat)
     setBezig(false)
     if (!uit.ok) return setFout(uit.fout)
@@ -104,22 +105,25 @@ function Inloggen({ code, overstappen, onOverstappen, onVergeten, bezigLink, fou
       router.refresh()
     }
     setWachtwoord('')
-    setHerhaal('')
   }
 
   return (
     <form onSubmit={(e) => void verstuur(e)} className="ptd-form ptd-smal" aria-labelledby="inlog-kop">
-      <h3 id="inlog-kop">{overstappen ? 'Kies nu een wachtwoord' : 'Inloggen'}</h3>
+      <h3 id="inlog-kop">{overstappen ? 'Nog een keer: je account' : 'Inloggen'}</h3>
       <p className="ptd-tekst">
         {overstappen
-          ? `De app werkt voortaan met een wachtwoord in plaats van een pincode. ${NIEUW_UITLEG}`
-          : 'Een keer per telefoon. Daarna blijf je ingelogd: hooguit 90 dagen, en na 30 dagen niet gebruikt log je opnieuw in.'}
+          ? heeftEmail
+            ? 'De app werkt voortaan met een wachtwoord in plaats van een pincode. Kies het hier en je bent binnen.'
+            : 'De app werkt voortaan met je e-mailadres en een wachtwoord in plaats van een pincode. Vul ze hier in en je bent binnen.'
+          : metPincode
+            ? 'Log nog een keer in met je pincode. Daarna kies je een wachtwoord en ben je binnen.'
+            : 'Een keer per telefoon. Daarna blijf je ingelogd: hooguit 90 dagen, en na 30 dagen niet gebruikt log je opnieuw in.'}
       </p>
-      <WachtwoordVeld id="wachtwoord" label={overstappen ? 'Nieuw wachtwoord' : 'Wachtwoord'} waarde={wachtwoord} onWijzig={setWachtwoord} nieuw={overstappen} />
-      {overstappen ? <WachtwoordVeld id="wachtwoord-herhaal" label="Herhaal wachtwoord" waarde={herhaal} onWijzig={setHerhaal} nieuw /> : null}
+      {overstappen && !heeftEmail ? <EmailVeld id="overstap-email" waarde={email} onWijzig={setEmail} /> : null}
+      <WachtwoordVeld id="wachtwoord" label={overstappen ? 'Nieuw wachtwoord' : metPincode ? 'Pincode' : 'Wachtwoord'} waarde={wachtwoord} onWijzig={setWachtwoord} nieuw={overstappen} cijfers={!overstappen && metPincode} />
       <div>
         <button type="submit" className="ptd-knop ptd-knop--primair" disabled={bezig}>
-          {bezig ? 'Bezig…' : overstappen ? 'Opslaan en inloggen' : 'Inloggen'}
+          {bezig ? 'Bezig…' : overstappen ? 'Klaar' : 'Inloggen'}
         </button>
       </div>
       {fout ? <Foutmelding bericht={fout} /> : null}
@@ -140,14 +144,12 @@ function EersteKeer({ code }: { code: string }) {
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [wachtwoord, setWachtwoord] = useState('')
-  const [herhaal, setHerhaal] = useState('')
   const [bezig, setBezig] = useState(false)
   const [fout, setFout] = useState<string | null>(null)
 
   async function verstuur(e: FormEvent) {
     e.preventDefault()
     if (bezig) return
-    if (wachtwoord !== herhaal) return setFout('De twee wachtwoorden zijn niet gelijk.')
     setBezig(true)
     setFout(null)
     const uit = await ptApi(code, 'eerste-keer', 'POST', { email, wachtwoord }, leesStaat)
@@ -159,15 +161,11 @@ function EersteKeer({ code }: { code: string }) {
   return (
     <form onSubmit={(e) => void verstuur(e)} className="ptd-form ptd-smal" aria-labelledby="eerste-kop">
       <h3 id="eerste-kop">Maak je account</h3>
-      <p className="ptd-tekst">Een keer: je e-mailadres en een wachtwoord. {NIEUW_UITLEG} Vergeet je het later, dan krijg je een link op dit adres.</p>
-      <div className="ptd-veld">
-        <label htmlFor="eerste-email">E-mailadres</label>
-        <input id="eerste-email" className="ptd-invoer" type="email" inputMode="email" autoComplete="email" maxLength={254} required value={email} onChange={(e) => setEmail(e.target.value)} />
-      </div>
+      <p className="ptd-tekst">Een keer: je e-mailadres en een wachtwoord. Vergeet je het later, dan krijg je een link op dit adres.</p>
+      <EmailVeld id="eerste-email" waarde={email} onWijzig={setEmail} />
       <WachtwoordVeld id="wachtwoord" label="Wachtwoord" waarde={wachtwoord} onWijzig={setWachtwoord} nieuw />
-      <WachtwoordVeld id="wachtwoord-herhaal" label="Herhaal wachtwoord" waarde={herhaal} onWijzig={setHerhaal} nieuw />
       <div>
-        <button type="submit" className="ptd-knop ptd-knop--primair" disabled={bezig}>{bezig ? 'Bezig…' : 'Account maken'}</button>
+        <button type="submit" className="ptd-knop ptd-knop--primair" disabled={bezig}>{bezig ? 'Bezig…' : 'Klaar'}</button>
       </div>
       {fout ? <Foutmelding bericht={fout} /> : null}
     </form>
@@ -177,7 +175,6 @@ function EersteKeer({ code }: { code: string }) {
 function NieuwWachtwoord({ code, token, onOpnieuw }: { code: string; token: string; onOpnieuw: () => void }) {
   const router = useRouter()
   const [wachtwoord, setWachtwoord] = useState('')
-  const [herhaal, setHerhaal] = useState('')
   const [bezig, setBezig] = useState(false)
   const [fout, setFout] = useState<string | null>(null)
   const [verlopen, setVerlopen] = useState(false)
@@ -185,7 +182,6 @@ function NieuwWachtwoord({ code, token, onOpnieuw }: { code: string; token: stri
   async function verstuur(e: FormEvent) {
     e.preventDefault()
     if (bezig) return
-    if (wachtwoord !== herhaal) return setFout('De twee wachtwoorden zijn niet gelijk.')
     setBezig(true)
     setFout(null)
     const uit = await ptApi(code, 'nieuw-wachtwoord', 'POST', { token, wachtwoord }, leesStaat)
@@ -202,9 +198,8 @@ function NieuwWachtwoord({ code, token, onOpnieuw }: { code: string; token: stri
   return (
     <form onSubmit={(e) => void verstuur(e)} className="ptd-form ptd-smal" aria-labelledby="nieuw-kop">
       <h3 id="nieuw-kop">Kies je wachtwoord</h3>
-      <p className="ptd-tekst">{NIEUW_UITLEG} Daarna ben je meteen ingelogd; andere toestellen worden uitgelogd.</p>
+      <p className="ptd-tekst">Daarna ben je meteen ingelogd; andere toestellen worden uitgelogd.</p>
       <WachtwoordVeld id="wachtwoord" label="Nieuw wachtwoord" waarde={wachtwoord} onWijzig={setWachtwoord} nieuw />
-      <WachtwoordVeld id="wachtwoord-herhaal" label="Herhaal wachtwoord" waarde={herhaal} onWijzig={setHerhaal} nieuw />
       <div>
         <button type="submit" className="ptd-knop ptd-knop--primair" disabled={bezig}>{bezig ? 'Bezig…' : 'Opslaan en inloggen'}</button>
       </div>
@@ -216,8 +211,19 @@ function NieuwWachtwoord({ code, token, onOpnieuw }: { code: string; token: stri
   )
 }
 
-export function WachtwoordVeld({ id, label, waarde, onWijzig, nieuw }: { id: string; label: string; waarde: string; onWijzig: (v: string) => void; nieuw: boolean }) {
+function EmailVeld({ id, waarde, onWijzig }: { id: string; waarde: string; onWijzig: (v: string) => void }) {
+  return (
+    <div className="ptd-veld">
+      <label htmlFor={id}>E-mailadres</label>
+      <input id={id} className="ptd-invoer" type="email" inputMode="email" autoComplete="email" maxLength={254} required value={waarde} onChange={(e) => onWijzig(e.target.value)} />
+    </div>
+  )
+}
+
+/** Een veld met Toon/Verberg; bij een nieuw wachtwoord een vinkje per eis terwijl je typt. */
+export function WachtwoordVeld({ id, label, waarde, onWijzig, nieuw, cijfers = false }: { id: string; label: string; waarde: string; onWijzig: (v: string) => void; nieuw: boolean; cijfers?: boolean }) {
   const [zien, setZien] = useState(false)
+  const eisen = nieuw ? wachtwoordEisen(waarde) : []
   return (
     <div className="ptd-veld">
       <label htmlFor={id}>{label}</label>
@@ -225,8 +231,10 @@ export function WachtwoordVeld({ id, label, waarde, onWijzig, nieuw }: { id: str
         <input
           id={id}
           type={zien ? 'text' : 'password'}
+          inputMode={cijfers ? 'numeric' : undefined}
           autoComplete={nieuw ? 'new-password' : 'current-password'}
           minLength={nieuw ? WACHTWOORD_MIN : undefined}
+          aria-describedby={nieuw ? `${id}-eisen` : undefined}
           maxLength={128}
           value={waarde}
           onChange={(e) => onWijzig(e.target.value)}
@@ -237,6 +245,17 @@ export function WachtwoordVeld({ id, label, waarde, onWijzig, nieuw }: { id: str
           {zien ? 'Verberg' : 'Toon'}
         </button>
       </div>
+      {nieuw ? (
+        <ul id={`${id}-eisen`} className="ptd-eisen">
+          {eisen.map((e) => (
+            <li key={e.tekst} data-ok={e.ok || undefined}>
+              <Check size={14} aria-hidden />
+              {e.tekst}
+              <span className="sr-only">{e.ok ? ' (klopt)' : ' (nog niet)'}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   )
 }

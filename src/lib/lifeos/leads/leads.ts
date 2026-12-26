@@ -361,6 +361,17 @@ export function wachtwoordProbleem(w: string, naam = ''): string | null {
   return null
 }
 
+/**
+ * De eisen die iemand ziet terwijl hij typt, met een vinkje per eis. De overige
+ * regels (bekend woord, eigen naam) meldt `wachtwoordProbleem` pas bij opslaan.
+ */
+export function wachtwoordEisen(w: string): { tekst: string; ok: boolean }[] {
+  return [
+    { tekst: `Minstens ${WACHTWOORD_MIN} tekens`, ok: w.length >= WACHTWOORD_MIN && w.length <= WACHTWOORD_MAX },
+    { tekst: 'Een letter en een cijfer', ok: /\p{L}/u.test(w) && /\d/.test(w) },
+  ]
+}
+
 /** Pin-status zoals jij 'm in het dashboard ziet. */
 export type PinStatus = 'geen' | 'wacht' | 'actief'
 

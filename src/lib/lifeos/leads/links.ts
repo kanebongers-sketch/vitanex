@@ -276,6 +276,23 @@ export async function maakEersteAccount(admin: SupabaseClient, link: LeadLink, e
   return nieuweSessie(admin, link, nu)
 }
 
+/**
+ * De persoon vult zelf zijn e-mailadres in, alleen als er nog geen staat
+ * (besluit Kane 26-12-2026); wijzigen doet Kane. 'bezet' = er staat er al een.
+ */
+export async function zetEigenEmail(admin: SupabaseClient, link: LeadLink, email: string): Promise<'ok' | 'bezet' | 'db'> {
+  if (link.email) return 'bezet'
+  const { data, error } = await admin
+    .from('crm_personen')
+    .update({ email })
+    .eq('id', link.persoonId)
+    .eq('user_id', link.userId)
+    .is('email', null)
+    .select('id')
+  if (error) return 'db'
+  return Array.isArray(data) && data.length === 1 ? 'ok' : 'bezet'
+}
+
 /** Het geheim controleren met de bruteforce-rem; null = klopt. */
 async function controleer(admin: SupabaseClient, link: LeadLink, geheim: string, nu: Date): Promise<InlogUitkomst | null> {
   if (zonderPincode(link)) return { staat: 'geen_pincode' }

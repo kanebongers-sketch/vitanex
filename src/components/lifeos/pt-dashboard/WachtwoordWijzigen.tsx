@@ -12,7 +12,6 @@ import { leesLeeg, ptApi } from './api'
 export function WachtwoordWijzigen({ code }: { code: string }) {
   const [oud, setOud] = useState('')
   const [nieuw, setNieuw] = useState('')
-  const [herhaal, setHerhaal] = useState('')
   const [bezig, setBezig] = useState(false)
   const [fout, setFout] = useState<string | null>(null)
   const [klaar, setKlaar] = useState(false)
@@ -21,7 +20,6 @@ export function WachtwoordWijzigen({ code }: { code: string }) {
     e.preventDefault()
     if (bezig) return
     if (nieuw.length < WACHTWOORD_MIN) return setFout(`Kies minstens ${WACHTWOORD_MIN} tekens.`)
-    if (nieuw !== herhaal) return setFout('De twee nieuwe wachtwoorden zijn niet gelijk.')
     setBezig(true)
     setFout(null)
     const uit = await ptApi(code, 'wachtwoord', 'POST', { oud, nieuw }, leesLeeg)
@@ -29,17 +27,15 @@ export function WachtwoordWijzigen({ code }: { code: string }) {
     if (!uit.ok) return setFout(uit.fout)
     setOud('')
     setNieuw('')
-    setHerhaal('')
     setKlaar(true)
   }
 
   return (
     <form onSubmit={(e) => void verstuur(e)} className="ptd-form ptd-smal" aria-labelledby="ww-kop">
       <h3 id="ww-kop">Wachtwoord wijzigen</h3>
-      <p className="ptd-tekst">Minstens {WACHTWOORD_MIN} tekens met een letter en een cijfer. Daarna ben je op je andere toestellen uitgelogd.</p>
+      <p className="ptd-tekst">Daarna ben je op je andere toestellen uitgelogd.</p>
       <WachtwoordVeld id="ww-oud" label="Huidig wachtwoord" waarde={oud} onWijzig={setOud} nieuw={false} />
       <WachtwoordVeld id="ww-nieuw" label="Nieuw wachtwoord" waarde={nieuw} onWijzig={setNieuw} nieuw />
-      <WachtwoordVeld id="ww-herhaal" label="Herhaal nieuw wachtwoord" waarde={herhaal} onWijzig={setHerhaal} nieuw />
       <div>
         <button type="submit" className="ptd-knop ptd-knop--primair" disabled={bezig}>{bezig ? 'Bezig…' : 'Opslaan'}</button>
       </div>

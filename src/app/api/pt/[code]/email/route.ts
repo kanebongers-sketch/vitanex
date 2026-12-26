@@ -4,6 +4,7 @@
 
 import { NextResponse, type NextRequest } from 'next/server'
 import { leesEmail } from '@/lib/lifeos/leads/maillink-regels'
+import { zetEigenEmail } from '@/lib/lifeos/leads/links'
 import { GEEN_CACHE, eisZelfdeOorsprong, foutAntwoord, ingelogdeLink } from '@/lib/lifeos/leads/toegang'
 
 export const runtime = 'nodejs'
@@ -24,13 +25,8 @@ export async function POST(req: NextRequest, ctx: Context) {
   const body: unknown = await req.json().catch(() => null)
   const email = leesEmail(typeof body === 'object' && body !== null ? (body as { email?: unknown }).email : null)
   if (!email) return foutAntwoord('Dit is geen geldig e-mailadres.', 400)
-  const { data, error } = await r.admin
-    .from('crm_personen')
-    .update({ email })
-    .eq('id', r.link.persoonId)
-    .eq('user_id', r.link.userId)
-    .select('id')
-  if (error) return foutAntwoord('Opslaan mislukt. Probeer het opnieuw.', 502)
-  if (!Array.isArray(data) || data.length !== 1) return foutAntwoord('Opslaan mislukt. Probeer het opnieuw.', 502)
+  const uit = await zetEigenEmail(r.admin, r.link, email)
+  if (uit === 'bezet') return foutAntwoord('Er staat al een e-mailadres. Klopt het niet? Vraag Kane het aan te passen.', 409)
+  if (uit === 'db') return foutAntwoord('Opslaan mislukt. Probeer het opnieuw.', 502)
   return NextResponse.json({ ok: true }, { headers: GEEN_CACHE })
 }
