@@ -70,6 +70,14 @@ export function zietFinancials(rol: LinkRol): boolean {
   return rol === 'beheerder' || rol === 'eigenaar'
 }
 
+/**
+ * Ziet deze rol de club check (bezoeken van de regiomanager, opdracht Kane
+ * 26-12-2026)? Kane en de eigenaren; invullen doet alleen Kane (founder-API).
+ */
+export function zietClubcheck(rol: LinkRol): boolean {
+  return rol === 'beheerder' || rol === 'eigenaar'
+}
+
 /** Ziet deze rol de coachgesprekken (open punten, verslagen) van het team? */
 export function zietCoach(rol: LinkRol): boolean {
   return rol === 'eigenaar' || rol === 'beheerder'
