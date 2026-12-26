@@ -18,7 +18,7 @@ export function Voorwaarden() {
     <details className="ptd-kaart ptd-details">
       <summary>Abonnementen &amp; voorwaarden</summary>
       <div className="ptd-details-inhoud">
-        <ul className="ptd-lijst">
+        <ul className="ptd-lijst ptd-lijst--rij">
           {ABONNEMENTEN.map((a) => (
             <li key={a} className="ptd-meta ptd-prijsregel">
               <span>{ABONNEMENT[a].label}</span>

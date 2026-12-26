@@ -12,7 +12,7 @@ export default function FfLaden() {
         <FfLogo prioriteit />
       </header>
       <span className="sr-only">Laden…</span>
-      <div className="ptd ff-smal">
+      <div className="ptd">
         <div className="ptd-lijst" aria-hidden>
           {Array.from({ length: 5 }, (_, i) => <div key={i} className="ptd-skelet ptd-skelet--rij" />)}
         </div>

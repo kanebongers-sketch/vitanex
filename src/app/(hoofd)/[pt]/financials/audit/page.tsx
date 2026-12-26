@@ -52,7 +52,7 @@ export default async function AuditPagina({ params, searchParams }: Props) {
         </label>
         <button type="submit" className="ptd-knop">Toon</button>
       </form>
-      <ul className="ptd-lijst">
+      <ul className="ptd-lijst ptd-lijst--rij">
         {(data ?? []).length === 0 ? <li className="ptd-leeg">Nog niets gelogd.</li> : null}
         {(data ?? []).map((r) => {
           const d = details(r.details)

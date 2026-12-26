@@ -4165,16 +4165,27 @@ body {
 .lifeos-root.ff .ff-hero picture, .lifeos-root.ff .ff-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--ff-hero-focus, center 30%); }
 @media (min-width: 560px) { .lifeos-root.ff .ff-hero.ff-hero-breed picture, .lifeos-root.ff .ff-hero.ff-hero-breed img { object-position: center 38%; } }
 .lifeos-root.ff .ff-hero.ff-hero-klein.ff-hero-breed picture, .lifeos-root.ff .ff-hero.ff-hero-klein.ff-hero-breed img { object-position: center 38%; }
-@media (min-width: 900px) { .lifeos-root.ff .ff-hero { min-height: 260px; } }
 .lifeos-root.ff .ff-hero.ff-hero-klein { min-height: 150px; margin-bottom: 4px; }
 .lifeos-root.ff .ff-hero.ff-hero-klein h1 { font-size: clamp(30px, 8vw, 46px); }
-@media (min-width: 900px) { .lifeos-root.ff .ff-hero.ff-hero-klein { min-height: 190px; } }
-@media (min-width: 1400px) { .lifeos-root.ff .ff-hero { min-height: 330px; } .lifeos-root.ff .ff-hero.ff-hero-klein { min-height: 230px; } }
 .lifeos-root.ff .ff-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16, 16, 20, 0.15) 0%, rgba(16, 16, 20, 0.55) 45%, rgba(16, 16, 20, 0.95) 100%); }
 .lifeos-root.ff .ff-hero-tekst { position: relative; z-index: 1; padding: 18px 18px 16px; display: grid; gap: 4px; }
 .lifeos-root.ff .ff-boventitel { margin: 0; font-family: var(--ff-kop); font-size: 13px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--brand); }
 .lifeos-root.ff .ff-hero h1 { margin: 0; font-family: var(--ff-kop); font-size: clamp(40px, 11vw, 64px); line-height: 0.95; font-weight: 700; text-transform: uppercase; color: #fff; }
 .lifeos-root.ff .ff-streep { width: 56px; height: 2px; background: var(--brand); border: 0; margin: 6px 0 0; }
+/* Pc: geen foto (op een groot scherm wordt hij te groot en onscherp), alleen de kop met de titel. */
+@media (min-width: 900px) {
+  .lifeos-root.ff .ff-hero, .lifeos-root.ff .ff-hero.ff-hero-klein { min-height: 0; margin-bottom: 0; border: 0; border-radius: 0; background: none; overflow: visible; }
+  .lifeos-root.ff .ff-hero picture, .lifeos-root.ff .ff-hero::after { display: none; }
+  .lifeos-root.ff .ff-hero-tekst { padding: 10px 0 2px; }
+  .lifeos-root.ff .ff-hero h1, .lifeos-root.ff .ff-hero.ff-hero-klein h1 { font-size: 52px; color: var(--text-1); }
+  .lifeos-root.ff .ff-hero-sub { color: var(--text-2); max-width: 70ch; }
+}
+/* Pc: lijsten als blokken naast elkaar over de hele breedte; tijdlijnen en lange teksten blijven een kolom. */
+@media (min-width: 1100px) {
+  .lifeos-root.ff .ptd-lijst:not(.ptd-lijst--rij) { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 10px; align-items: stretch; }
+  .lifeos-root.ff .ptd-lijst:not(.ptd-lijst--rij) > li { display: grid; }
+  .lifeos-root.ff .ptd-lijst:not(.ptd-lijst--rij) > li > * { height: 100%; }
+}
 
 /* Navigatie: onderbalk op de telefoon (app-gevoel), pillen bovenaan vanaf tablet. */
 .lifeos-root.ff .ff-inhoud { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }

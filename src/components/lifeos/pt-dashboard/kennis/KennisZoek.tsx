@@ -67,7 +67,7 @@ export function KennisZoek({ code, docs }: { code: string; docs: ZoekDocument[] 
         {status}
       </p>
       {actief && treffers.length > 0 ? (
-        <ul className="ptd-lijst ffk-treffers">
+        <ul className="ptd-lijst ptd-lijst--rij ffk-treffers">
           {treffers.map((t) => (
             <li key={`${t.slug}#${t.sectieId ?? ''}`}>
               <Link href={trefferHref(code, t)} className="ffk-treffer">

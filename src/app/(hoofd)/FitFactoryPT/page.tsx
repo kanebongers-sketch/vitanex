@@ -51,7 +51,7 @@ export default async function LeadStart({ searchParams }: Props) {
       <header className="ff-balk">
         <FfLogo prioriteit />
       </header>
-      <div className="ptd ff-smal">
+      <div className="ptd">
         <FfHero beeld="binnen" boventitel="Personal Training · team-app" titel={gekozen ? `${gekozen.titel}: wie ben jij?` : 'Wie ben jij?'}>
           <p className="ff-hero-sub">
             {gekozen
