@@ -1,19 +1,18 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, Send } from 'lucide-react'
 import { zietUren } from '@/lib/lifeos/leads/links'
 import { dagSleutelNl } from '@/lib/lifeos/leads/leads'
 import { dagKort } from '@/lib/lifeos/pt-dashboard/datum'
 import { eigenaarGegevens, ptGegevens, ptSessie } from '@/lib/lifeos/pt-dashboard/sessie'
 import { haalTrainers } from '@/lib/lifeos/pt-dashboard/team-opslag'
-import { haalBevestigingen } from '@/lib/lifeos/pt-uren/bevestigingen-opslag'
+import { haalBevestigingen, type Bevestiging } from '@/lib/lifeos/pt-uren/bevestigingen-opslag'
 import { laadUren, type UrenUitkomst } from '@/lib/lifeos/pt-uren/laden'
 import { leesPeriode, magBevestigen, nietInApp, periodeVan, periodeVerschuif, urenTekst, type Periode } from '@/lib/lifeos/pt-uren/uren'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 import { param } from '@/components/lifeos/pt-eigenaar/FilterRij'
-import { BevestigUren } from '@/components/lifeos/pt-uren/BevestigUren'
 import { TeVerbeteren, UrenVanPt } from '@/components/lifeos/pt-uren/UrenVanPt'
 import { UrenTeam } from '@/components/lifeos/pt-uren/UrenTeam'
 
@@ -54,6 +53,24 @@ function AgendaMelding({ uren, beheerder }: { uren: Exclude<UrenUitkomst, { staa
   return <Foutmelding bericht="De agenda kon niet gelezen worden. Vernieuw de pagina." />
 }
 
+/** Bovenaan Mijn uren: hoe het doorgeven ervoor staat en de knop ernaartoe. */
+function DoorgevenBlok({ code, periode, vandaag, bevestiging, ptMinuten }: { code: string; periode: Periode; vandaag: string; bevestiging: Bevestiging | null; ptMinuten: number }) {
+  const veranderd = bevestiging !== null && bevestiging.ptMinuten !== ptMinuten
+  const tekst = bevestiging
+    ? `Doorgegeven op ${dagKort(bevestiging.bevestigdOp.slice(0, 10))}: ${urenTekst(bevestiging.ptMinuten)}.${veranderd ? ` De agenda is daarna veranderd (nu ${urenTekst(ptMinuten)}). Geef je uren opnieuw door.` : ''}`
+    : magBevestigen(periode, vandaag)
+      ? 'De periode is voorbij. Kies per afspraak binnen of buiten dienst en geef je uren door.'
+      : `Vanaf ${dagKort(periode.tot)} geef je hier je uren door. Binnen of buiten dienst kiezen kan nu al.`
+  return (
+    <section className="ptd-sectie uren-bevestig" aria-label="Uren doorgeven">
+      <p className={bevestiging && !veranderd ? 'ptd-tekst ptd-zacht' : 'ptd-tekst'}>{tekst}</p>
+      <Link className={bevestiging && !veranderd ? 'ptd-knop' : 'ptd-knop ptd-knop--primair'} href={`/${code}/uren/doorgeven?periode=${periode.van}`}>
+        <Send size={16} aria-hidden /> {bevestiging ? 'Bekijk of geef opnieuw door' : 'Uren doorgeven'}
+      </Link>
+    </section>
+  )
+}
+
 export default async function UrenPagina({ params, searchParams }: Props) {
   const [{ pt }, zoek] = await Promise.all([params, searchParams])
   const s = await ptSessie(pt)
@@ -82,21 +99,7 @@ export default async function UrenPagina({ params, searchParams }: Props) {
       <>
         {kop}
         <PeriodeNav periode={periode} vandaag={vandaag} href={href} />
-        <section className="ptd-sectie uren-bevestig" aria-label="Bevestigen">
-          {bevestiging ? (
-            <p className="ptd-tekst">
-              Bevestigd op {dagKort(bevestiging.bevestigdOp.slice(0, 10))}: {urenTekst(bevestiging.ptMinuten)}.
-              {bevestiging.ptMinuten !== eigen.ptMinuten ? ` De agenda is daarna veranderd (nu ${urenTekst(eigen.ptMinuten)}). Bevestig opnieuw als het klopt.` : ''}
-            </p>
-          ) : magBevestigen(periode, vandaag) ? (
-            <p className="ptd-tekst">Klopt alles hieronder? Bevestig je uren, dan weet Kane dat ze kloppen.</p>
-          ) : (
-            <p className="ptd-tekst ptd-zacht">Vanaf {dagKort(periode.tot)} bevestig je hier je uren. Je hoeft geen urenoverzicht meer te sturen.</p>
-          )}
-          {magBevestigen(periode, vandaag) && (!bevestiging || bevestiging.ptMinuten !== eigen.ptMinuten) ? (
-            <BevestigUren code={s.link.code} periode={periode.van} opnieuw={bevestiging !== null} />
-          ) : null}
-        </section>
+        <DoorgevenBlok code={s.link.code} periode={periode} vandaag={vandaag} bevestiging={bevestiging} ptMinuten={eigen.ptMinuten} />
         <UrenVanPt uren={eigen} nieuweKlanten={nietInApp(eigen, g.klanten.map((k) => k.naam))} toevoegenVia={`/${s.link.code}/klanten`} eigen />
       </>
     )

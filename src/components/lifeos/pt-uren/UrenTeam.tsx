@@ -5,7 +5,8 @@ import { urenTekst, type UrenVanPt } from '@/lib/lifeos/pt-uren/uren'
 import type { Bevestiging } from '@/lib/lifeos/pt-uren/bevestigingen-opslag'
 
 // Voor Kane en de eigenaren: per PT'er de uren van de periode, wat nog niet
-// meetelt, klanten die niet in de app staan en of de PT'er heeft bevestigd.
+// meetelt, klanten die niet in de app staan, of de PT'er de uren heeft doorgegeven
+// en hoeveel daarvan binnen en buiten dienst (zoals doorgegeven).
 
 export interface TeamRij {
   uren: UrenVanPt
@@ -33,10 +34,12 @@ export function UrenTeam({ rijen, basis }: { rijen: readonly TeamRij[]; basis: s
           <tr>
             <th scope="col">PT&apos;er</th>
             <th scope="col">PT-uren</th>
+            <th scope="col">Binnen</th>
+            <th scope="col">Buiten</th>
             <th scope="col">Afspraken</th>
             <th scope="col">Telt nog niet</th>
             <th scope="col">Niet in app</th>
-            <th scope="col">Bevestigd</th>
+            <th scope="col">Doorgegeven</th>
           </tr>
         </thead>
         <tbody>
@@ -44,6 +47,8 @@ export function UrenTeam({ rijen, basis }: { rijen: readonly TeamRij[]; basis: s
             <tr key={r.uren.ptId}>
               <th scope="row"><Link className="ptd-link" href={`${basis}&pt=${r.uren.ptId}`}>{r.uren.naam}</Link></th>
               <td>{urenTekst(r.uren.ptMinuten)}</td>
+              <td>{r.bevestiging?.binnenMinuten != null ? urenTekst(r.bevestiging.binnenMinuten) : <span className="ptd-zacht">-</span>}</td>
+              <td>{r.bevestiging?.buitenMinuten != null ? urenTekst(r.bevestiging.buitenMinuten) : <span className="ptd-zacht">-</span>}</td>
               <td>{r.uren.afspraken.filter((a) => a.soort === 'pt').length}</td>
               <td>{r.uren.teVerbeteren.length > 0 ? <span className="ptd-badge ptd-badge--let-op">{r.uren.teVerbeteren.length}</span> : '0'}</td>
               <td>{r.nietInApp}</td>
@@ -52,7 +57,13 @@ export function UrenTeam({ rijen, basis }: { rijen: readonly TeamRij[]; basis: s
           ))}
         </tbody>
         <tfoot>
-          <tr><td>Totaal</td><td>{urenTekst(totaal)}</td><td colSpan={4} /></tr>
+          <tr>
+            <td>Totaal</td>
+            <td>{urenTekst(totaal)}</td>
+            <td>{urenTekst(rijen.reduce((s, r) => s + (r.bevestiging?.binnenMinuten ?? 0), 0))}</td>
+            <td>{urenTekst(rijen.reduce((s, r) => s + (r.bevestiging?.buitenMinuten ?? 0), 0))}</td>
+            <td colSpan={4} />
+          </tr>
         </tfoot>
       </table>
     </div>

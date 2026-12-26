@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { NAV } from '@/components/lifeos/pt-dashboard/nav-items'
-import { LINK_ROLLEN, kijktMee, magAandachtspuntenBeheren, magGroeiplanAanpassen, zietCoach, zietDossiers, zietClubcheck, zietFinancials, zietGeld, zietKleding, zietUren } from './links'
+import { LINK_ROLLEN, kijktMee, magAandachtspuntenBeheren, magGroeiplanAanpassen, zietCoach, zietDossiers, zietClubcheck, zietFinancials, zietGeld, zietKleding, zietUren, geeftUrenDoor } from './links'
 
 // Bewaker rechten PT-app (besluit Kane 26-12-2026: "Rechten moeten ook strak
 // zijn"). Faalt als een API-route of pagina de toegangscontrole vergeet, of als
@@ -29,12 +29,13 @@ const AFSPRAAK = {
   zietFinancials: ['eigenaar', 'beheerder'],
   zietClubcheck: ['eigenaar', 'beheerder'],
   zietUren: ['pt', 'eigenaar', 'beheerder'],
+  geeftUrenDoor: ['pt'],
   magGroeiplanAanpassen: ['eigenaar', 'beheerder'],
   magAandachtspuntenBeheren: ['beheerder'],
   kijktMee: ['eigenaar', 'beheerder', 'clubmanager'],
 } as const
 
-const REGELS = { zietGeld, zietDossiers, zietKleding, zietCoach, zietFinancials, zietClubcheck, zietUren, magGroeiplanAanpassen, magAandachtspuntenBeheren, kijktMee }
+const REGELS = { zietGeld, zietDossiers, zietKleding, zietCoach, zietFinancials, zietClubcheck, zietUren, geeftUrenDoor, magGroeiplanAanpassen, magAandachtspuntenBeheren, kijktMee }
 
 /** Routes zonder sessie: inloggen, wachtwoord wijzigen, maillink aanvragen en gebruiken, uitloggen. Die zoeken alleen de link op. */
 const ZONDER_SESSIE = new Set([
@@ -83,6 +84,7 @@ describe('PT-app: rechten per rol', () => {
       'kleding/page.tsx': /zietKleding\(/,
       'clubcheck/page.tsx': /zietClubcheck\(/,
       'uren/page.tsx': /zietUren\(/,
+      'uren/doorgeven/page.tsx': /geeftUrenDoor\(/,
       'clubcheck/nieuw/page.tsx': /rol !== 'beheerder'/,
       'clubcheck/[id]/page.tsx': /zietClubcheck\(/,
       'beheer/page.tsx': /rol !== 'beheerder'|magAandachtspuntenBeheren\(/,

@@ -86,6 +86,14 @@ export function zietUren(rol: LinkRol): boolean {
   return rol === 'pt' || rol === 'beheerder' || rol === 'eigenaar'
 }
 
+/**
+ * Geeft deze rol uren door (binnen of buiten dienst per afspraak, opdracht Kane
+ * 26-12-2026)? Alleen de PT'er zelf; Kane en de eigenaren zien de uitkomst op /uren.
+ */
+export function geeftUrenDoor(rol: LinkRol): boolean {
+  return rol === 'pt'
+}
+
 /** Ziet deze rol de coachgesprekken (open punten, verslagen) van het team? */
 export function zietCoach(rol: LinkRol): boolean {
   return rol === 'eigenaar' || rol === 'beheerder'

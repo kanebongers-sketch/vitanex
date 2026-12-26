@@ -1,14 +1,16 @@
-// POST /api/pt/[code]/uren/bevestig — een PT'er bevestigt de eigen PT-uren van een
-// voorbije periode (21e t/m 20e). De server telt zelf opnieuw uit de Google-agenda;
-// wat de browser stuurt is alleen de periode. Een eigenaar kijkt alleen mee (403).
+// POST /api/pt/[code]/uren/bevestig — een PT'er geeft de eigen PT-uren van een
+// periode (21e t/m 20e) door. De server telt zelf opnieuw uit de Google-agenda en
+// rekent binnen en buiten dienst uit de opgeslagen keuzes; elke PT-afspraak moet een
+// keuze hebben. De browser stuurt alleen de periode. Een eigenaar kijkt mee (403).
 
 import { NextResponse, type NextRequest } from 'next/server'
 import { dagSleutelNl } from '@/lib/lifeos/leads/leads'
+import { geeftUrenDoor } from '@/lib/lifeos/leads/links'
 import { GEEN_CACHE, eisZelfdeOorsprong, foutAntwoord, ingelogdeLink } from '@/lib/lifeos/leads/toegang'
-import { haalTrainers } from '@/lib/lifeos/pt-dashboard/team-opslag'
 import { bevestigUren } from '@/lib/lifeos/pt-uren/bevestigingen-opslag'
-import { laadUren } from '@/lib/lifeos/pt-uren/laden'
-import { leesPeriode, magBevestigen } from '@/lib/lifeos/pt-uren/uren'
+import { haalDienst } from '@/lib/lifeos/pt-uren/dienst-opslag'
+import { laadEigenUren } from '@/lib/lifeos/pt-uren/laden'
+import { dienstTotalen, doorTeGeven, leesPeriode, magBevestigen } from '@/lib/lifeos/pt-uren/uren'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -23,24 +25,30 @@ export async function POST(req: NextRequest, ctx: Context) {
   const { code } = await ctx.params
   const r = await ingelogdeLink(req, code)
   if (r instanceof NextResponse) return r
-  if (r.link.rol !== 'pt') return foutAntwoord('Alleen de PT\'er zelf bevestigt de eigen uren.', 403)
+  if (!geeftUrenDoor(r.link.rol)) return foutAntwoord('Alleen de PT\'er zelf geeft de eigen uren door.', 403)
 
   const body: unknown = await req.json().catch(() => null)
   const ruw = typeof body === 'object' && body !== null ? (body as Record<string, unknown>).periode : undefined
   const vandaag = dagSleutelNl(new Date())
   const periode = leesPeriode(ruw, vandaag)
   if (ruw !== periode.van) return foutAntwoord('Onbekende periode.', 400)
-  if (!magBevestigen(periode, vandaag)) return foutAntwoord(`Bevestigen kan vanaf ${periode.tot.slice(8)}-${periode.tot.slice(5, 7)}.`, 400)
+  if (!magBevestigen(periode, vandaag)) return foutAntwoord(`Doorgeven kan vanaf ${periode.tot.slice(8)}-${periode.tot.slice(5, 7)}.`, 400)
 
-  const trainers = await haalTrainers(r.admin, r.link.userId)
-  if (!trainers) return foutAntwoord('Je uren konden niet geladen worden.', 502)
-  const uren = await laadUren(r.admin, r.link.userId, trainers, periode)
-  if (uren.staat !== 'ok') return foutAntwoord('De agenda kon niet gelezen worden. Probeer het later opnieuw.', 502)
-  const eigen = uren.overzicht.perPt.find((p) => p.ptId === r.link.persoonId)
-  if (!eigen) return foutAntwoord('Je staat niet in het PT-team.', 404)
+  const [eigen, keuzes] = await Promise.all([
+    laadEigenUren(r.admin, r.link.userId, r.link.persoonId, periode),
+    haalDienst(r.admin, r.link.userId, r.link.persoonId, periode.van),
+  ])
+  if (eigen.staat !== 'ok' || !keuzes) return foutAntwoord('De agenda kon niet gelezen worden. Probeer het later opnieuw.', 502)
+  const t = dienstTotalen(eigen.uren, keuzes)
+  if (t.openAantal > 0) return foutAntwoord(`Kies nog bij ${t.openAantal} ${t.openAantal === 1 ? 'afspraak' : 'afspraken'} binnen of buiten dienst.`, 400)
 
-  const aantal = eigen.afspraken.filter((a) => a.soort === 'pt').length
-  const ok = await bevestigUren(r.admin, r.link.userId, r.link.persoonId, periode.van, eigen.ptMinuten, aantal)
+  const aantal = doorTeGeven(eigen.uren).length
+  const ok = await bevestigUren(r.admin, r.link.userId, r.link.persoonId, periode.van, {
+    ptMinuten: eigen.uren.ptMinuten,
+    aantalAfspraken: aantal,
+    binnenMinuten: t.binnenMinuten,
+    buitenMinuten: t.buitenMinuten,
+  })
   if (!ok) return foutAntwoord('Opslaan mislukt.', 502)
-  return NextResponse.json({ ptMinuten: eigen.ptMinuten, aantal }, { status: 201, headers: GEEN_CACHE })
+  return NextResponse.json({ ptMinuten: eigen.uren.ptMinuten, aantal, binnen: t.binnenMinuten, buiten: t.buitenMinuten }, { status: 201, headers: GEEN_CACHE })
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { clubVanLocatie, leesPeriode, leesTitel, nietInApp, zelfdeKlant, magBevestigen, periodeVan, periodeVerschuif, urenOverzicht, urenTekst, aantalKlanten, type AgendaRegel } from './uren'
+import { dienstTotalen, clubVanLocatie, leesPeriode, leesTitel, nietInApp, zelfdeKlant, magBevestigen, periodeVan, periodeVerschuif, urenOverzicht, urenTekst, aantalKlanten, type AgendaRegel } from './uren'
 
 const TRAINERS = [
   { id: 'amey', naam: 'Amey Jansen' },
@@ -195,5 +195,20 @@ describe('klanten uit de agenda die niet in de app staan', () => {
     ], TRAINERS, { van: '2026-12-21', tot: '2027-01-20' })
     const amey = o.perPt.find((p) => p.ptId === 'amey')!
     expect(nietInApp(amey, ['Anouk Cools'])).toEqual([{ naam: 'Nieuw Mens', locatie: 'Bladel', club: 'bladel', afspraken: 2 }])
+  })
+})
+
+describe('uren doorgeven', () => {
+  test('totalen binnen en buiten; alleen PT-sessies; oude keuzes tellen niet', () => {
+    const o = urenOverzicht([
+      regel('Personal Training | Anouk | Bladel | Amey', '2027-01-05', '09:00', '10:00', 60),
+      regel('Personal Training | Bas | Bladel | Amey', '2027-01-06', '09:00', '09:45', 45),
+      regel('Personal Training | Cor | Bladel | Amey', '2027-01-07', '09:00', '10:30', 90),
+      regel('Intake | Dirk | Bladel | Amey', '2027-01-08', '09:00', '10:00', 60),
+    ], TRAINERS, { van: '2026-12-21', tot: '2027-01-20' })
+    const amey = o.perPt.find((p) => p.ptId === 'amey')!
+    const [a, b] = amey.afspraken
+    const keuzes = new Map([[a.id, 'binnen' as const], [b.id, 'buiten' as const], ['weg', 'binnen' as const]])
+    expect(dienstTotalen(amey, keuzes)).toEqual({ binnenMinuten: 60, buitenMinuten: 45, openMinuten: 90, openAantal: 1 })
   })
 })

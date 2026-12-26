@@ -4,7 +4,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { haalPtAgenda } from './agenda-ophalen'
 import { isClub } from '@/lib/lifeos/pt-dashboard/clubs'
-import { urenOverzicht, type AppKlant, type Periode, type Trainer, type UrenOverzicht } from './uren'
+import { haalTrainers } from '@/lib/lifeos/pt-dashboard/team-opslag'
+import { urenOverzicht, type AppKlant, type Periode, type Trainer, type UrenOverzicht, type UrenVanPt } from './uren'
 
 export type UrenUitkomst =
   | { staat: 'ok'; overzicht: UrenOverzicht }
@@ -27,4 +28,18 @@ export async function laadUren(admin: SupabaseClient, userId: string, trainers: 
   const [agenda, klanten] = await Promise.all([haalPtAgenda(admin, userId, periode), haalAppKlanten(admin, userId)])
   if (agenda.staat !== 'ok') return { staat: agenda.staat }
   return { staat: 'ok', overzicht: urenOverzicht(agenda.regels, trainers, periode, klanten) }
+}
+
+export type EigenUren =
+  | { staat: 'ok'; uren: UrenVanPt }
+  | { staat: 'niet_in_team' | 'niet_gekoppeld' | 'geen_agenda' | 'fout' }
+
+/** De uren van een PT'er zelf, geteld zoals het hele team (zelfde regels, zelfde klanten). */
+export async function laadEigenUren(admin: SupabaseClient, userId: string, persoonId: string, periode: Periode): Promise<EigenUren> {
+  const trainers = await haalTrainers(admin, userId)
+  if (!trainers) return { staat: 'fout' }
+  const u = await laadUren(admin, userId, trainers, periode)
+  if (u.staat !== 'ok') return { staat: u.staat }
+  const eigen = u.overzicht.perPt.find((p) => p.ptId === persoonId)
+  return eigen ? { staat: 'ok', uren: eigen } : { staat: 'niet_in_team' }
 }

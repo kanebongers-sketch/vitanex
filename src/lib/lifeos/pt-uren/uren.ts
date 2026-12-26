@@ -464,3 +464,39 @@ export function nietInApp(pt: Pick<UrenVanPt, 'afspraken'>, appNamen: readonly s
   }
   return [...per.values()].sort((x, y) => x.naam.localeCompare(y.naam, 'nl'))
 }
+
+// ─── Uren doorgeven: binnen of buiten dienst ────────────────────────────────
+
+export type Dienst = 'binnen' | 'buiten'
+
+export function isDienst(v: unknown): v is Dienst {
+  return v === 'binnen' || v === 'buiten'
+}
+
+export interface DienstTotalen {
+  binnenMinuten: number
+  buitenMinuten: number
+  /** PT-afspraken waarvan nog niet gekozen is of ze binnen of buiten dienst waren. */
+  openMinuten: number
+  openAantal: number
+}
+
+/** Alleen PT-sessies krijgen binnen of buiten (intake, fotoshoot en dergelijke niet). */
+export function doorTeGeven(pt: Pick<UrenVanPt, 'afspraken'>): UrenAfspraak[] {
+  return pt.afspraken.filter((a) => a.soort === 'pt')
+}
+
+/** De totalen binnen en buiten dienst; een keuze voor een afspraak die er niet meer is telt niet. */
+export function dienstTotalen(pt: Pick<UrenVanPt, 'afspraken'>, keuzes: ReadonlyMap<string, Dienst>): DienstTotalen {
+  const t: DienstTotalen = { binnenMinuten: 0, buitenMinuten: 0, openMinuten: 0, openAantal: 0 }
+  for (const a of doorTeGeven(pt)) {
+    const k = keuzes.get(a.id)
+    if (k === 'binnen') t.binnenMinuten += a.minuten
+    else if (k === 'buiten') t.buitenMinuten += a.minuten
+    else {
+      t.openMinuten += a.minuten
+      t.openAantal += 1
+    }
+  }
+  return t
+}
