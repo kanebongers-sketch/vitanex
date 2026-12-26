@@ -4180,6 +4180,13 @@ body {
   .lifeos-root.ff .ff-hero h1, .lifeos-root.ff .ff-hero.ff-hero-klein h1 { font-size: 52px; color: var(--text-1); }
   .lifeos-root.ff .ff-hero-sub { color: var(--text-2); max-width: 70ch; }
 }
+/* Home: twee onderdelen naast elkaar op de pc (Te doen naast Sessies, cijfers naast Groeiplan). */
+.lifeos-root .ptd-duo { display: grid; gap: 22px; min-width: 0; }
+.lifeos-root .ptd-duo:empty { display: none; }
+@media (min-width: 1100px) {
+  .lifeos-root .ptd-duo:has(> :nth-child(2)) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+  .lifeos-root.ff .ptd-duo .ptd-lijst:not(.ptd-lijst--rij) { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+}
 /* Pc: lijsten als blokken naast elkaar over de hele breedte; tijdlijnen en lange teksten blijven een kolom. */
 @media (min-width: 1100px) {
   .lifeos-root.ff .ptd-lijst:not(.ptd-lijst--rij) { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 10px; align-items: stretch; }

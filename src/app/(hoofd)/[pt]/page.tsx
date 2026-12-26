@@ -61,10 +61,14 @@ export default async function PtOverzichtPagina({ params }: { params: Promise<{ 
       <FfHero beeld="highfive" boventitel={club ? `Personal Trainer · ${CLUB_LABEL[club]}` : 'Personal Trainer'} titel={`Hoi ${g.link.naam}`} />
       {belangrijk ? <Belangrijk code={g.link.code} b={belangrijk.b} maten={belangrijk.maten} /> : null}
       <SnelleKnoppen code={g.link.code} />
-      {sessies ? <SessiesDezeWeek code={g.link.code} vandaag={g.vandaag} klanten={g.klanten} begin={sessies} /> : null}
-      <TeDoenLijst code={g.link.code} vandaag={g.vandaag} lijst={lijst} />
-      <Overzicht o={o} doelen={doelenWeergave(g.doelen, g.leads, g.klanten, g.vandaag)} />
-      {groeiplan ? <GroeiplanKaart code={g.link.code} focus={groeiplan.plan.focus} /> : null}
+      <div className="ptd-duo">
+        <TeDoenLijst code={g.link.code} vandaag={g.vandaag} lijst={lijst} />
+        {sessies ? <SessiesDezeWeek code={g.link.code} vandaag={g.vandaag} klanten={g.klanten} begin={sessies} /> : null}
+      </div>
+      <div className="ptd-duo">
+        <Overzicht o={o} doelen={doelenWeergave(g.doelen, g.leads, g.klanten, g.vandaag)} />
+        {groeiplan ? <GroeiplanKaart code={g.link.code} focus={groeiplan.plan.focus} /> : null}
+      </div>
       {g.link.rol === 'pt' ? <PushMeldingen code={g.link.code} sleutel={ptPubliekeSleutel(process.env)} /> : null}
       <BeginschermHint />
     </>
