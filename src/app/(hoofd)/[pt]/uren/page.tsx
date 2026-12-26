@@ -8,13 +8,16 @@ import { dagKort } from '@/lib/lifeos/pt-dashboard/datum'
 import { eigenaarGegevens, ptGegevens, ptSessie } from '@/lib/lifeos/pt-dashboard/sessie'
 import { haalTrainers } from '@/lib/lifeos/pt-dashboard/team-opslag'
 import { haalBevestigingen, type Bevestiging } from '@/lib/lifeos/pt-uren/bevestigingen-opslag'
+import { haalDeadline } from '@/lib/lifeos/pt-uren/deadline-opslag'
 import { laadUren, type UrenUitkomst } from '@/lib/lifeos/pt-uren/laden'
-import { leesPeriode, magBevestigen, nietInApp, periodeVan, periodeVerschuif, urenTekst, type Periode } from '@/lib/lifeos/pt-uren/uren'
+import { doorgeefStand, leesPeriode, nietInApp, periodeVan, periodeVerschuif, urenTekst, type Periode } from '@/lib/lifeos/pt-uren/uren'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 import { param } from '@/components/lifeos/pt-eigenaar/FilterRij'
 import { TeVerbeteren, UrenVanPt } from '@/components/lifeos/pt-uren/UrenVanPt'
 import { UrenTeam } from '@/components/lifeos/pt-uren/UrenTeam'
+import { DeadlineKiezer } from '@/components/lifeos/pt-uren/DeadlineKiezer'
+import { plusDagen } from '@/lib/lifeos/pt-dashboard/abonnementen'
 
 // /<naam>/uren — de PT-uren per periode (21e t/m 20e) uit de Google-agenda
 // "Fit Factory Personal Training" (besluit Kane 26-12-2026). Een PT'er ziet en
@@ -53,17 +56,24 @@ function AgendaMelding({ uren, beheerder }: { uren: Exclude<UrenUitkomst, { staa
   return <Foutmelding bericht="De agenda kon niet gelezen worden. Vernieuw de pagina." />
 }
 
-/** Bovenaan Mijn uren: hoe het doorgeven ervoor staat en de knop ernaartoe. */
-function DoorgevenBlok({ code, periode, vandaag, bevestiging, ptMinuten }: { code: string; periode: Periode; vandaag: string; bevestiging: Bevestiging | null; ptMinuten: number }) {
+/** Bovenaan Mijn uren: de deadline, hoe het doorgeven ervoor staat en de knop ernaartoe. */
+function DoorgevenBlok({ code, periode, vandaag, deadline, bevestiging, ptMinuten }: { code: string; periode: Periode; vandaag: string; deadline: string; bevestiging: Bevestiging | null; ptMinuten: number }) {
   const veranderd = bevestiging !== null && bevestiging.ptMinuten !== ptMinuten
+  const stand = doorgeefStand(deadline, vandaag, bevestiging?.bevestigdOp.slice(0, 10) ?? null)
+  const opDeadline = dagKort(deadline)
   const tekst = bevestiging
     ? `Doorgegeven op ${dagKort(bevestiging.bevestigdOp.slice(0, 10))}: ${urenTekst(bevestiging.ptMinuten)}.${veranderd ? ` De agenda is daarna veranderd (nu ${urenTekst(ptMinuten)}). Geef je uren opnieuw door.` : ''}`
-    : magBevestigen(periode, vandaag)
-      ? 'De periode is voorbij. Kies per afspraak binnen of buiten dienst en geef je uren door.'
-      : `Vanaf ${dagKort(periode.tot)} geef je hier je uren door. Binnen of buiten dienst kiezen kan nu al.`
+    : stand === 'te_laat'
+      ? `De deadline was ${opDeadline}. Geef je uren zo snel mogelijk door.`
+      : stand === 'vandaag'
+        ? 'Vandaag is de deadline. Geef je uren vandaag door.'
+        : stand === 'binnenkort'
+          ? `Geef je uren door voor ${opDeadline}.`
+          : `Deadline: ${opDeadline}. Vanaf een week ervoor kun je doorgeven; binnen of buiten dienst kiezen kan nu al.`
+  const dringend = !bevestiging ? stand === 'te_laat' || stand === 'vandaag' : veranderd
   return (
     <section className="ptd-sectie uren-bevestig" aria-label="Uren doorgeven">
-      <p className={bevestiging && !veranderd ? 'ptd-tekst ptd-zacht' : 'ptd-tekst'}>{tekst}</p>
+      <p className={dringend ? 'ptd-tekst uren-dringend' : bevestiging ? 'ptd-tekst ptd-zacht' : 'ptd-tekst'}>{tekst}</p>
       <Link className={bevestiging && !veranderd ? 'ptd-knop' : 'ptd-knop ptd-knop--primair'} href={`/${code}/uren/doorgeven?periode=${periode.van}`}>
         <Send size={16} aria-hidden /> {bevestiging ? 'Bekijk of geef opnieuw door' : 'Uren doorgeven'}
       </Link>
@@ -88,7 +98,7 @@ export default async function UrenPagina({ params, searchParams }: Props) {
   )
 
   if (s.link.rol === 'pt') {
-    const [g, trainers, bevestigingen] = await Promise.all([ptGegevens(pt), haalTrainers(s.admin, s.link.userId), haalBevestigingen(s.admin, s.link.userId, periode.van)])
+    const [g, trainers, bevestigingen, deadline] = await Promise.all([ptGegevens(pt), haalTrainers(s.admin, s.link.userId), haalBevestigingen(s.admin, s.link.userId, periode.van), haalDeadline(s.admin, s.link.userId, periode)])
     if (!g?.klanten || !trainers) return <>{kop}<Foutmelding bericht="Je uren konden niet geladen worden. Vernieuw de pagina." /></>
     const uren = await laadUren(s.admin, s.link.userId, trainers, periode)
     if (uren.staat !== 'ok') return <>{kop}<PeriodeNav periode={periode} vandaag={vandaag} href={href} /><AgendaMelding uren={uren} beheerder={false} /></>
@@ -99,13 +109,13 @@ export default async function UrenPagina({ params, searchParams }: Props) {
       <>
         {kop}
         <PeriodeNav periode={periode} vandaag={vandaag} href={href} />
-        <DoorgevenBlok code={s.link.code} periode={periode} vandaag={vandaag} bevestiging={bevestiging} ptMinuten={eigen.ptMinuten} />
+        <DoorgevenBlok code={s.link.code} periode={periode} vandaag={vandaag} deadline={deadline.datum} bevestiging={bevestiging} ptMinuten={eigen.ptMinuten} />
         <UrenVanPt uren={eigen} nieuweKlanten={nietInApp(eigen, g.klanten.map((k) => k.naam))} toevoegenVia={`/${s.link.code}/klanten`} eigen />
       </>
     )
   }
 
-  const [eg, bevestigingen] = await Promise.all([eigenaarGegevens(pt), haalBevestigingen(s.admin, s.link.userId, periode.van)])
+  const [eg, bevestigingen, deadline] = await Promise.all([eigenaarGegevens(pt), haalBevestigingen(s.admin, s.link.userId, periode.van), haalDeadline(s.admin, s.link.userId, periode)])
   if (!eg?.team) return <>{kop}<Foutmelding bericht="Het team kon niet geladen worden. Vernieuw de pagina." /></>
   const team = eg.team
   const uren = await laadUren(s.admin, s.link.userId, team.team, periode)
@@ -131,12 +141,17 @@ export default async function UrenPagina({ params, searchParams }: Props) {
     <>
       {kop}
       <PeriodeNav periode={periode} vandaag={vandaag} href={href} />
+      {s.link.rol === 'beheerder' ? (
+        <DeadlineKiezer code={s.link.code} periode={periode.van} deadline={deadline.datum} min={periode.van} max={plusDagen(periode.tot, 31)} />
+      ) : (
+        <p className="ptd-tekst ptd-zacht">Deadline doorgeven: {dagKort(deadline.datum)}.</p>
+      )}
       <section className="ptd-sectie" aria-labelledby="uren-team-kop">
         <div className="ptd-sectiekop">
           <h2 id="uren-team-kop">Per PT&apos;er</h2>
           <span>klik een naam voor de afspraken</span>
         </div>
-        <UrenTeam rijen={rijen} basis={`${href(periode)}`} />
+        <UrenTeam rijen={rijen} basis={`${href(periode)}`} deadline={deadline.datum} vandaag={vandaag} />
       </section>
       {uren.overzicht.onbekend.length > 0 ? <TeVerbeteren lijst={uren.overzicht.onbekend} eigen={false} titel="Bij geen PT'er te plaatsen" /> : null}
     </>

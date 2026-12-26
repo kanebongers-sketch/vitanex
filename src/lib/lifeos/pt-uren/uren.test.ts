@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { dienstTotalen, clubVanLocatie, leesPeriode, leesTitel, nietInApp, zelfdeKlant, magBevestigen, periodeVan, periodeVerschuif, urenOverzicht, urenTekst, aantalKlanten, type AgendaRegel } from './uren'
+import { dienstTotalen, clubVanLocatie, leesPeriode, leesTitel, nietInApp, zelfdeKlant, magDoorgeven, standaardDeadline, leesDeadline, doorgeefStand, periodeVan, periodeVerschuif, urenOverzicht, urenTekst, aantalKlanten, type AgendaRegel } from './uren'
 
 const TRAINERS = [
   { id: 'amey', naam: 'Amey Jansen' },
@@ -31,10 +31,34 @@ describe('periode van de 21e tot en met de 20e', () => {
     expect(leesPeriode(undefined, '2026-12-26').van).toBe('2026-12-21')
   })
 
-  test('bevestigen kan vanaf de 20e', () => {
+  test('deadline: standaard de 16e van de maand waarin de periode afloopt', () => {
+    expect(standaardDeadline({ van: '2026-12-21', tot: '2027-01-20' })).toBe('2027-01-16')
+    expect(standaardDeadline({ van: '2027-01-21', tot: '2027-02-20' })).toBe('2027-02-16')
+  })
+
+  test('een eigen deadline moet in of vlak na de periode liggen', () => {
     const p = { van: '2026-12-21', tot: '2027-01-20' }
-    expect(magBevestigen(p, '2027-01-19')).toBe(false)
-    expect(magBevestigen(p, '2027-01-20')).toBe(true)
+    expect(leesDeadline('2027-01-14', p)).toBe('2027-01-14')
+    expect(leesDeadline('2027-02-20', p)).toBe('2027-02-20')
+    expect(leesDeadline('2027-02-21', p)).toBeNull()
+    expect(leesDeadline('2026-12-20', p)).toBeNull()
+    expect(leesDeadline('2027-02-30', p)).toBeNull()
+    expect(leesDeadline(16, p)).toBeNull()
+  })
+
+  test('doorgeven kan vanaf een week voor de deadline, ook te laat', () => {
+    expect(magDoorgeven('2027-01-16', '2027-01-08')).toBe(false)
+    expect(magDoorgeven('2027-01-16', '2027-01-09')).toBe(true)
+    expect(magDoorgeven('2027-01-16', '2027-01-25')).toBe(true)
+  })
+
+  test('stand van het doorgeven', () => {
+    expect(doorgeefStand('2027-01-16', '2027-01-02', null)).toBe('nog_niet')
+    expect(doorgeefStand('2027-01-16', '2027-01-12', null)).toBe('binnenkort')
+    expect(doorgeefStand('2027-01-16', '2027-01-16', null)).toBe('vandaag')
+    expect(doorgeefStand('2027-01-16', '2027-01-17', null)).toBe('te_laat')
+    expect(doorgeefStand('2027-01-16', '2027-01-20', '2027-01-16')).toBe('op_tijd')
+    expect(doorgeefStand('2027-01-16', '2027-01-20', '2027-01-18')).toBe('laat_doorgegeven')
   })
 })
 

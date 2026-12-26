@@ -7,9 +7,10 @@ import { dagSleutelNl } from '@/lib/lifeos/leads/leads'
 import { dagKort } from '@/lib/lifeos/pt-dashboard/datum'
 import { ptSessie } from '@/lib/lifeos/pt-dashboard/sessie'
 import { haalBevestigingen } from '@/lib/lifeos/pt-uren/bevestigingen-opslag'
+import { haalDeadline } from '@/lib/lifeos/pt-uren/deadline-opslag'
 import { haalDienst } from '@/lib/lifeos/pt-uren/dienst-opslag'
 import { laadEigenUren } from '@/lib/lifeos/pt-uren/laden'
-import { doorTeGeven, leesPeriode, magBevestigen, urenTekst } from '@/lib/lifeos/pt-uren/uren'
+import { doorTeGeven, leesPeriode, magDoorgeven, urenTekst } from '@/lib/lifeos/pt-uren/uren'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 import { param } from '@/components/lifeos/pt-eigenaar/FilterRij'
@@ -45,10 +46,11 @@ export default async function UrenDoorgevenPagina({ params, searchParams }: Prop
     </>
   )
 
-  const [eigen, keuzes, bevestigingen] = await Promise.all([
+  const [eigen, keuzes, bevestigingen, deadline] = await Promise.all([
     laadEigenUren(s.admin, s.link.userId, s.link.persoonId, periode),
     haalDienst(s.admin, s.link.userId, s.link.persoonId, periode.van),
     haalBevestigingen(s.admin, s.link.userId, periode.van),
+    haalDeadline(s.admin, s.link.userId, periode),
   ])
   if (eigen.staat === 'niet_in_team') return <>{kop}<Foutmelding bericht="Je staat (nog) niet in het PT-team." /></>
   if (eigen.staat !== 'ok' || !keuzes) return <>{kop}<Foutmelding bericht="De PT-agenda is nu niet te lezen. Probeer het later opnieuw." /></>
@@ -76,8 +78,9 @@ export default async function UrenDoorgevenPagina({ params, searchParams }: Prop
         afspraken={afspraken}
         ptMinuten={eigen.uren.ptMinuten}
         beginKeuzes={Object.fromEntries(keuzes)}
-        magDoorgeven={magBevestigen(periode, vandaag)}
-        vanafTekst={dagKort(periode.tot)}
+        magDoorgeven={magDoorgeven(deadline.datum, vandaag)}
+        deadlineTekst={dagKort(deadline.datum)}
+        teLaat={vandaag > deadline.datum}
         alDoorgegeven={bevestiging !== null}
       />
     </>

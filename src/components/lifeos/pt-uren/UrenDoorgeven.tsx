@@ -11,8 +11,8 @@ import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 
 // Uren doorgeven (opdracht Kane 26-12-2026), zoals het urenoverzicht uit zijn mail:
 // per PT-afspraak uit de agenda Datum, Tijd, Naam klant en Binnen of buiten dienst,
-// met de totalen. Elke keuze staat meteen vast; doorgeven kan vanaf de 20e als elke
-// afspraak een keuze heeft. De server telt bij het doorgeven zelf opnieuw.
+// met de totalen. Elke keuze staat meteen vast; doorgeven kan vanaf een week voor de
+// deadline (standaard de 16e) als elke afspraak een keuze heeft. De server telt bij het doorgeven zelf opnieuw.
 
 interface Props {
   code: string
@@ -21,11 +21,12 @@ interface Props {
   ptMinuten: number
   beginKeuzes: Record<string, Dienst>
   magDoorgeven: boolean
-  vanafTekst: string
+  deadlineTekst: string
+  teLaat: boolean
   alDoorgegeven: boolean
 }
 
-export function UrenDoorgeven({ code, periode, afspraken, ptMinuten, beginKeuzes, magDoorgeven, vanafTekst, alDoorgegeven }: Props) {
+export function UrenDoorgeven({ code, periode, afspraken, ptMinuten, beginKeuzes, magDoorgeven, deadlineTekst, teLaat, alDoorgegeven }: Props) {
   const router = useRouter()
   const [keuzes, setKeuzes] = useState<Record<string, Dienst>>(beginKeuzes)
   const [fout, setFout] = useState<string | null>(null)
@@ -106,10 +107,11 @@ export function UrenDoorgeven({ code, periode, afspraken, ptMinuten, beginKeuzes
       )}
 
       <section className="ptd-sectie uren-bevestig" aria-label="Doorgeven">
+        {teLaat && !alDoorgegeven ? <p className="ptd-tekst uren-dringend">De deadline was {deadlineTekst}. Geef je uren zo snel mogelijk door.</p> : null}
         {magDoorgeven ? (
-          <p className="ptd-tekst">{t.openAantal > 0 ? `Kies nog bij ${t.openAantal} ${t.openAantal === 1 ? 'afspraak' : 'afspraken'} binnen of buiten, dan kun je doorgeven.` : 'Klopt alles? Geef je uren door, dan heeft Kane ze meteen.'}</p>
+          <p className="ptd-tekst">{t.openAantal > 0 ? `Kies nog bij ${t.openAantal} ${t.openAantal === 1 ? 'afspraak' : 'afspraken'} binnen of buiten, dan kun je doorgeven.` : `Klopt alles? Geef je uren door${teLaat ? '' : ` voor ${deadlineTekst}`}, dan heeft Kane ze meteen.`}</p>
         ) : (
-          <p className="ptd-tekst ptd-zacht">Je keuzes worden meteen bewaard. Doorgeven kan vanaf {vanafTekst}.</p>
+          <p className="ptd-tekst ptd-zacht">Je keuzes worden meteen bewaard. Deadline: {deadlineTekst}; doorgeven kan vanaf een week ervoor.</p>
         )}
         {magDoorgeven ? (
           <button type="button" className="ptd-knop ptd-knop--primair" onClick={() => void geefDoor()} disabled={bezig || t.openAantal > 0 || afspraken.length === 0}>

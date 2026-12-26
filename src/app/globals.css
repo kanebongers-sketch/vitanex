@@ -4669,6 +4669,8 @@ body {
 .lifeos-root .uren-anders > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; cursor: pointer; padding: 4px 0; }
 .lifeos-root .uren-anders > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 4px; }
 
+.lifeos-root .uren-dringend { color: var(--status-aandacht); font-weight: 600; }
+.lifeos-root .uren-deadline { max-width: 240px; margin: 4px 0 16px; }
 .lifeos-root .uren-keuze { display: inline-flex; gap: 6px; }
 .lifeos-root .uren-snel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 12px; }
 .lifeos-root .uren-doorgeven td { vertical-align: middle; }

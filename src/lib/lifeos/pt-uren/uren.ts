@@ -153,9 +153,41 @@ export function leesPeriode(ruw: unknown, vandaag: string): Periode {
   return p.van > nu.van ? nu : p
 }
 
-/** Is de periode voorbij (vanaf de 20e mag de PT'er bevestigen)? */
-export function magBevestigen(p: Periode, vandaag: string): boolean {
-  return vandaag >= p.tot
+// ─── Deadline voor het doorgeven ────────────────────────────────────────────
+// Kane stelt elke maand de deadline in (besluit 26-12-2026); zonder eigen keuze de
+// 16e van de maand waarin de periode afloopt (periode 21 dec t/m 20 jan: 16 jan).
+// De afspraken na de deadline staan dan al in de agenda en tellen gewoon mee.
+
+export const STANDAARD_DEADLINE_DAG = 16
+/** Zo lang voor de deadline kan de PT'er al doorgeven. */
+export const DOORGEVEN_VANAF_DAGEN = 7
+
+/** De 16e van de maand waarin de periode afloopt. */
+export function standaardDeadline(p: Periode): string {
+  return `${p.tot.slice(0, 8)}${String(STANDAARD_DEADLINE_DAG).padStart(2, '0')}`
+}
+
+/** Een geldige deadline voor deze periode: binnen de periode of tot een maand erna. */
+export function leesDeadline(ruw: unknown, p: Periode): string | null {
+  if (typeof ruw !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(ruw)) return null
+  const d = new Date(`${ruw}T00:00:00Z`)
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== ruw) return null
+  return ruw >= p.van && ruw <= plusDagen(p.tot, 31) ? ruw : null
+}
+
+/** Doorgeven kan vanaf een week voor de deadline (en daarna altijd, ook te laat). */
+export function magDoorgeven(deadline: string, vandaag: string): boolean {
+  return vandaag >= plusDagen(deadline, -DOORGEVEN_VANAF_DAGEN)
+}
+
+export type DoorgeefStand = 'nog_niet' | 'binnenkort' | 'vandaag' | 'te_laat' | 'op_tijd' | 'laat_doorgegeven'
+
+/** Hoe staat het doorgeven ervoor? `doorgegevenOp` is de dag (JJJJ-MM-DD) of null. */
+export function doorgeefStand(deadline: string, vandaag: string, doorgegevenOp: string | null): DoorgeefStand {
+  if (doorgegevenOp) return doorgegevenOp <= deadline ? 'op_tijd' : 'laat_doorgegeven'
+  if (vandaag > deadline) return 'te_laat'
+  if (vandaag === deadline) return 'vandaag'
+  return magDoorgeven(deadline, vandaag) ? 'binnenkort' : 'nog_niet'
 }
 
 /** Alle dagen van de periode vallen hiertussen, met een dag marge voor de tijdzone. */

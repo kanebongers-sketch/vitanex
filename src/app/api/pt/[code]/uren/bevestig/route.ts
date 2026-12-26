@@ -1,5 +1,5 @@
 // POST /api/pt/[code]/uren/bevestig — een PT'er geeft de eigen PT-uren van een
-// periode (21e t/m 20e) door. De server telt zelf opnieuw uit de Google-agenda en
+// periode (21e t/m 20e) door, vanaf een week voor de deadline (Kane, standaard de 16e). De server telt zelf opnieuw uit de Google-agenda en
 // rekent binnen en buiten dienst uit de opgeslagen keuzes; elke PT-afspraak moet een
 // keuze hebben. De browser stuurt alleen de periode. Een eigenaar kijkt mee (403).
 
@@ -10,7 +10,9 @@ import { GEEN_CACHE, eisZelfdeOorsprong, foutAntwoord, ingelogdeLink } from '@/l
 import { bevestigUren } from '@/lib/lifeos/pt-uren/bevestigingen-opslag'
 import { haalDienst } from '@/lib/lifeos/pt-uren/dienst-opslag'
 import { laadEigenUren } from '@/lib/lifeos/pt-uren/laden'
-import { dienstTotalen, doorTeGeven, leesPeriode, magBevestigen } from '@/lib/lifeos/pt-uren/uren'
+import { haalDeadline } from '@/lib/lifeos/pt-uren/deadline-opslag'
+import { dagKort } from '@/lib/lifeos/pt-dashboard/datum'
+import { dienstTotalen, doorTeGeven, leesPeriode, magDoorgeven } from '@/lib/lifeos/pt-uren/uren'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -32,7 +34,8 @@ export async function POST(req: NextRequest, ctx: Context) {
   const vandaag = dagSleutelNl(new Date())
   const periode = leesPeriode(ruw, vandaag)
   if (ruw !== periode.van) return foutAntwoord('Onbekende periode.', 400)
-  if (!magBevestigen(periode, vandaag)) return foutAntwoord(`Doorgeven kan vanaf ${periode.tot.slice(8)}-${periode.tot.slice(5, 7)}.`, 400)
+  const deadline = await haalDeadline(r.admin, r.link.userId, periode)
+  if (!magDoorgeven(deadline.datum, vandaag)) return foutAntwoord(`Doorgeven kan vanaf een week voor de deadline (${dagKort(deadline.datum)}).`, 400)
 
   const [eigen, keuzes] = await Promise.all([
     laadEigenUren(r.admin, r.link.userId, r.link.persoonId, periode),
