@@ -19,6 +19,10 @@ interface Props {
   toon?: { pt?: boolean; categorie?: boolean; winst?: boolean }
 }
 
+// Dezelfde dag als de server (Nederlandse tijd), anders staat in het eerste uur
+// van een maand de verkeerde maand voorgekozen.
+const DAG_NL = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Europe/Amsterdam' })
+
 const MAANDEN = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
 
 export function FilterBalk({ vestigingen, pts, categorieen, jaar, toon = { pt: true, categorie: true, winst: true } }: Props) {
@@ -27,7 +31,7 @@ export function FilterBalk({ vestigingen, pts, categorieen, jaar, toon = { pt: t
   const zoek = useSearchParams()
   const [bezig, start] = useTransition()
   const soort = zoek.get('periode') ?? 'maand'
-  const nuJaar = new Date().getFullYear()
+  const [nuJaar, nuMaand] = DAG_NL.format(new Date()).split('-').map(Number)
   const jaren = Array.from({ length: nuJaar - 2024 + 1 }, (_, i) => nuJaar - i)
 
   function zet(paren: Record<string, string | null>) {
@@ -61,7 +65,7 @@ export function FilterBalk({ vestigingen, pts, categorieen, jaar, toon = { pt: t
       {soort === 'maand' ? (
         <label>
           <span>Maand</span>
-          <select value={zoek.get('maand') ?? String(new Date().getMonth() + 1)} onChange={(e) => zet({ maand: e.target.value })}>
+          <select value={zoek.get('maand') ?? String(nuMaand)} onChange={(e) => zet({ maand: e.target.value })}>
             {MAANDEN.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
           </select>
         </label>
@@ -69,7 +73,7 @@ export function FilterBalk({ vestigingen, pts, categorieen, jaar, toon = { pt: t
       {soort === 'kwartaal' ? (
         <label>
           <span>Kwartaal</span>
-          <select value={zoek.get('kwartaal') ?? String(Math.floor(new Date().getMonth() / 3) + 1)} onChange={(e) => zet({ kwartaal: e.target.value })}>
+          <select value={zoek.get('kwartaal') ?? String(Math.floor((nuMaand - 1) / 3) + 1)} onChange={(e) => zet({ kwartaal: e.target.value })}>
             {[1, 2, 3, 4].map((k) => <option key={k} value={k}>Q{k}</option>)}
           </select>
         </label>
