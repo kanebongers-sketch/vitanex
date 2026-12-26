@@ -66,7 +66,7 @@ export default async function UrenPagina({ params, searchParams }: Props) {
   const href = (p: Periode) => `${basis}?periode=${p.van}`
   const kop = (
     <FfHero boventitel="Fit Factory PT · uren" titel={s.link.rol === 'pt' ? 'Mijn uren' : 'PT-uren'}>
-      <p className="ff-hero-sub">Uit de agenda Fit Factory Personal Training, per periode van de 21e tot en met de 20e. Intake en weging tellen niet mee.</p>
+      <p className="ff-hero-sub">Uit de agenda Fit Factory Personal Training, per periode van de 21e tot en met de 20e. Alleen PT-sessies tellen; intake, checks en metingen niet.</p>
     </FfHero>
   )
 

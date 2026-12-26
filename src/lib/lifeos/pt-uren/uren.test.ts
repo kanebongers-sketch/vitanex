@@ -42,7 +42,8 @@ describe('titel lezen', () => {
   test('de vaste vorm, ook met andere hoofdletters en spaties', () => {
     expect(leesTitel('Personal Training | Anouk Cools | Bladel | Amey', TRAINERS)).toEqual({ ok: true, soort: 'pt', klant: 'Anouk Cools', locatie: 'Bladel', ptId: 'amey' })
     expect(leesTitel(' personal training|Ellen en Marjan|Bergeijk|  KANE ', TRAINERS)).toMatchObject({ ok: true, klant: 'Ellen en Marjan', ptId: 'kane' })
-    expect(leesTitel('Duo Personal Training | Ellen | Bergeijk | Kane', TRAINERS)).toMatchObject({ ok: false, reden: 'vorm' })
+    expect(leesTitel('Duo Personal Training | Ellen en Marjan | Bergeijk | Kane', TRAINERS)).toMatchObject({ ok: true, soort: 'pt', ptId: 'kane' })
+    expect(leesTitel('Personal Training | Anouk | Bladel', TRAINERS)).toMatchObject({ ok: false, reden: 'vorm' })
   })
 
   test('volledige naam van de PT\'er werkt ook', () => {
@@ -59,9 +60,20 @@ describe('titel lezen', () => {
     expect(leesTitel('Personal Training | Anouk | Bladel | Piet', TRAINERS)).toMatchObject({ ok: false, reden: 'pt_onbekend' })
   })
 
-  test('intake en weging tellen niet, fotoshoot apart', () => {
-    expect(leesTitel('Intake | Anouk | Bladel | Amey', TRAINERS)).toMatchObject({ ok: true, soort: 'telt_niet' })
-    expect(leesTitel('Personal Training | Anouk weging | Bladel | Amey', TRAINERS)).toMatchObject({ ok: true, soort: 'telt_niet' })
+  test('alleen PT-sessies tellen: intake, checks, metingen en dergelijke niet; fotoshoot apart', () => {
+    for (const t of [
+      'Intake | Anouk | Bladel | Amey',
+      'Personal Training | Anouk weging | Bladel | Amey',
+      'Personal Training | Anouk tussentijdse check | Bladel | Amey',
+      'Check | Anouk | Bladel | Amey',
+      'Personal Training | Anouk nulmeting | Bladel | Amey',
+      'Personal Training | Anouk eindmeting | Bladel | Amey',
+      'Evaluatie | Anouk | Bladel | Amey',
+      'Kennismaking | Anouk | Bladel | Amey',
+      'Proefles | Anouk | Bladel | Amey',
+      'Groepsles | Anouk | Bladel | Amey',
+    ]) expect(leesTitel(t, TRAINERS), t).toMatchObject({ ok: true, soort: 'telt_niet' })
+    expect(leesTitel('Personal Training | Anouk Checkers | Bladel | Amey', TRAINERS)).toMatchObject({ ok: true, soort: 'pt' })
     expect(leesTitel('Fotoshoot | Anouk | Bladel | Amey', TRAINERS)).toMatchObject({ ok: true, soort: 'fotoshoot' })
   })
 })

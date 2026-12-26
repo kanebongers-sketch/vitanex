@@ -5,7 +5,8 @@
 //   Personal Training | Naam klant | Locatie | Naam PT'er
 //
 // De uren tellen per periode van de 21e tot en met de 20e van de volgende maand.
-// Intakes en wegingen tellen niet als PT-uur; een fotoshoot staat apart. Binnen of
+// Alleen de PT-sessies zelf tellen (Kane 26-12-2026): intake, tussentijdse check,
+// meting, weging, evaluatie, kennismaking en proefles niet; een fotoshoot staat apart. Binnen of
 // buiten dienst maakt hier niet uit (besluit Kane 26-12-2026). Hier staan alleen de
 // regels; het lezen bij Google staat in `agenda-ophalen.ts`. Geen bedragen.
 
@@ -74,7 +75,7 @@ export interface UrenVanPt {
   naam: string
   /** Alles wat goed in de agenda staat, op datum en tijd. */
   afspraken: UrenAfspraak[]
-  /** Minuten Personal Training (zonder intake, weging of fotoshoot). */
+  /** Minuten Personal Training: alleen PT-sessies (geen intake, check, meting of fotoshoot). */
   ptMinuten: number
   fotoshootMinuten: number
   /** Afspraken die waarschijnlijk van deze PT'er zijn maar niet meetellen tot de titel klopt. */
@@ -145,13 +146,16 @@ function gewoon(t: string): string {
   return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
 }
 
-const TELT_NIET = /\b(intake|intakes|weging|wegingen)\b/
+/** Wat geen PT-sessie is, ook als het achter "Personal Training" staat. */
+const GEEN_SESSIE = /\b(intakes?|weging(en)?|checks?|check-?ins?|tussentijdse?|\w*meting(en)?|evaluaties?|kennismaking(en)?|proefles(sen)?|proeftraining(en)?)\b/
 const FOTOSHOOT = /\bfoto ?shoot\b/
+const PT_KOP = /\bpersonal training\b/
 
-function soortVan(titel: string): UrenSoort {
+/** Alleen een kop met "Personal Training" (ook "Duo Personal Training") en geen ander soort afspraak telt. */
+function soortVan(kop: string, titel: string): UrenSoort {
   const t = gewoon(titel)
   if (FOTOSHOOT.test(t)) return 'fotoshoot'
-  if (TELT_NIET.test(t)) return 'telt_niet'
+  if (!PT_KOP.test(gewoon(kop)) || GEEN_SESSIE.test(t)) return 'telt_niet'
   return 'pt'
 }
 
@@ -175,20 +179,17 @@ function raadTrainer(titel: string, trainers: readonly Trainer[]): string | null
 }
 
 /**
- * Leest "Personal Training | Klant | Locatie | PT'er". Een intake, weging of
- * fotoshoot mag in dezelfde vorm (bijv. "Intake | Klant | Locatie | PT'er").
+ * Leest "Personal Training | Klant | Locatie | PT'er". Een andere afspraak mag in
+ * dezelfde vorm (bijv. "Intake | Klant | Locatie | PT'er"): die telt dan niet als PT-uur.
  */
 export function leesTitel(titel: string, trainers: readonly Trainer[]): TitelUitkomst {
   const delen = titel.split('|').map((d) => d.trim())
-  const soort = soortVan(titel)
-  const kop = gewoon(delen[0] ?? '')
-  const kopOk = kop === 'personal training' || (soort !== 'pt' && (TELT_NIET.test(kop) || FOTOSHOOT.test(kop)))
-  if (delen.length !== 4 || !kopOk || !delen[1] || !delen[2] || !delen[3]) {
+  if (delen.length !== 4 || delen.some((d) => !d)) {
     return { ok: false, reden: 'vorm', vermoedelijkPtId: raadTrainer(titel, trainers) }
   }
   const ptId = vindTrainer(delen[3], trainers)
   if (!ptId) return { ok: false, reden: 'pt_onbekend', vermoedelijkPtId: raadTrainer(titel, trainers) }
-  return { ok: true, soort, klant: delen[1], locatie: delen[2], ptId }
+  return { ok: true, soort: soortVan(delen[0], titel), klant: delen[1], locatie: delen[2], ptId }
 }
 
 // ─── Overzicht ───────────────────────────────────────────────────────────────
