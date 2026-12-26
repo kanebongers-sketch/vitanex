@@ -7,7 +7,7 @@ import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { doelenWeergave } from '@/lib/lifeos/pt-dashboard/doelen'
 import { Overzicht, SnelleKnoppen } from '@/components/lifeos/pt-dashboard/Overzicht'
 import { TeDoenLijst } from '@/components/lifeos/pt-dashboard/TeDoenLijst'
-import { teDoen } from '@/lib/lifeos/pt-dashboard/te-doen'
+import { openKennismakingen, teBedanken, teDoen } from '@/lib/lifeos/pt-dashboard/te-doen'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 import { BeginschermHint } from '@/components/lifeos/pt-dashboard/BeginschermHint'
 import { EigenaarTeam } from '@/components/lifeos/pt-eigenaar/EigenaarTeam'
@@ -49,7 +49,13 @@ export default async function PtOverzichtPagina({ params }: { params: Promise<{ 
       ])
     : [new Map(), null, null, null]
   const o = ptOverzicht(g.leads, g.klanten, g.vandaag)
-  const lijst = teDoen(ptTaken(g.leads, g.klanten, stand, g.vandaag), dossierTaken(g.klanten, stand, g.vandaag), o.zonderPlan, sessies ? stopSignalen(g.klanten, sessies, stand, g.vandaag) : [])
+  const lijst = teDoen(
+    ptTaken(g.leads, g.klanten, stand, g.vandaag),
+    dossierTaken(g.klanten, stand, g.vandaag),
+    o.zonderPlan,
+    sessies ? stopSignalen(g.klanten, sessies, stand, g.vandaag) : [],
+    { kennismaking: openKennismakingen(g.leads, g.vandaag), bedank: teBedanken(g.leads, g.klanten) },
+  )
   return (
     <>
       <FfHero boventitel={club ? `Personal Trainer · ${CLUB_LABEL[club]}` : 'Personal Trainer'} titel={`Hoi ${g.link.naam}`} />

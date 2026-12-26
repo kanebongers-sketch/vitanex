@@ -5,7 +5,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { isClub } from '@/lib/lifeos/pt-dashboard/clubs'
-import { isBron, isGeenKlantReden, isInteresse, isStap, isStatus, leesTijd, type ContactmomentInvoer, type Lead, type LeadNotitie, type NieuweLead } from './leads'
+import { isBron, isGeenKlantReden, isInteresse, isKennismakingUitkomst, isStap, isStatus, leesTijd, type ContactmomentInvoer, type Lead, type LeadNotitie, type NieuweLead } from './leads'
 import type { LeadLink } from './links'
 
 export type Uitkomst<T> = { ok: true; waarde: T } | { ok: false; reden: 'db' | 'te_veel' | 'niet_gevonden' }
@@ -14,7 +14,7 @@ export type Uitkomst<T> = { ok: true; waarde: T } | { ok: false; reden: 'db' | '
 const MAX_PER_UUR = 40
 
 const KOLOMMEN =
-  'id, naam, contact, locatie, bron, interesse, status, volgende_stap, opvolgdatum, opvolgtijd, review_gevraagd, referral_gevraagd, kent_iemand, notitie, geen_klant_reden, gesproken_op, aangemaakt_op'
+  'id, naam, contact, locatie, bron, interesse, status, volgende_stap, opvolgdatum, opvolgtijd, review_gevraagd, referral_gevraagd, kent_iemand, notitie, geen_klant_reden, gesproken_op, aangemaakt_op, kennismaking_op, kennismaking_tijd, kennismaking_uitkomst, verwezen_door, referral_bedankt_op'
 
 interface Rij {
   id: string
@@ -34,6 +34,11 @@ interface Rij {
   geen_klant_reden: string | null
   gesproken_op: string
   aangemaakt_op: string
+  kennismaking_op: string | null
+  kennismaking_tijd: string | null
+  kennismaking_uitkomst: string | null
+  verwezen_door: string | null
+  referral_bedankt_op: string | null
 }
 
 interface NotitieRij {
@@ -74,6 +79,11 @@ function vanRij(r: Rij): Lead | null {
     geenKlantReden: r.status === 'geen_klant' && isGeenKlantReden(r.geen_klant_reden) ? r.geen_klant_reden : null,
     gesprokenOp: r.gesproken_op,
     aangemaaktOp: r.aangemaakt_op,
+    kennismakingOp: r.kennismaking_op ?? null,
+    kennismakingTijd: r.kennismaking_op ? leesTijd(r.kennismaking_tijd) : null,
+    kennismakingUitkomst: r.kennismaking_op && isKennismakingUitkomst(r.kennismaking_uitkomst) ? r.kennismaking_uitkomst : null,
+    verwezenDoor: r.verwezen_door ?? null,
+    referralBedanktOp: r.referral_bedankt_op ?? null,
   }
 }
 
@@ -101,6 +111,10 @@ function naarRij(l: NieuweLead) {
     notitie: l.notitie,
     geen_klant_reden: l.geenKlantReden,
     gesproken_op: l.gesprokenOp,
+    // Alleen meesturen wat het formulier kent; een oude client wist zo geen kennismaking.
+    ...(l.kennismakingOp !== undefined
+      ? { kennismaking_op: l.kennismakingOp, kennismaking_tijd: l.kennismakingOp ? (l.kennismakingTijd ?? null) : null, kennismaking_uitkomst: l.kennismakingOp ? (l.kennismakingUitkomst ?? null) : null }
+      : {}),
   }
 }
 
@@ -313,4 +327,45 @@ export async function verwijderLeadNotitie(admin: SupabaseClient, link: LeadLink
     .select('id')
   if (error) return { ok: false, reden: 'db' }
   return (data ?? []).length === 0 ? { ok: false, reden: 'niet_gevonden' } : { ok: true, waarde: null }
+}
+
+/** Kennismaking afvinken: geweest of niet gekomen, met een regel in het logboek. */
+export async function zetKennismaking(
+  admin: SupabaseClient, link: LeadLink, leadId: string, uitkomst: 'geweest' | 'niet_gekomen', datum: string, door: string, morgen: string,
+): Promise<Uitkomst<Lead>> {
+  const tekst = uitkomst === 'geweest' ? 'Kennismaking geweest' : 'Kennismaking: niet gekomen'
+  const notitie = await voegContactmomentToe(admin, link, leadId, uitkomst === 'geweest' ? { tekst } : { tekst, opvolgdatum: morgen, opvolgtijd: null }, datum, door)
+  if (!notitie.ok) return notitie
+  const { data, error } = await admin
+    .from('pt_leads')
+    .update({ kennismaking_uitkomst: uitkomst, bijgewerkt_op: new Date().toISOString() })
+    .eq('id', leadId).eq('user_id', link.userId).eq('persoon_id', link.persoonId).not('kennismaking_op', 'is', null)
+    .select(KOLOMMEN).maybeSingle()
+  const lead = !error && data ? vanRij(data as Rij) : null
+  return lead ? { ok: true, waarde: (await metLogboek(admin, link.userId, [lead]))[0] } : { ok: false, reden: error ? 'db' : 'niet_gevonden' }
+}
+
+/** Referral: een vriend van een eigen klant wordt een lead, gekoppeld aan die klant. */
+export async function voegVriendToe(
+  admin: SupabaseClient, link: LeadLink, klant: { id: string; naam: string; club: string }, vriend: { naam: string; contact: string | null }, vandaag: string, nu: Date,
+): Promise<Uitkomst<Lead>> {
+  const nieuw = await voegLeadToe(admin, link, {
+    naam: vriend.naam, contact: vriend.contact, club: isClub(klant.club) ? klant.club : null, bron: 'referral', interesse: 'warm', status: 'nieuw',
+    volgendeStap: 'bellen', opvolgdatum: vandaag, opvolgtijd: null, reviewGevraagd: false, referralGevraagd: false, kentIemand: null,
+    notitie: `Vriend van ${klant.naam}`, geenKlantReden: null, gesprokenOp: vandaag, kennismakingOp: null,
+  }, nu)
+  if (!nieuw.ok) return nieuw
+  const { error } = await admin.from('pt_leads').update({ verwezen_door: klant.id }).eq('id', nieuw.waarde.id).eq('user_id', link.userId).eq('persoon_id', link.persoonId)
+  return error ? { ok: false, reden: 'db' } : { ok: true, waarde: { ...nieuw.waarde, verwezenDoor: klant.id } }
+}
+
+/** De aanbrenger is bedankt (de vriend werd klant). Alleen bij een lead die klant is en een aanbrenger heeft. */
+export async function zetBedankt(admin: SupabaseClient, link: LeadLink, leadId: string, vandaag: string): Promise<Uitkomst<null>> {
+  const { data, error } = await admin
+    .from('pt_leads')
+    .update({ referral_bedankt_op: vandaag })
+    .eq('id', leadId).eq('user_id', link.userId).eq('persoon_id', link.persoonId).eq('status', 'klant').not('verwezen_door', 'is', null)
+    .select('id')
+  if (error) return { ok: false, reden: 'db' }
+  return Array.isArray(data) && data.length === 1 ? { ok: true, waarde: null } : { ok: false, reden: 'niet_gevonden' }
 }

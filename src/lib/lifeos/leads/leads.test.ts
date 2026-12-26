@@ -9,7 +9,8 @@ import {
 const lead = (over: Partial<Lead> = {}): Lead => ({
   id: 'l1', naam: 'Sanne', contact: null, club: 'eersel', bron: 'vloer', interesse: null, status: 'nieuw', volgendeStap: null,
   opvolgdatum: null, opvolgtijd: null, reviewGevraagd: false, referralGevraagd: false, kentIemand: null, notitie: null, geenKlantReden: null,
-  gesprokenOp: '2026-10-07', aangemaaktOp: '2026-10-07T10:00:00Z', ...over,
+  gesprokenOp: '2026-10-07', aangemaaktOp: '2026-10-07T10:00:00Z',
+  kennismakingOp: null, kennismakingTijd: null, kennismakingUitkomst: null, verwezenDoor: null, referralBedanktOp: null, ...over,
 })
 
 describe('lead invoer', () => {
@@ -196,5 +197,19 @@ describe('wachtwoordProbleem (besluit Kane 26-12-2026)', () => {
   })
   test('te lang', () => {
     expect(wachtwoordProbleem(`a1${'x'.repeat(200)}`)).toBe('Hooguit 128 tekens.')
+  })
+})
+
+describe('kennismaking in het formulier', () => {
+  const basis = { naam: 'Sam', bron: 'vloer', club: 'eersel' }
+  test('dag, tijd en uitkomst gaan mee; zonder dag niets', () => {
+    const r = leesNieuweLead({ ...basis, kennismakingOp: '2027-01-05', kennismakingTijd: '18:30', kennismakingUitkomst: 'geweest' }, '2027-01-01')
+    expect(r.ok && [r.waarde.kennismakingOp, r.waarde.kennismakingTijd, r.waarde.kennismakingUitkomst]).toEqual(['2027-01-05', '18:30', 'geweest'])
+    const z = leesNieuweLead({ ...basis, kennismakingTijd: '18:30', kennismakingUitkomst: 'geweest' }, '2027-01-01')
+    expect(z.ok && [z.waarde.kennismakingOp, z.waarde.kennismakingTijd, z.waarde.kennismakingUitkomst]).toEqual([null, null, null])
+  })
+  test('de aanbrenger kan niet via het formulier gezet worden', () => {
+    const r = leesNieuweLead({ ...basis, verwezenDoor: 'x', referralBedanktOp: '2027-01-01' }, '2027-01-01')
+    expect(r.ok && 'verwezenDoor' in r.waarde).toBe(false)
   })
 })

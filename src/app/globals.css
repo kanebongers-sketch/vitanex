@@ -4647,3 +4647,9 @@ body {
 .lifeos-root .ptd-eisen svg { opacity: 0.35; }
 .lifeos-root .ptd-eisen li[data-ok] { color: var(--brand); }
 .lifeos-root .ptd-eisen li[data-ok] svg { opacity: 1; }
+/* Gratis kennismaking in het leadformulier */
+.lifeos-root .ptd-kennis { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 14px; margin: 0; display: grid; gap: 8px; }
+.lifeos-root .ptd-kennis legend { padding: 0 6px; font-weight: 600; font-size: 14px; color: var(--text-1); }
+/* Referral: vriend toevoegen in Te doen */
+.lifeos-root .ptd-vriend { display: grid; gap: 10px; margin-top: 10px; }
+.lifeos-root .ptd-vriend .ptd-veld > span { display: block; font-size: 13px; color: var(--text-2); margin-bottom: 4px; }

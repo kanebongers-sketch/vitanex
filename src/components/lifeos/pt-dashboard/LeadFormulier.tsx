@@ -32,6 +32,7 @@ function leeg(vandaag: string, club: Club | null): NieuweLead {
   return {
     naam: '', contact: null, club, bron: 'vloer', interesse: null, status: 'nieuw', volgendeStap: null, opvolgdatum: vandaag, opvolgtijd: null,
     reviewGevraagd: false, referralGevraagd: false, kentIemand: null, notitie: null, geenKlantReden: null, gesprokenOp: vandaag,
+    kennismakingOp: null, kennismakingTijd: null, kennismakingUitkomst: null,
   }
 }
 
@@ -141,6 +142,27 @@ export function LeadFormulier({ code, vandaag, standaardClub, lead, onOpgeslagen
           </button>
         ))}
       </div>
+
+      <fieldset className="ptd-kennis">
+        <legend>Gratis kennismaking</legend>
+        <p className="ptd-hint">Een half uur: doel bespreken, korte test en een concreet advies. Op de dag zelf staat hij bovenaan Te doen.</p>
+        <div className="ptd-raster">
+          <Veld label="Dag" id={`kennis-${id}`}>
+            <input
+              id={`kennis-${id}`}
+              type="date"
+              className="ptd-invoer"
+              min={lead ? undefined : vandaag}
+              value={v.kennismakingOp ?? ''}
+              onChange={(e) => setV((x) => ({ ...x, kennismakingOp: e.target.value || null, kennismakingUitkomst: null, kennismakingTijd: e.target.value ? x.kennismakingTijd : null }))}
+            />
+          </Veld>
+          <Veld label="Tijd" id={`kennistijd-${id}`}>
+            <input id={`kennistijd-${id}`} type="time" step={300} className="ptd-invoer" value={v.kennismakingTijd ?? ''} disabled={!v.kennismakingOp} onChange={(e) => zet('kennismakingTijd', e.target.value || null)} />
+          </Veld>
+        </div>
+        {v.kennismakingUitkomst ? <p className="ptd-hint">{v.kennismakingUitkomst === 'geweest' ? 'Geweest. Leg hieronder de status vast.' : 'Niet gekomen. Kies een nieuwe dag om opnieuw te plannen.'}</p> : null}
+      </fieldset>
 
       {meer ? (
         <>

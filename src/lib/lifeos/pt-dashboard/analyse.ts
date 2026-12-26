@@ -22,7 +22,7 @@ export interface WeekPunt {
   klant: number
 }
 
-export type FunnelSleutel = 'gesproken' | 'in_gesprek' | 'klant'
+export type FunnelSleutel = 'gesproken' | 'in_gesprek' | 'geweest' | 'klant'
 
 export interface FunnelStap {
   sleutel: FunnelSleutel
@@ -81,14 +81,20 @@ export function weekReeks(leads: readonly Lead[], vandaag: string, weken = 8): W
 /** Statussen die betekenen: er is een vervolgafspraak geweest of gepland (ook wie daarna geen klant werd). */
 const VERDER: readonly LeadStatus[] = ['proefles', 'intake', 'geen_klant', 'klant']
 
-/** Gesproken (alle leads) → in gesprek (proefles/intake ingepland of klant) → klant. */
-export function funnel(leads: readonly Pick<Lead, 'status'>[]): FunnelStap[] {
+/**
+ * Gesproken (alle leads) → kennismaking, proefles of intake gepland → kennismaking
+ * geweest → klant. "Geweest" telt alleen afgevinkte kennismakingen (sinds 26-12-2026);
+ * de stap toont pas als er een is, zodat oude cijfers niet ineens een gat laten zien.
+ */
+export function funnel(leads: readonly Pick<Lead, 'status' | 'kennismakingOp' | 'kennismakingUitkomst'>[]): FunnelStap[] {
   const totaal = leads.length
-  const verder = leads.filter((l) => VERDER.includes(l.status)).length
+  const verder = leads.filter((l) => VERDER.includes(l.status) || !!l.kennismakingOp).length
+  const geweest = leads.filter((l) => l.kennismakingUitkomst === 'geweest').length
   const klant = leads.filter((l) => l.status === 'klant').length
   return [
     { sleutel: 'gesproken', label: 'Gesproken', aantal: totaal, pct: procent(totaal, totaal) },
-    { sleutel: 'in_gesprek', label: 'Proefles of intake gepland of gehad', aantal: verder, pct: procent(verder, totaal) },
+    { sleutel: 'in_gesprek', label: 'Kennismaking, proefles of intake gepland', aantal: verder, pct: procent(verder, totaal) },
+    ...(geweest > 0 ? [{ sleutel: 'geweest' as const, label: 'Kennismaking geweest', aantal: geweest, pct: procent(geweest, totaal) }] : []),
     { sleutel: 'klant', label: 'Klant geworden', aantal: klant, pct: procent(klant, totaal) },
   ]
 }

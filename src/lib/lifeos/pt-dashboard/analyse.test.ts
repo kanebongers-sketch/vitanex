@@ -52,6 +52,14 @@ describe('funnel', () => {
     ])
     expect(f.map((s) => [s.sleutel, s.aantal, s.pct])).toEqual([['gesproken', 6, 100], ['in_gesprek', 3, 50], ['klant', 1, 17]])
   })
+  test('kennismaking telt als gepland, geweest is een eigen stap zodra er een is', () => {
+    const f = funnel([
+      lead({ status: 'opvolgen', kennismakingOp: '2026-12-20' }),
+      lead({ status: 'klant', kennismakingOp: '2026-12-18', kennismakingUitkomst: 'geweest' }),
+      lead({ status: 'nieuw' }), lead({ status: 'nieuw' }),
+    ])
+    expect(f.map((s) => [s.sleutel, s.aantal])).toEqual([['gesproken', 4], ['in_gesprek', 2], ['geweest', 1], ['klant', 1]])
+  })
   test('zonder leads: nullen, geen verzonnen percentages', () => {
     expect(funnel([]).map((s) => [s.aantal, s.pct])).toEqual([[0, null], [0, null], [0, null]])
   })

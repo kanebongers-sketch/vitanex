@@ -53,6 +53,12 @@ export function LeadKaart({ lead, vandaag, onBewerk, onStatus, klantHref, traine
         {lead.interesse ? <span>{INTERESSE_LABEL[lead.interesse]}</span> : null}
         {lead.geenKlantReden ? <span>Reden: {GEEN_KLANT_REDEN_LABEL[lead.geenKlantReden]}</span> : null}
         {lead.contact ? <span>{lead.contact}</span> : null}
+        {lead.kennismakingOp ? (
+          <span className="ptd-badge">
+            Kennismaking {relatief(lead.kennismakingOp, vandaag)}{lead.kennismakingTijd ? ` ${lead.kennismakingTijd}` : ''}
+            {lead.kennismakingUitkomst ? ` · ${lead.kennismakingUitkomst === 'geweest' ? 'geweest' : 'niet gekomen'}` : ''}
+          </span>
+        ) : null}
       </div>
       {lead.opvolgdatum || lead.volgendeStap ? (
         <div className="ptd-meta">

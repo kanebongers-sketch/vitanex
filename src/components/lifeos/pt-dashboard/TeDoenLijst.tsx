@@ -3,8 +3,9 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Activity, CalendarClock, ClipboardList, Handshake, PhoneOff } from 'lucide-react'
+import { Activity, CalendarClock, Check, ClipboardList, Gift, Handshake, PhoneOff, UserPlus, X } from 'lucide-react'
 import { STAP_LABEL, type Lead } from '@/lib/lifeos/leads/leads'
+import type { PtKlant } from '@/lib/lifeos/pt-dashboard/abonnementen'
 import { plusDagen } from '@/lib/lifeos/pt-dashboard/abonnementen'
 import { DOSSIER_SIGNAAL_LABEL, dossierTaakTekst } from '@/lib/lifeos/pt-dashboard/dossier-agenda'
 import { dagKort, geleden, relatief } from '@/lib/lifeos/pt-dashboard/datum'
@@ -19,7 +20,9 @@ import { leesLeeg, ptApi } from './api'
 // Per regel een duidelijke actie. Bij een lead is "Geen gehoor" een tik: het
 // contactmoment gaat in het logboek en de volgende poging staat vanzelf gepland
 // volgens de opvolgreeks (opvolgreeks.ts); de 5e keer sluit de lead af met de
-// reden "Geen reactie".
+// reden "Geen reactie". Kennismaking: Geweest of Niet gekomen in een tik.
+// Referral: de vriend meteen als lead vastleggen, en de aanbrenger bedanken
+// zodra die vriend klant is.
 
 export function TeDoenLijst({ code, vandaag, lijst }: { code: string; vandaag: string; lijst: readonly TeDoen[] }) {
   return (
@@ -34,7 +37,17 @@ export function TeDoenLijst({ code, vandaag, lijst }: { code: string; vandaag: s
         <ul className="ptd-lijst">
           {lijst.map((t) => (
             <li key={teDoenSleutel(t)} className="ptd-rij">
-              {t.soort === 'lead' ? <LeadRegel code={code} vandaag={vandaag} lead={t.lead} wanneer={t.wanneer} /> : <KlantRegel code={code} t={t} />}
+              {t.soort === 'lead' ? (
+                <LeadRegel code={code} vandaag={vandaag} lead={t.lead} wanneer={t.wanneer} />
+              ) : t.soort === 'kennismaking' ? (
+                <KennismakingRegel code={code} vandaag={vandaag} lead={t.lead} />
+              ) : t.soort === 'bedank' ? (
+                <BedankRegel code={code} t={t} />
+              ) : t.soort === 'referral' ? (
+                <ReferralRegel code={code} klant={t.klant} />
+              ) : (
+                <KlantRegel code={code} t={t} />
+              )}
             </li>
           ))}
         </ul>
@@ -103,7 +116,7 @@ function LeadRegel({ code, vandaag, lead: l, wanneer }: { code: string; vandaag:
   )
 }
 
-function KlantRegel({ code, t }: { code: string; t: Exclude<TeDoen, { soort: 'lead' }> }) {
+function KlantRegel({ code, t }: { code: string; t: Extract<TeDoen, { soort: 'stil' | 'dossier' | 'verleng' }> }) {
   if (t.soort === 'stil') {
     const { klant } = t.signaal
     return (
@@ -134,8 +147,7 @@ function KlantRegel({ code, t }: { code: string; t: Exclude<TeDoen, { soort: 'le
       </>
     )
   }
-  if (t.soort === 'verleng') {
-    return (
+  return (
       <>
         <div className="ptd-rij-kop">
           <Link className="ptd-naam ptd-link" href={`/${code}/klanten/${t.klant.id}?tab=metingen`}>{t.klant.naam}</Link>
@@ -144,14 +156,125 @@ function KlantRegel({ code, t }: { code: string; t: Exclude<TeDoen, { soort: 'le
         <p className="ptd-meta"><span><CalendarClock size={13} aria-hidden /> Vaste periode loopt af op {dagKort(t.einde)}: eindmeting en doorgaan bespreken</span></p>
       </>
     )
+}
+
+/** Hook voor een knop die een POST doet en daarna Home vernieuwt. */
+function useActie(code: string) {
+  const router = useRouter()
+  const [bezig, setBezig] = useState(false)
+  const [fout, setFout] = useState<string | null>(null)
+  async function doe(pad: string, body: unknown): Promise<boolean> {
+    if (bezig) return false
+    setBezig(true)
+    setFout(null)
+    const uit = await ptApi(code, pad, 'POST', body, leesLeeg)
+    setBezig(false)
+    if (!uit.ok) {
+      setFout(uit.fout)
+      return false
+    }
+    router.refresh()
+    return true
+  }
+  return { bezig, fout, doe }
+}
+
+function KennismakingRegel({ code, vandaag, lead: l }: { code: string; vandaag: string; lead: Lead }) {
+  const { bezig, fout, doe } = useActie(code)
+  const router = useRouter()
+  const wanneer = l.kennismakingOp === vandaag ? `vandaag${l.kennismakingTijd ? ` ${l.kennismakingTijd}` : ''}` : relatief(l.kennismakingOp ?? vandaag, vandaag)
+  async function geweest() {
+    if (await doe(`leads/${l.id}/kennismaking`, { uitkomst: 'geweest' })) router.push(`/${code}/lead?open=${l.id}#lead-${l.id}`)
   }
   return (
     <>
       <div className="ptd-rij-kop">
-        <Link className="ptd-naam ptd-link" href={`/${code}/klanten`}>{t.klant.naam}</Link>
-        <span className="ptd-badge">Referral</span>
+        <span className="ptd-naam">{l.naam}</span>
+        <span className="ptd-badge ptd-badge--accent"><CalendarClock size={13} aria-hidden /> Kennismaking · {wanneer}</span>
       </div>
-      <p className="ptd-meta"><span><Handshake size={13} aria-hidden /> Vraag of ze iemand kennen. Vink daarna &quot;Om een referral gevraagd&quot; aan bij de klant.</span></p>
+      <p className="ptd-tekst ptd-kort">
+        {l.kennismakingOp === vandaag
+          ? 'Doel bespreken, korte test, en sluit af met een concreet advies.'
+          : 'Hoe ging de kennismaking? Vink af en leg je advies vast.'}
+      </p>
+      <div className="ptd-acties ptd-acties--rij">
+        <ContactActies contact={l.contact} naam={l.naam} />
+        <button type="button" className="ptd-knop ptd-knop--klein" onClick={() => void doe(`leads/${l.id}/kennismaking`, { uitkomst: 'niet_gekomen' })} disabled={bezig}>
+          <X size={14} aria-hidden /> Niet gekomen
+        </button>
+        <button type="button" className="ptd-knop ptd-knop--klein ptd-knop--primair" onClick={() => void geweest()} disabled={bezig}>
+          <Check size={14} aria-hidden /> {bezig ? 'Bezig…' : 'Geweest'}
+        </button>
+      </div>
+      {fout ? <Foutmelding bericht={fout} /> : null}
+    </>
+  )
+}
+
+function BedankRegel({ code, t }: { code: string; t: Extract<TeDoen, { soort: 'bedank' }> }) {
+  const { bezig, fout, doe } = useActie(code)
+  return (
+    <>
+      <div className="ptd-rij-kop">
+        <Link className="ptd-naam ptd-link" href={`/${code}/klanten/${t.klant.id}`}>{t.klant.naam}</Link>
+        <span className="ptd-badge ptd-badge--accent">Bedanken</span>
+      </div>
+      <p className="ptd-meta"><span><Gift size={13} aria-hidden /> {t.lead.naam} is via {t.klant.naam} klant geworden. Bedank {t.klant.naam}.</span></p>
+      <div className="ptd-acties ptd-acties--rij">
+        <ContactActies contact={t.klant.contact} naam={t.klant.naam} />
+        <button type="button" className="ptd-knop ptd-knop--klein ptd-knop--primair" onClick={() => void doe(`leads/${t.lead.id}/bedankt`, {})} disabled={bezig}>
+          <Check size={14} aria-hidden /> {bezig ? 'Bezig…' : 'Bedankt'}
+        </button>
+      </div>
+      {fout ? <Foutmelding bericht={fout} /> : null}
+    </>
+  )
+}
+
+function ReferralRegel({ code, klant }: { code: string; klant: PtKlant }) {
+  const { bezig, fout, doe } = useActie(code)
+  const [open, setOpen] = useState(false)
+  const [naam, setNaam] = useState('')
+  const [contact, setContact] = useState('')
+  return (
+    <>
+      <div className="ptd-rij-kop">
+        <Link className="ptd-naam ptd-link" href={`/${code}/klanten/${klant.id}`}>{klant.naam}</Link>
+        <span className="ptd-badge">Vriend meenemen</span>
+      </div>
+      <p className="ptd-meta"><span><Handshake size={13} aria-hidden /> Vraag of {klant.naam} iemand kent die een keer gratis mee wil trainen.</span></p>
+      {open ? (
+        <form
+          className="ptd-vriend"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void doe(`klanten/${klant.id}/vriend`, { naam, contact })
+          }}
+        >
+          <label className="ptd-veld">
+            <span>Naam vriend</span>
+            <input className="ptd-invoer" value={naam} onChange={(e) => setNaam(e.target.value)} maxLength={120} required autoFocus />
+          </label>
+          <label className="ptd-veld">
+            <span>Telefoon of e-mail</span>
+            <input className="ptd-invoer" value={contact} onChange={(e) => setContact(e.target.value)} maxLength={160} inputMode="tel" />
+          </label>
+          <div className="ptd-acties ptd-acties--rij">
+            <button type="button" className="ptd-knop ptd-knop--klein" onClick={() => setOpen(false)}>Annuleren</button>
+            <button type="submit" className="ptd-knop ptd-knop--klein ptd-knop--primair" disabled={bezig || !naam.trim()}>{bezig ? 'Bezig…' : 'Opslaan als lead'}</button>
+          </div>
+        </form>
+      ) : (
+        <div className="ptd-acties ptd-acties--rij">
+          <button type="button" className="ptd-knop ptd-knop--klein" onClick={() => void doe(`klanten/${klant.id}/vriend`, { kentNiemand: true })} disabled={bezig}>
+            Kent niemand
+          </button>
+          <button type="button" className="ptd-knop ptd-knop--klein ptd-knop--primair" onClick={() => setOpen(true)}>
+            <UserPlus size={14} aria-hidden /> Vriend toevoegen
+          </button>
+        </div>
+      )}
+      {fout ? <Foutmelding bericht={fout} /> : null}
     </>
   )
 }

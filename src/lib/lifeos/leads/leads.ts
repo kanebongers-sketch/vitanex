@@ -99,12 +99,24 @@ export interface Lead {
   geenKlantReden: GeenKlantReden | null
   /** Het logboek, nieuwste eerst. Ontbreekt = niet meegeladen. */
   logboek?: LeadNotitie[]
+  /** Gratis kennismaking (besluit Kane 26-12-2026): geplande dag en tijd, en hoe het ging. */
+  kennismakingOp?: string | null
+  kennismakingTijd?: string | null
+  kennismakingUitkomst?: KennismakingUitkomst | null
+  /** Referral: de klant die deze lead aanbracht (alleen via "Vriend meenemen" gezet). */
+  verwezenDoor?: string | null
+  /** Wanneer de aanbrenger bedankt is nadat deze lead klant werd. */
+  referralBedanktOp?: string | null
   /** Dagsleutel YYYY-MM-DD: wanneer gesproken. */
   gesprokenOp: string
   aangemaaktOp: string
 }
 
-export type NieuweLead = Omit<Lead, 'id' | 'aangemaaktOp' | 'logboek'>
+export const KENNISMAKING_UITKOMSTEN = ['geweest', 'niet_gekomen'] as const
+export type KennismakingUitkomst = (typeof KENNISMAKING_UITKOMSTEN)[number]
+export const isKennismakingUitkomst = keuze(KENNISMAKING_UITKOMSTEN)
+
+export type NieuweLead = Omit<Lead, 'id' | 'aangemaaktOp' | 'logboek' | 'verwezenDoor' | 'referralBedanktOp'>
 
 /**
  * Eén contactmoment bij een lead ("gebeld, voicemail"): wat er gebeurde, en als
@@ -179,6 +191,7 @@ export function leesNieuweLead(body: unknown, vandaag: string, { clubVerplicht =
   const opvolgdatum = typeof o.opvolgdatum === 'string' && DAG.test(o.opvolgdatum) ? o.opvolgdatum : null
   const opvolgtijd = opvolgdatum ? leesTijd(o.opvolgtijd) : null
   const status = isStatus(o.status) ? o.status : 'nieuw'
+  const kennismakingOp = typeof o.kennismakingOp === 'string' && DAG.test(o.kennismakingOp) ? o.kennismakingOp : null
   return {
     ok: true,
     waarde: {
@@ -197,6 +210,9 @@ export function leesNieuweLead(body: unknown, vandaag: string, { clubVerplicht =
       notitie: tekst(o.notitie, 1000),
       geenKlantReden: status === 'geen_klant' && isGeenKlantReden(o.geenKlantReden) ? o.geenKlantReden : null,
       gesprokenOp,
+      kennismakingOp,
+      kennismakingTijd: kennismakingOp ? leesTijd(o.kennismakingTijd) : null,
+      kennismakingUitkomst: kennismakingOp && isKennismakingUitkomst(o.kennismakingUitkomst) ? o.kennismakingUitkomst : null,
     },
   }
 }
@@ -207,7 +223,11 @@ export function leesLead(ruw: unknown): Lead | null {
   if (!x || typeof x.id !== 'string' || typeof x.aangemaaktOp !== 'string') return null
   const r = leesNieuweLead(x, '9999-12-31', { clubVerplicht: false })
   if (!r.ok) return null
-  const lead: Lead = { id: x.id, aangemaaktOp: x.aangemaaktOp, ...r.waarde }
+  const lead: Lead = {
+    id: x.id, aangemaaktOp: x.aangemaaktOp, ...r.waarde,
+    verwezenDoor: typeof x.verwezenDoor === 'string' ? x.verwezenDoor : null,
+    referralBedanktOp: typeof x.referralBedanktOp === 'string' && DAG.test(x.referralBedanktOp) ? x.referralBedanktOp : null,
+  }
   return Array.isArray(x.logboek) ? { ...lead, logboek: x.logboek.flatMap((n) => leesLeadNotitie(n) ?? []) } : lead
 }
 
