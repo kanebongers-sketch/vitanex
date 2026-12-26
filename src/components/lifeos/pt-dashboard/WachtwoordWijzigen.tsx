@@ -45,7 +45,7 @@ export function WachtwoordWijzigen({ code }: { code: string }) {
       </div>
       {klaar ? <p className="ptd-tekst" role="status">Je wachtwoord is gewijzigd.</p> : null}
       {fout ? <Foutmelding bericht={fout} /> : null}
-      <p className="ptd-hint">Huidig wachtwoord vergeten? Vraag Kane: hij reset het in de app, daarna kies je een nieuw.</p>
+      <p className="ptd-hint">Huidig wachtwoord vergeten? Log uit en kies Wachtwoord vergeten: je krijgt een link in je mail.</p>
     </form>
   )
 }

@@ -6,6 +6,7 @@ import { notFound, permanentRedirect, redirect } from 'next/navigation'
 import { ptSessie } from '@/lib/lifeos/pt-dashboard/sessie'
 import { PtNav } from '@/components/lifeos/pt-dashboard/PtNav'
 import { PinPoort } from '@/components/lifeos/pt-dashboard/PinPoort'
+import { EmailPoort } from '@/components/lifeos/pt-dashboard/EmailPoort'
 import { HoofdaccountLogin } from '@/components/lifeos/pt-dashboard/HoofdaccountLogin'
 import { kijktMee, type LinkRol } from '@/lib/lifeos/leads/links'
 import { clubsLabel } from '@/lib/lifeos/pt-dashboard/clubs'
@@ -25,7 +26,7 @@ import { FfMaker } from '@/components/lifeos/pt-dashboard/FfMaker'
 // In de huisstijl van Fit Factory Personal Training (zie FIT_FACTORY in theme.ts).
 // Vaste pagina's (/login, /lead, …) winnen altijd van dit dynamische segment; een
 // onbekende naam geeft een 404. Alles achter het wachtwoord dat de PT'er zelf kiest
-// en Kane goedkeurt.
+// via een maillink (kiezen en vergeten).
 
 interface Props {
   children: ReactNode
@@ -86,7 +87,10 @@ export default async function PtLayout({ children, params }: Props) {
       </header>
       {s.ingelogd ? <PtNav code={s.link.code} rol={s.link.rol} /> : null}
       <div className="ptd ff-inhoud">
-        {s.ingelogd ? (
+        {s.ingelogd && s.link.rol !== 'beheerder' && !s.link.email ? (
+          // Eerst het eigen e-mailadres (eenmalig), voor wachtwoord vergeten.
+          <EmailPoort code={s.link.code} />
+        ) : s.ingelogd ? (
           children
         ) : (
           <>

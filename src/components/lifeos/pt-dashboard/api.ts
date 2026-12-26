@@ -1,7 +1,7 @@
 // Client-kant van /api/pt/[code]/…: één plek voor fetch + foutmelding. De
 // sessie zit in een httpOnly-cookie, dus er gaat geen token mee in de code.
 
-export type ApiUitkomst<T> = { ok: true; waarde: T } | { ok: false; fout: string; uitgelogd?: boolean }
+export type ApiUitkomst<T> = { ok: true; waarde: T } | { ok: false; fout: string; uitgelogd?: boolean; status?: number }
 
 export async function ptApi<T>(
   code: string,
@@ -23,7 +23,7 @@ export async function ptApi<T>(
   const json: unknown = await res.json().catch(() => null)
   if (!res.ok) {
     const f = typeof json === 'object' && json !== null ? (json as Record<string, unknown>).fout : null
-    return { ok: false, fout: typeof f === 'string' ? f : 'Er ging iets mis. Probeer het opnieuw.', uitgelogd: res.status === 401 }
+    return { ok: false, fout: typeof f === 'string' ? f : 'Er ging iets mis. Probeer het opnieuw.', uitgelogd: res.status === 401, status: res.status }
   }
   const waarde = lees(json)
   return waarde === null ? { ok: false, fout: 'Onverwacht antwoord van de server.' } : { ok: true, waarde }

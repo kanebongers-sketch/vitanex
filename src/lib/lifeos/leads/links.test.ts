@@ -1,16 +1,19 @@
 // Tests voor pincode-inlog en sessies (links.ts). De invarianten die tellen:
 //   - foute pogingen tellen via compare-and-set, blokkades verdubbelen, en na
-//     MAX_BLOKKADES is de link dicht tot Kane reset;
-//   - een beheerderslink kent geen pincode: niet kiezen, niet inloggen, niet resetten;
+//     MAX_BLOKKADES is de link dicht tot een nieuw wachtwoord via de maillink;
+//   - een beheerderslink kent geen wachtwoord: niet kiezen, niet inloggen, geen maillink;
+//   - een maillink werkt een uur en een keer, alleen op de eigen pagina;
 //   - een sessie verloopt hard (90 d) én zacht (30 d ongebruikt), er blijven
 //     hooguit 8 toestellen per persoon, en alleen de hash staat in de database.
 // We bootsen de supabase-querybuilder minimaal na; de echte database is niet nodig.
 
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { beoordeelPin, kiesPin, logIn, sessieGeldig, startBeheerSessie, wijzigWachtwoord, type LeadLink } from './links'
+import { logIn, sessieGeldig, startBeheerSessie, wijzigWachtwoord, type LeadLink } from './links'
+import { gebruikMaillink, maakMaillink } from './maillink'
+import { MAX_LINKS_PER_UUR } from './maillink-regels'
 import { pinKlopt } from './pin'
-import { MAX_BLOKKADES, MAX_POGINGEN, MAX_SESSIES_PER_PERSOON, controleCode, hashPin, tokenHash } from './pin'
+import { MAX_BLOKKADES, MAX_POGINGEN, MAX_SESSIES_PER_PERSOON, hashPin, tokenHash } from './pin'
 
 type Rij = Record<string, unknown>
 type Filter = (r: Rij) => boolean
@@ -46,14 +49,16 @@ function bouwer(tabel: string) {
     eq: (k: string, v: unknown) => (filters.push((r) => r[k] === v), b),
     neq: (k: string, v: unknown) => (filters.push((r) => r[k] !== v), b),
     lt: (k: string, v: string) => (filters.push((r) => String(r[k]) < v), b),
+    gt: (k: string, v: string) => (filters.push((r) => String(r[k]) > v), b),
+    gte: (k: string, v: string) => (filters.push((r) => String(r[k]) >= v), b),
     in: (k: string, vs: unknown[]) => (filters.push((r) => vs.includes(r[k])), b),
     order: (k: string, o: { ascending: boolean }) => ((sorteer = { kolom: k, oplopend: o.ascending }), b),
     range: (van: number, tot: number) => ((bereik = [van, tot]), b),
     limit: () => b,
     maybeSingle: () => ((enkel = true), b),
-    then: (ok: (v: { data: unknown; error: null }) => unknown) => {
+    then: (ok: (v: { data: unknown; error: null; count: number }) => unknown) => {
       const uit = uitvoeren()
-      return Promise.resolve(ok({ data: enkel ? (uit[0] ?? null) : uit, error: null }))
+      return Promise.resolve(ok({ data: enkel ? (uit[0] ?? null) : uit, error: null, count: uit.length }))
     },
   }
   return b
@@ -69,7 +74,7 @@ const later = (dagen: number, uren = 0) => new Date(NU.getTime() + (dagen * 24 +
 
 const joey = (over: Partial<LeadLink> = {}): LeadLink => ({
   rol: 'pt', userId: USER, persoonId: JOEY, code: 'joey', naam: 'Joey', pinStatus: 'actief', pinHash: hashPin(PIN),
-  mislukt: 0, geblokkeerdTot: null, blokkades: 0, wachtwoord: true, clubs: [], ...over,
+  mislukt: 0, geblokkeerdTot: null, blokkades: 0, wachtwoord: true, email: 'joey@voorbeeld.nl', clubs: [], ...over,
 })
 const kane = (): LeadLink => ({ ...joey(), rol: 'beheerder', persoonId: KANE, code: 'kane', naam: 'Kane', pinHash: null })
 const linkRij = (l: LeadLink): Rij => ({
@@ -88,6 +93,7 @@ function joeyMet(over: Partial<LeadLink> = {}): LeadLink {
 beforeEach(() => {
   tabellen.pt_lead_links = [linkRij(joey()), linkRij(kane())]
   tabellen.pt_lead_sessies = []
+  tabellen.pt_wachtwoord_links = []
 })
 
 describe('logIn', () => {
@@ -173,20 +179,6 @@ describe('wachtwoord (besluit Kane 26-12-2026)', () => {
   })
 })
 
-describe('kiesPin', () => {
-  it('alleen zonder pin, nooit op een beheerderslink', async () => {
-    expect(await kiesPin(admin, joey({ pinStatus: 'actief' }), PIN, NU)).toEqual({ staat: 'al_gekozen' })
-    const gekozen = await kiesPin(admin, joeyMet({ pinStatus: 'geen', pinHash: null }), PIN, NU)
-    expect(gekozen.staat).toBe('ok')
-    expect(rij(JOEY).pin_status).toBe('wacht')
-    // De controlecode hoort bij déze keuze: Kane ziet dezelfde, afgeleid van de opgeslagen hash.
-    expect(gekozen.staat === 'ok' && gekozen.controle).toBe(controleCode(String(rij(JOEY).pin_hash)))
-    rij(KANE).pin_status = 'geen'
-    expect(await kiesPin(admin, { ...kane(), pinStatus: 'geen' }, PIN, NU)).toEqual({ staat: 'geen_pincode' })
-    expect(rij(KANE)).toMatchObject({ pin_status: 'geen', pin_hash: null })
-  })
-})
-
 describe('sessieGeldig', () => {
   async function ingelogd(nu = NU): Promise<string> {
     const uit = await logIn(admin, joey(), PIN, nu)
@@ -224,26 +216,64 @@ describe('sessieGeldig', () => {
   })
 })
 
-describe('beoordeelPin', () => {
-  it('goedkeuren alleen vanuit wacht; resetten wist pin, tellers én alle toestellen', async () => {
-    expect(await beoordeelPin(admin, USER, JOEY, 'goedkeuren')).toBe('niet_gevonden')
-    rij(JOEY).pin_status = 'wacht'
-    expect(await beoordeelPin(admin, USER, JOEY, 'goedkeuren')).toBe('ok')
-    expect(rij(JOEY).pin_status).toBe('actief')
+describe('maillink (besluit Kane 26-12-2026)', () => {
+  const NIEUW = 'Sterk-wachtwoord-77'
+  it('aanvragen verandert niets aan inloggen: oud wachtwoord en toestellen blijven', async () => {
     await logIn(admin, joey(), PIN, NU)
-    rij(JOEY).blokkades = MAX_BLOKKADES
-    expect(await beoordeelPin(admin, USER, JOEY, 'resetten')).toBe('ok')
-    expect(rij(JOEY)).toMatchObject({ pin_status: 'geen', pin_hash: null, blokkades: 0 })
-    expect(sessies(JOEY)).toHaveLength(0)
+    const uit = await maakMaillink(admin, joey(), NU)
+    expect(uit).toMatchObject({ staat: 'mail', email: 'joey@voorbeeld.nl', eerste: false })
+    expect(sessies(JOEY)).toHaveLength(1)
+    expect(pinKlopt(PIN, String(rij(JOEY).pin_hash))).toBe(true)
+    // Alleen de hash van het token staat in de database.
+    expect(uit.staat === 'mail' && tabellen.pt_wachtwoord_links[0].token_hash).toBe(uit.staat === 'mail' ? tokenHash(uit.token) : '')
   })
-  it('een beheerderslink valt er altijd buiten (ook voor Kane zelf)', async () => {
-    expect(await beoordeelPin(admin, USER, KANE, 'resetten')).toBe('niet_gevonden')
-    expect(await beoordeelPin(admin, USER, KANE, 'afwijzen')).toBe('niet_gevonden')
-    expect(rij(KANE).pin_status).toBe('actief')
+  it('zonder e-mailadres of voor een beheerder: geen link', async () => {
+    expect(await maakMaillink(admin, joey({ email: null }), NU)).toEqual({ staat: 'niets' })
+    expect(await maakMaillink(admin, { ...kane(), email: 'k@voorbeeld.nl' }, NU)).toEqual({ staat: 'niets' })
+    expect(tabellen.pt_wachtwoord_links).toHaveLength(0)
   })
-  it('alleen binnen het eigen account', async () => {
-    rij(JOEY).pin_status = 'wacht'
-    expect(await beoordeelPin(admin, 'ander', JOEY, 'goedkeuren')).toBe('niet_gevonden')
+  it(`hooguit ${MAX_LINKS_PER_UUR} per uur, en alleen de nieuwste werkt`, async () => {
+    const tokens: string[] = []
+    for (let i = 0; i < MAX_LINKS_PER_UUR; i++) {
+      const u = await maakMaillink(admin, joey(), new Date(NU.getTime() + i * 60_000))
+      if (u.staat === 'mail') tokens.push(u.token)
+    }
+    expect(tokens).toHaveLength(MAX_LINKS_PER_UUR)
+    expect(await maakMaillink(admin, joey(), new Date(NU.getTime() + 5 * 60_000))).toEqual({ staat: 'niets' })
+    const t = new Date(NU.getTime() + 6 * 60_000)
+    expect(await gebruikMaillink(admin, joey(), tokens[0], NIEUW, t)).toEqual({ staat: 'link_ongeldig' })
+    expect((await gebruikMaillink(admin, joey(), tokens[MAX_LINKS_PER_UUR - 1], NIEUW, t)).staat).toBe('ok')
+  })
+  it('link gebruiken: wachtwoord actief, dichte inlog weer open, andere toestellen uit, dit toestel in', async () => {
+    await logIn(admin, joey(), PIN, NU)
+    const l = joeyMet({ blokkades: MAX_BLOKKADES, mislukt: 3 })
+    const u = await maakMaillink(admin, l, NU)
+    const uit = await gebruikMaillink(admin, l, u.staat === 'mail' ? u.token : '', NIEUW, later(0, 0.5))
+    expect(uit.staat).toBe('ok')
+    expect(rij(JOEY)).toMatchObject({ pin_status: 'actief', blokkades: 0, mislukt: 0 })
+    expect(pinKlopt(NIEUW, String(rij(JOEY).pin_hash))).toBe(true)
+    expect(sessies(JOEY)).toHaveLength(1)
+  })
+  it('eerste keer (nog geen wachtwoord): via de link meteen actief, zonder goedkeuring', async () => {
+    const l = joeyMet({ pinStatus: 'geen', pinHash: null, wachtwoord: false })
+    const u = await maakMaillink(admin, l, NU)
+    expect(u).toMatchObject({ staat: 'mail', eerste: true })
+    expect((await gebruikMaillink(admin, l, u.staat === 'mail' ? u.token : '', NIEUW, NU)).staat).toBe('ok')
+    expect(rij(JOEY).pin_status).toBe('actief')
+  })
+  it('een link werkt een keer en een uur, en alleen op de eigen pagina', async () => {
+    const u = await maakMaillink(admin, joey(), NU)
+    const token = u.staat === 'mail' ? u.token : ''
+    expect(await gebruikMaillink(admin, joey(), token, NIEUW, later(0, 1.01))).toEqual({ staat: 'link_ongeldig' })
+    const v = await maakMaillink(admin, joey(), later(0, 2))
+    const token2 = v.staat === 'mail' ? v.token : ''
+    const ander = { ...joey(), persoonId: '33333333-3333-4333-8333-333333333333' }
+    expect(await gebruikMaillink(admin, ander, token2, NIEUW, later(0, 2))).toEqual({ staat: 'link_ongeldig' })
+    expect((await gebruikMaillink(admin, joey(), token2, NIEUW, later(0, 2))).staat).toBe('ok')
+    expect(await gebruikMaillink(admin, joey(), token2, 'Nog-een-ander-88', later(0, 2))).toEqual({ staat: 'link_ongeldig' })
+  })
+  it('nooit op een beheerderslink', async () => {
+    expect(await gebruikMaillink(admin, kane(), 'x'.repeat(43), NIEUW, NU)).toEqual({ staat: 'geen_pincode' })
   })
 })
 

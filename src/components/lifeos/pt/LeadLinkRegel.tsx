@@ -4,14 +4,14 @@ import { useState } from 'react'
 import { Copy, Check } from 'lucide-react'
 import { leadRegel } from '@/lib/lifeos/leads/leads'
 import type { PtStatus } from '@/lib/lifeos/pt-gesprek/pt-gesprek'
-import { pinActie } from './PinGoedkeuren'
 
 // Per PT'er: hoe het met de leads staat, de lead-link (kopiëren) en de stand
-// van de pincode. Goedkeuren gebeurt bovenaan de kaart (PinGoedkeuren).
+// van het wachtwoord. Kiezen en vergeten gaat via een maillink naar het
+// e-mailadres in de CRM; jij hoeft niets goed te keuren of te resetten.
 
-const PIN_TEKST = { geen: 'nog geen wachtwoord gekozen', wacht: 'wachtwoord wacht op jou', actief: 'wachtwoord actief' } as const
+const PIN_TEKST = { geen: 'nog geen wachtwoord', wacht: 'nog geen wachtwoord', actief: 'wachtwoord actief' } as const
 
-export function LeadLinkRegel({ pt, onVernieuw }: { pt: PtStatus; onVernieuw: () => Promise<void> }) {
+export function LeadLinkRegel({ pt }: { pt: PtStatus }) {
   const link = pt.extra?.leadLink
   const [gekopieerd, setGekopieerd] = useState(false)
   const [melding, setMelding] = useState<string | null>(null)
@@ -27,13 +27,6 @@ export function LeadLinkRegel({ pt, onVernieuw }: { pt: PtStatus; onVernieuw: ()
     } catch {
       setMelding(`Kopiëren lukte niet. De link: ${url}`)
     }
-  }
-
-  async function reset() {
-    if (!window.confirm(`Wachtwoord van ${pt.naam} resetten? ${pt.naam} wordt overal uitgelogd en kiest daarna een nieuw wachtwoord.`)) return
-    const f = await pinActie(pt.id, 'resetten')
-    if (f) setMelding(f)
-    else await onVernieuw()
   }
 
   return (
@@ -54,9 +47,6 @@ export function LeadLinkRegel({ pt, onVernieuw }: { pt: PtStatus; onVernieuw: ()
           {gekopieerd ? 'Gekopieerd' : pad}
         </button>
         · {PIN_TEKST[link.pinStatus]}
-        {link.pinStatus === 'actief' ? (
-          <button type="button" onClick={() => void reset()} style={{ ...linkKnop, color: 'var(--text-4)' }}>wachtwoord resetten</button>
-        ) : null}
       </p>
       {melding ? <p role="alert" style={{ margin: 0, fontSize: 12, color: 'var(--text-2)', overflowWrap: 'anywhere' }}>{melding}</p> : null}
     </div>

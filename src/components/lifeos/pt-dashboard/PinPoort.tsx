@@ -1,68 +1,102 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useState, useSyncExternalStore, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 import { WACHTWOORD_MIN, type PinStatus } from '@/lib/lifeos/leads/leads'
+import { tokenUitHash } from '@/lib/lifeos/leads/maillink-regels'
 import { ptApi } from './api'
 
-// Voor het dashboard: wachtwoord kiezen (eerste keer of na een reset), wachten op
-// Kane's goedkeuring, of inloggen op dit toestel. Na het kiezen ziet de PT'er een
-// keer een controlecode; Kane vraagt die na voor hij goedkeurt (zo kan niemand
-// anders ongemerkt als eerste een wachtwoord zetten op deze openbare link).
-// Wie nog met de oude pincode inlogt, kiest meteen daarna een wachtwoord.
+// Inloggen op de PT-app (besluit Kane 26-12-2026: wachtwoorden, kiezen en
+// vergeten alleen via een maillink, geen goedkeuring door Kane meer).
+//  - nog geen wachtwoord: een link aanvragen; die gaat naar het e-mailadres dat Kane invulde;
+//  - wel een wachtwoord: inloggen, of Wachtwoord vergeten (zelfde maillink);
+//  - de link uit de mail opent deze pagina met #nieuw=<token>: nieuw wachtwoord kiezen;
+//  - nog een oude pincode: na het inloggen meteen een wachtwoord kiezen.
 
-type Stap = PinStatus | 'overstappen'
+type Stap = 'aanvragen' | 'inloggen' | 'overstappen' | 'verstuurd' | 'nieuw'
 
-interface Antwoord {
-  staat: string | null
-  controle: string | null
+const leesStaat = (r: unknown): string | null =>
+  typeof r === 'object' && r !== null && typeof (r as { staat?: unknown }).staat === 'string' ? (r as { staat: string }).staat : null
+
+const luisterHash = (f: () => void) => {
+  window.addEventListener('hashchange', f)
+  return () => window.removeEventListener('hashchange', f)
 }
 
-const leesAntwoord = (r: unknown): Antwoord | null => {
-  if (typeof r !== 'object' || r === null) return null
-  const o = r as { staat?: unknown; controle?: unknown }
-  return { staat: typeof o.staat === 'string' ? o.staat : null, controle: typeof o.controle === 'string' ? o.controle : null }
-}
-
-const KOP: Record<Exclude<Stap, 'wacht'>, string> = { geen: 'Kies je wachtwoord', actief: 'Inloggen', overstappen: 'Kies nu een wachtwoord' }
-const UITLEG: Record<Exclude<Stap, 'wacht'>, string> = {
-  geen: `Minstens ${WACHTWOORD_MIN} tekens met een letter en een cijfer. Kane keurt het eerst goed; daarna log je ermee in.`,
-  actief: 'Een keer per telefoon. Daarna blijf je ingelogd: hooguit 90 dagen, en na 30 dagen niet gebruikt log je opnieuw in.',
-  overstappen: `De app werkt voortaan met een wachtwoord in plaats van een pincode. Minstens ${WACHTWOORD_MIN} tekens met een letter en een cijfer.`,
-}
+const NIEUW_UITLEG = `Minstens ${WACHTWOORD_MIN} tekens met een letter en een cijfer.`
 
 export function PinPoort({ code, pinStatus }: { code: string; pinStatus: PinStatus }) {
+  const token = useSyncExternalStore(luisterHash, () => tokenUitHash(window.location.hash), () => null)
+  const [gekozen, setGekozen] = useState<Stap | null>(null)
+  const stap: Stap = gekozen ?? (token ? 'nieuw' : pinStatus === 'actief' ? 'inloggen' : 'aanvragen')
+  const [bezig, setBezig] = useState(false)
+  const [fout, setFout] = useState<string | null>(null)
+
+  async function vraagLink() {
+    if (bezig) return
+    setBezig(true)
+    setFout(null)
+    const uit = await ptApi(code, 'maillink', 'POST', {}, leesStaat)
+    setBezig(false)
+    if (!uit.ok) return setFout(uit.fout)
+    setGekozen('verstuurd')
+  }
+
+  if (stap === 'verstuurd') {
+    return (
+      <div role="status" className="ptd-form ptd-smal">
+        <h3>Kijk in je mail</h3>
+        <p className="ptd-tekst">
+          Staat er een e-mailadres bij je account, dan krijg je binnen een paar minuten een mail met een link. Die werkt een uur. Kijk ook bij
+          ongewenste mail.
+        </p>
+        <p className="ptd-hint">Geen mail gekregen? Vraag Kane om je e-mailadres te controleren.</p>
+      </div>
+    )
+  }
+  if (stap === 'aanvragen') {
+    return (
+      <div className="ptd-form ptd-smal">
+        <h3>Kies je wachtwoord</h3>
+        <p className="ptd-tekst">Je krijgt een mail met een link. Daarmee kies je je wachtwoord en ben je meteen ingelogd.</p>
+        <div>
+          <button type="button" className="ptd-knop ptd-knop--primair" disabled={bezig} onClick={() => void vraagLink()}>
+            {bezig ? 'Bezig…' : 'Stuur me de link'}
+          </button>
+        </div>
+        {fout ? <Foutmelding bericht={fout} /> : null}
+      </div>
+    )
+  }
+  if (stap === 'nieuw' && token) return <NieuwWachtwoord code={code} token={token} onOpnieuw={() => setGekozen('aanvragen')} />
+  return <Inloggen code={code} overstappen={stap === 'overstappen'} onOverstappen={() => setGekozen('overstappen')} onVergeten={() => void vraagLink()} bezigLink={bezig} foutLink={fout} />
+}
+
+function Inloggen({ code, overstappen, onOverstappen, onVergeten, bezigLink, foutLink }: {
+  code: string; overstappen: boolean; onOverstappen: () => void; onVergeten: () => void; bezigLink: boolean; foutLink: string | null
+}) {
   const router = useRouter()
-  const [stap, setStap] = useState<Stap>(pinStatus)
   const [wachtwoord, setWachtwoord] = useState('')
   const [herhaal, setHerhaal] = useState('')
   const [oud, setOud] = useState('')
   const [bezig, setBezig] = useState(false)
   const [fout, setFout] = useState<string | null>(null)
-  const [controle, setControle] = useState<string | null>(null)
-  const nieuw = stap === 'geen' || stap === 'overstappen'
 
   async function verstuur(e: FormEvent) {
     e.preventDefault()
     if (bezig) return
-    if (nieuw && wachtwoord.length < WACHTWOORD_MIN) return setFout(`Kies minstens ${WACHTWOORD_MIN} tekens.`)
-    if (nieuw && wachtwoord !== herhaal) return setFout('De twee wachtwoorden zijn niet gelijk.')
+    if (overstappen && wachtwoord !== herhaal) return setFout('De twee wachtwoorden zijn niet gelijk.')
     setBezig(true)
     setFout(null)
-    const uit = stap === 'geen'
-      ? await ptApi(code, 'pin', 'POST', { wachtwoord }, leesAntwoord)
-      : stap === 'overstappen'
-        ? await ptApi(code, 'wachtwoord', 'POST', { oud, nieuw: wachtwoord }, leesAntwoord)
-        : await ptApi(code, 'inloggen', 'POST', { wachtwoord }, leesAntwoord)
+    const uit = overstappen
+      ? await ptApi(code, 'wachtwoord', 'POST', { oud, nieuw: wachtwoord }, leesStaat)
+      : await ptApi(code, 'inloggen', 'POST', { wachtwoord }, leesStaat)
     setBezig(false)
     if (!uit.ok) return setFout(uit.fout)
-    if (stap === 'geen') {
-      setControle(uit.waarde.controle)
-      setStap('wacht')
-    } else if (uit.waarde.staat === 'kies_wachtwoord') {
+    if (uit.waarde === 'kies_wachtwoord') {
       setOud(wachtwoord)
-      setStap('overstappen')
+      onOverstappen()
     } else {
       setOud('')
       router.refresh()
@@ -71,37 +105,73 @@ export function PinPoort({ code, pinStatus }: { code: string; pinStatus: PinStat
     setHerhaal('')
   }
 
-  if (stap === 'wacht') {
-    return (
-      <div role="status" className="ptd-form ptd-smal">
-        <h3>Je wachtwoord wacht op goedkeuring</h3>
-        {controle ? (
-          <p className="ptd-tekst">
-            Je controlecode: <strong className="ptd-controle">{controle}</strong>. Kane vraagt je om deze code voordat hij je wachtwoord
-            goedkeurt. Je ziet hem maar een keer; schrijf hem op of stuur hem nu naar Kane.
-          </p>
-        ) : null}
-        <p className="ptd-tekst">
-          Daarna log je hier in met je wachtwoord. Kom straks terug of vernieuw de pagina. Heb je zelf geen wachtwoord gekozen? Laat het Kane weten.
-        </p>
-        <div><button type="button" className="ptd-knop" onClick={() => router.refresh()}>Vernieuwen</button></div>
-      </div>
-    )
-  }
-
   return (
     <form onSubmit={(e) => void verstuur(e)} className="ptd-form ptd-smal" aria-labelledby="inlog-kop">
-      <h3 id="inlog-kop">{KOP[stap]}</h3>
-      <p className="ptd-tekst">{UITLEG[stap]}</p>
-      <WachtwoordVeld id="wachtwoord" label={nieuw ? 'Nieuw wachtwoord' : 'Wachtwoord'} waarde={wachtwoord} onWijzig={setWachtwoord} nieuw={nieuw} />
-      {nieuw ? <WachtwoordVeld id="wachtwoord-herhaal" label="Herhaal wachtwoord" waarde={herhaal} onWijzig={setHerhaal} nieuw /> : null}
+      <h3 id="inlog-kop">{overstappen ? 'Kies nu een wachtwoord' : 'Inloggen'}</h3>
+      <p className="ptd-tekst">
+        {overstappen
+          ? `De app werkt voortaan met een wachtwoord in plaats van een pincode. ${NIEUW_UITLEG}`
+          : 'Een keer per telefoon. Daarna blijf je ingelogd: hooguit 90 dagen, en na 30 dagen niet gebruikt log je opnieuw in.'}
+      </p>
+      <WachtwoordVeld id="wachtwoord" label={overstappen ? 'Nieuw wachtwoord' : 'Wachtwoord'} waarde={wachtwoord} onWijzig={setWachtwoord} nieuw={overstappen} />
+      {overstappen ? <WachtwoordVeld id="wachtwoord-herhaal" label="Herhaal wachtwoord" waarde={herhaal} onWijzig={setHerhaal} nieuw /> : null}
       <div>
         <button type="submit" className="ptd-knop ptd-knop--primair" disabled={bezig}>
-          {bezig ? 'Bezig…' : stap === 'geen' ? 'Wachtwoord aanvragen' : stap === 'overstappen' ? 'Opslaan en inloggen' : 'Inloggen'}
+          {bezig ? 'Bezig…' : overstappen ? 'Opslaan en inloggen' : 'Inloggen'}
         </button>
       </div>
       {fout ? <Foutmelding bericht={fout} /> : null}
-      {stap === 'actief' ? <p className="ptd-hint">Wachtwoord vergeten? Vraag Kane: hij reset het in de app, daarna kies je een nieuw.</p> : null}
+      {overstappen ? null : (
+        <p className="ptd-hint">
+          <button type="button" className="ptd-tekstknop" disabled={bezigLink} onClick={onVergeten}>
+            {bezigLink ? 'Bezig…' : 'Wachtwoord vergeten?'}
+          </button>{' '}
+          Je krijgt een link in je mail.
+        </p>
+      )}
+      {foutLink ? <Foutmelding bericht={foutLink} /> : null}
+    </form>
+  )
+}
+
+function NieuwWachtwoord({ code, token, onOpnieuw }: { code: string; token: string; onOpnieuw: () => void }) {
+  const router = useRouter()
+  const [wachtwoord, setWachtwoord] = useState('')
+  const [herhaal, setHerhaal] = useState('')
+  const [bezig, setBezig] = useState(false)
+  const [fout, setFout] = useState<string | null>(null)
+  const [verlopen, setVerlopen] = useState(false)
+
+  async function verstuur(e: FormEvent) {
+    e.preventDefault()
+    if (bezig) return
+    if (wachtwoord !== herhaal) return setFout('De twee wachtwoorden zijn niet gelijk.')
+    setBezig(true)
+    setFout(null)
+    const uit = await ptApi(code, 'nieuw-wachtwoord', 'POST', { token, wachtwoord }, leesStaat)
+    setBezig(false)
+    if (!uit.ok) {
+      setVerlopen(uit.status === 410)
+      return setFout(uit.fout)
+    }
+    // Het token uit de adresbalk, zodat het niet in de geschiedenis blijft staan.
+    window.history.replaceState(null, '', window.location.pathname)
+    router.refresh()
+  }
+
+  return (
+    <form onSubmit={(e) => void verstuur(e)} className="ptd-form ptd-smal" aria-labelledby="nieuw-kop">
+      <h3 id="nieuw-kop">Kies je wachtwoord</h3>
+      <p className="ptd-tekst">{NIEUW_UITLEG} Daarna ben je meteen ingelogd; andere toestellen worden uitgelogd.</p>
+      <WachtwoordVeld id="wachtwoord" label="Nieuw wachtwoord" waarde={wachtwoord} onWijzig={setWachtwoord} nieuw />
+      <WachtwoordVeld id="wachtwoord-herhaal" label="Herhaal wachtwoord" waarde={herhaal} onWijzig={setHerhaal} nieuw />
+      <div>
+        <button type="submit" className="ptd-knop ptd-knop--primair" disabled={bezig}>{bezig ? 'Bezig…' : 'Opslaan en inloggen'}</button>
+      </div>
+      {fout ? <Foutmelding bericht={fout} /> : null}
+      {verlopen ? (
+        <div><button type="button" className="ptd-knop" onClick={() => { window.history.replaceState(null, '', window.location.pathname); onOpnieuw() }}>Nieuwe link aanvragen</button></div>
+      ) : null}
     </form>
   )
 }

@@ -29,9 +29,8 @@ export async function POST(req: NextRequest, ctx: Context) {
     .update({ email })
     .eq('id', r.link.persoonId)
     .eq('user_id', r.link.userId)
-    .is('email', null)
     .select('id')
   if (error) return foutAntwoord('Opslaan mislukt. Probeer het opnieuw.', 502)
-  if (!Array.isArray(data) || data.length !== 1) return foutAntwoord('Er staat al een e-mailadres. Klopt het niet? Vraag Kane het aan te passen.', 409)
+  if (!Array.isArray(data) || data.length !== 1) return foutAntwoord('Opslaan mislukt. Probeer het opnieuw.', 502)
   return NextResponse.json({ ok: true }, { headers: GEEN_CACHE })
 }

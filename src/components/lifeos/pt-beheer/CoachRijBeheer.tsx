@@ -76,7 +76,7 @@ export function CoachRijBeheer({ ptId, fase, kop, weken, samenvatting, inhoud }:
       formulier={formulier}
       samenvatting={samenvatting}
       inhoud={inhoud}
-      extra={pt && beheer ? <LeadLinkRegel pt={pt} onVernieuw={beheer.vernieuw} /> : null}
+      extra={pt && beheer ? <LeadLinkRegel pt={pt} /> : null}
     />
   )
 }

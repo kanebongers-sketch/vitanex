@@ -34,8 +34,11 @@ const AFSPRAAK = {
 
 const REGELS = { zietGeld, zietDossiers, zietKleding, zietCoach, zietFinancials, magGroeiplanAanpassen, magAandachtspuntenBeheren, kijktMee }
 
-/** Routes zonder sessie: inloggen, pincode instellen, uitloggen. Die zoeken alleen de link op. */
-const ZONDER_SESSIE = new Set(['app/api/pt/[code]/inloggen/route.ts', 'app/api/pt/[code]/wachtwoord/route.ts', 'app/api/pt/[code]/pin/route.ts', 'app/api/pt/[code]/uitloggen/route.ts'])
+/** Routes zonder sessie: inloggen, wachtwoord wijzigen, maillink aanvragen en gebruiken, uitloggen. Die zoeken alleen de link op. */
+const ZONDER_SESSIE = new Set([
+  'app/api/pt/[code]/inloggen/route.ts', 'app/api/pt/[code]/wachtwoord/route.ts', 'app/api/pt/[code]/maillink/route.ts',
+  'app/api/pt/[code]/nieuw-wachtwoord/route.ts', 'app/api/pt/[code]/uitloggen/route.ts',
+])
 const MET_SESSIE = /await (ingelogdeLink|klantToegang|leadToegang|nieuwToegang|finApi)\(/
 
 describe('PT-app: rechten per rol', () => {

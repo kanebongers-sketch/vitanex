@@ -1,25 +1,33 @@
-// Routetests voor de inlogflows van de PT-app: wachtwoord kiezen (met controlecode),
-// inloggen met wachtwoord (of nog een oude pincode), wachtwoord wijzigen, en de
-// beheerder via zijn hoofdaccount. De logica eronder
-// (pin, blokkades, sessies) staat in links.test.ts; hier gaat het om wat de
-// routes doen: statuscodes, de controlecode, de cookie en de herkomstcontrole.
+// Routetests voor de inlogflows van de PT-app: een maillink aanvragen (altijd
+// hetzelfde antwoord), met de link een wachtwoord kiezen, inloggen met wachtwoord
+// (of nog een oude pincode), wachtwoord wijzigen, het eigen e-mailadres invullen
+// en de beheerder via zijn hoofdaccount. De logica eronder (pin, blokkades,
+// sessies, maillinks) staat in links.test.ts; hier gaat het om wat de routes
+// doen: statuscodes, de cookie, wat er gemaild wordt en de herkomstcontrole.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 
-const links = vi.hoisted(() => ({ vindLink: vi.fn(), kiesPin: vi.fn(), logIn: vi.fn(), wijzigWachtwoord: vi.fn(), startBeheerSessie: vi.fn() }))
+const links = vi.hoisted(() => ({ vindLink: vi.fn(), sessieGeldig: vi.fn(), logIn: vi.fn(), wijzigWachtwoord: vi.fn(), startBeheerSessie: vi.fn() }))
+const mail = vi.hoisted(() => ({ maakMaillink: vi.fn(), gebruikMaillink: vi.fn(), verstuur: vi.fn(), update: vi.fn() }))
+vi.mock('@/lib/lifeos/leads/maillink', () => ({ maakMaillink: mail.maakMaillink, gebruikMaillink: mail.gebruikMaillink }))
+vi.mock('resend', () => ({ Resend: class { emails = { send: mail.verstuur } } }))
+vi.mock('next/server', async (orig) => ({ ...(await orig<typeof import('next/server')>()), after: (f: () => Promise<void>) => f() }))
 vi.mock('@/lib/lifeos/leads/links', async (importOriginal) => ({ ...(await importOriginal<typeof import('./links')>()), ...links }))
 const admin = vi.hoisted(() => ({ vereisLifeosToegang: vi.fn() }))
-vi.mock('@/lib/lifeos/admin', () => ({ createLifeosAdminClient: () => ({}), vereisLifeosToegang: admin.vereisLifeosToegang }))
+const keten = { update: (w: unknown) => (mail.update(w), keten), eq: () => keten, select: () => Promise.resolve({ data: [{ id: 'p' }], error: null }) }
+vi.mock('@/lib/lifeos/admin', () => ({ createLifeosAdminClient: () => ({ from: () => keten }), vereisLifeosToegang: admin.vereisLifeosToegang }))
 vi.mock('@/lib/utils/rate-limit', () => ({ isRateLimited: () => false }))
 
-import { POST as kiesPinRoute } from '@/app/api/pt/[code]/pin/route'
+import { POST as maillinkRoute } from '@/app/api/pt/[code]/maillink/route'
+import { POST as nieuwRoute } from '@/app/api/pt/[code]/nieuw-wachtwoord/route'
+import { POST as emailRoute } from '@/app/api/pt/[code]/email/route'
 import { POST as inloggenRoute } from '@/app/api/pt/[code]/inloggen/route'
 import { POST as wachtwoordRoute } from '@/app/api/pt/[code]/wachtwoord/route'
 import { POST as beheerSessieRoute } from '@/app/api/lifeos/pt-app/sessie/route'
 import { sessieCookieNaam } from './pin'
 
-const JOEY = { rol: 'pt', userId: 'u', persoonId: 'p', code: 'joey', naam: 'Joey', pinStatus: 'geen', pinHash: null, mislukt: 0, geblokkeerdTot: null, blokkades: 0, wachtwoord: true, clubs: [] }
+const JOEY = { rol: 'pt', userId: 'u', persoonId: 'p', code: 'joey', naam: 'Joey', pinStatus: 'geen', pinHash: null, mislukt: 0, geblokkeerdTot: null, blokkades: 0, wachtwoord: true, email: null as string | null, clubs: [] }
 const zelf = { 'sec-fetch-site': 'same-origin' }
 const req = (pad: string, body: unknown, koppen: Record<string, string> = zelf) =>
   new NextRequest(`https://fitfactorypt.nl${pad}`, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', ...koppen } })
@@ -29,26 +37,72 @@ const json = async (r: Response) => (await r.json()) as Record<string, unknown>
 beforeEach(() => {
   vi.clearAllMocks()
   links.vindLink.mockResolvedValue(JOEY)
+  links.sessieGeldig.mockResolvedValue(true)
+  mail.verstuur.mockResolvedValue({ error: null })
+  vi.stubEnv('PT_MAIL_VAN', 'Fit Factory PT <pt@voorbeeld.nl>')
+  vi.stubEnv('RESEND_API_KEY', 're_test')
 })
 
-describe('wachtwoord kiezen', () => {
-  it('geeft de controlecode terug aan wie de pin net koos', async () => {
-    links.kiesPin.mockResolvedValue({ staat: 'ok', controle: '4821' })
-    const r = await kiesPinRoute(req('/api/pt/joey/pin', { wachtwoord: 'Zomer2027rennen' }), ctx('joey'))
+describe('maillink aanvragen', () => {
+  it('altijd hetzelfde antwoord, met of zonder mail', async () => {
+    mail.maakMaillink.mockResolvedValue({ staat: 'niets' })
+    const zonder = await maillinkRoute(req('/api/pt/joey/maillink', {}), ctx('joey'))
+    mail.maakMaillink.mockResolvedValue({ staat: 'mail', email: 'joey@voorbeeld.nl', token: 'T'.repeat(43), eerste: true })
+    const met = await maillinkRoute(req('/api/pt/joey/maillink', {}), ctx('joey'))
+    expect([zonder.status, met.status]).toEqual([200, 200])
+    expect(await json(zonder)).toEqual(await json(met))
+    expect(mail.verstuur).toHaveBeenCalledTimes(1)
+  })
+  it('de mail bevat alleen de link naar de eigen pagina, met het token na de #', async () => {
+    mail.maakMaillink.mockResolvedValue({ staat: 'mail', email: 'joey@voorbeeld.nl', token: 'T'.repeat(43), eerste: false })
+    await maillinkRoute(req('/api/pt/joey/maillink', {}), ctx('joey'))
+    const verstuurd = mail.verstuur.mock.calls[0][0] as { to: string; text: string }
+    expect(verstuurd.to).toBe('joey@voorbeeld.nl')
+    expect(verstuurd.text).toContain(`/joey#nieuw=${'T'.repeat(43)}`)
+  })
+  it('zonder afzender 503; vreemde site 403; beheerder 403; nooit een link gemaakt', async () => {
+    vi.stubEnv('PT_MAIL_VAN', '')
+    expect((await maillinkRoute(req('/api/pt/joey/maillink', {}), ctx('joey'))).status).toBe(503)
+    vi.stubEnv('PT_MAIL_VAN', 'Fit Factory PT <pt@voorbeeld.nl>')
+    expect((await maillinkRoute(req('/api/pt/joey/maillink', {}, { 'sec-fetch-site': 'cross-site' }), ctx('joey'))).status).toBe(403)
+    links.vindLink.mockResolvedValue({ ...JOEY, rol: 'beheerder' })
+    expect((await maillinkRoute(req('/api/pt/kane/maillink', {}), ctx('kane'))).status).toBe(403)
+    expect(mail.maakMaillink).not.toHaveBeenCalled()
+  })
+})
+
+describe('nieuw wachtwoord met de maillink', () => {
+  const token = 'A'.repeat(43)
+  it('goed → ingelogd met cookie', async () => {
+    mail.gebruikMaillink.mockResolvedValue({ staat: 'ok', token: 'sessie', verlooptOp: new Date('2027-01-01T00:00:00Z') })
+    const r = await nieuwRoute(req('/api/pt/joey/nieuw-wachtwoord', { token, wachtwoord: 'Zomer2027rennen' }), ctx('joey'))
     expect(r.status).toBe(200)
-    expect(await json(r)).toEqual({ staat: 'wacht', controle: '4821' })
+    expect(r.headers.get('set-cookie')).toContain(`${sessieCookieNaam('joey')}=sessie`)
   })
-  it('al gekozen → 409; te zwak → 400; vreemde site → 403 (en geen pin gezet)', async () => {
-    links.kiesPin.mockResolvedValue({ staat: 'al_gekozen' })
-    expect((await kiesPinRoute(req('/api/pt/joey/pin', { wachtwoord: 'Zomer2027rennen' }), ctx('joey'))).status).toBe(409)
-    expect((await kiesPinRoute(req('/api/pt/joey/pin', { wachtwoord: 'kort1' }), ctx('joey'))).status).toBe(400)
-    links.kiesPin.mockClear()
-    expect((await kiesPinRoute(req('/api/pt/joey/pin', { wachtwoord: 'Zomer2027rennen' }, { 'sec-fetch-site': 'cross-site' }), ctx('joey'))).status).toBe(403)
-    expect(links.kiesPin).not.toHaveBeenCalled()
+  it('verlopen of gebruikte link → 410; zwak wachtwoord → 400 zonder de link op te maken', async () => {
+    mail.gebruikMaillink.mockResolvedValue({ staat: 'link_ongeldig' })
+    expect((await nieuwRoute(req('/api/pt/joey/nieuw-wachtwoord', { token, wachtwoord: 'Zomer2027rennen' }), ctx('joey'))).status).toBe(410)
+    mail.gebruikMaillink.mockClear()
+    expect((await nieuwRoute(req('/api/pt/joey/nieuw-wachtwoord', { token, wachtwoord: 'kort1' }), ctx('joey'))).status).toBe(400)
+    expect((await nieuwRoute(req('/api/pt/joey/nieuw-wachtwoord', { token: 'kort', wachtwoord: 'Zomer2027rennen' }), ctx('joey'))).status).toBe(410)
+    expect(mail.gebruikMaillink).not.toHaveBeenCalled()
   })
-  it('onbekende link → 404', async () => {
-    links.vindLink.mockResolvedValue(null)
-    expect((await kiesPinRoute(req('/api/pt/niemand/pin', { wachtwoord: 'Zomer2027rennen' }), ctx('niemand'))).status).toBe(404)
+})
+
+describe('eigen e-mailadres invullen', () => {
+  it('ingelogd en nog leeg → opgeslagen in kleine letters', async () => {
+    const r = await emailRoute(req('/api/pt/joey/email', { email: ' Joey@Voorbeeld.nl ' }), ctx('joey'))
+    expect(r.status).toBe(200)
+    expect(mail.update).toHaveBeenCalledWith({ email: 'joey@voorbeeld.nl' })
+  })
+  it('er staat al een adres → 409; ongeldig → 400; uitgelogd → 401', async () => {
+    links.vindLink.mockResolvedValue({ ...JOEY, email: 'oud@voorbeeld.nl' })
+    expect((await emailRoute(req('/api/pt/joey/email', { email: 'nieuw@voorbeeld.nl' }), ctx('joey'))).status).toBe(409)
+    links.vindLink.mockResolvedValue(JOEY)
+    expect((await emailRoute(req('/api/pt/joey/email', { email: 'geen-adres' }), ctx('joey'))).status).toBe(400)
+    links.sessieGeldig.mockResolvedValue(false)
+    expect((await emailRoute(req('/api/pt/joey/email', { email: 'nieuw@voorbeeld.nl' }), ctx('joey'))).status).toBe(401)
+    expect(mail.update).not.toHaveBeenCalled()
   })
 })
 

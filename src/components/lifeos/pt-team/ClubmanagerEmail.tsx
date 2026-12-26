@@ -4,7 +4,8 @@ import { useState, type FormEvent } from 'react'
 import { haalJson, leesNiets } from '@/lib/lifeos/api/http'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 
-// E-mailadres van een clubmanager, voor de wekelijkse clubmail. Leeg = geen mail.
+// E-mailadres van een eigenaar of clubmanager: hier komt de link om een wachtwoord
+// te kiezen (eerste keer of vergeten), en bij een clubmanager de wekelijkse clubmail.
 
 export function ClubmanagerEmail({ persoonId, naam, begin, onOpgeslagen }: { persoonId: string; naam: string; begin: string | null; onOpgeslagen: () => Promise<void> }) {
   const [email, setEmail] = useState(begin ?? '')
@@ -25,14 +26,14 @@ export function ClubmanagerEmail({ persoonId, naam, begin, onOpgeslagen }: { per
 
   return (
     <form className="kl-email" onSubmit={(e) => void opslaan(e)}>
-      <label className="sr-only" htmlFor={`cm-email-${persoonId}`}>E-mailadres van {naam} voor de clubmail</label>
+      <label className="sr-only" htmlFor={`cm-email-${persoonId}`}>E-mailadres van {naam}</label>
       <input
         id={`cm-email-${persoonId}`}
         className="ptd-invoer"
         type="email"
         inputMode="email"
         autoComplete="off"
-        placeholder="e-mail voor de wekelijkse clubmail"
+        placeholder="e-mailadres (voor wachtwoord kiezen of vergeten)"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         maxLength={254}

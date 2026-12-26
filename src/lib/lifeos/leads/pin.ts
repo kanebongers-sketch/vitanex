@@ -22,19 +22,6 @@ export function pinKlopt(pin: string, opgeslagen: string | null): boolean {
   return verwacht.length === echt.length && timingSafeEqual(verwacht, echt)
 }
 
-/**
- * Controlecode van 4 cijfers bij een gekozen (nog niet goedgekeurde) pincode.
- * Wie de pin kiest, ziet de code één keer; Kane ziet dezelfde code bij het
- * goedkeuren en vraagt hem na. Zo kan iemand die als eerste een pin zet op
- * andermans link (de namen zijn openbaar) niet ongemerkt goedgekeurd worden.
- * Afgeleid van de opgeslagen hash (met eigen salt): uniek per keuze, en zegt
- * niets over de pin zelf.
- */
-export function controleCode(pinHash: string): string {
-  const getal = createHash('sha256').update(`controle:${pinHash}`).digest().readUInt32BE(0) % 10_000
-  return String(getal).padStart(4, '0')
-}
-
 export function nieuwSessieToken(): string {
   return randomBytes(32).toString('base64url')
 }

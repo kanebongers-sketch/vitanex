@@ -364,9 +364,6 @@ export function wachtwoordProbleem(w: string, naam = ''): string | null {
 /** Pin-status zoals jij 'm in het dashboard ziet. */
 export type PinStatus = 'geen' | 'wacht' | 'actief'
 
-/** Wat Kane met een pincode doet. */
-export type PinActie = 'goedkeuren' | 'afwijzen' | 'resetten'
-
 export function isPinStatus(v: unknown): v is PinStatus {
   return v === 'geen' || v === 'wacht' || v === 'actief'
 }

@@ -3,7 +3,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
-import { PinGoedkeuren } from '@/components/lifeos/pt/PinGoedkeuren'
 import { haalJson } from '@/lib/lifeos/api/http'
 import { COACH_AGENDA_NAAM } from '@/lib/lifeos/pt-gesprek/coach-agenda'
 import { leesPtGesprekken, type PtStatus } from '@/lib/lifeos/pt-gesprek/pt-gesprek'
@@ -62,7 +61,6 @@ export function CoachgesprekkenBeheer({ children }: { children: ReactNode }) {
   return (
     <CoachBeheerContext.Provider value={waarde}>
       {staat.fase === 'fout' ? <Foutmelding bericht={staat.bericht} opnieuw={() => void laad()} /> : null}
-      {staat.fase === 'ok' ? <PinGoedkeuren pts={staat.pts} onVernieuw={vernieuw} /> : null}
       {children}
       <details className="ptd-kaart ptd-details ptd-coach-hulp">
         <summary>Coachgesprekken naar {COACH_AGENDA_NAAM}</summary>

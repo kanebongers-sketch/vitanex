@@ -55,7 +55,7 @@ export default async function LeadStart({ searchParams }: Props) {
         <FfHero boventitel="Personal Training · team-app" titel={gekozen ? `${gekozen.titel}: wie ben jij?` : 'Wie ben jij?'}>
           <p className="ff-hero-sub">
             {gekozen
-              ? 'Kies je naam. De eerste keer kies je een wachtwoord; zodra Kane het goedkeurt, staat je app klaar.'
+              ? 'Kies je naam. De eerste keer krijg je een link in je mail om je wachtwoord te kiezen; daarna staat je app klaar.'
               : 'Kies eerst wat je doet bij Fit Factory Personal Training.'}
           </p>
         </FfHero>

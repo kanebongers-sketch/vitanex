@@ -1,16 +1,16 @@
 // ─── LifeOS — PT-dashboard: link, pincode en sessie (SERVER-ONLY) ────────────
 // Elke PT'er heeft een eigen pagina: fitfactorypt.nl/<naam> (bv. /joey). De naam is
-// te raden, dus alles daarachter zit achter een pincode die de PT'er zelf kiest
-// en Kane goedkeurt (migratie 351); daarna één keer inloggen per toestel.
+// te raden, dus alles daarachter zit achter een wachtwoord dat de PT'er kiest via
+// een maillink (migraties 509 en 510, zie maillink.ts); daarna een keer inloggen per toestel.
 // Een user_id, persoon_id of pin-hash gaat nooit naar de browser.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { isVergadering } from '@/lib/lifeos/agenda/vergadering'
 import { CLUBS, type Club } from '@/lib/lifeos/pt-dashboard/clubs'
-import { CODE_PATROON, isPinStatus, linkCodeVoor, type PinActie, type PinStatus } from './leads'
+import { CODE_PATROON, isPinStatus, linkCodeVoor, type PinStatus } from './leads'
 import {
   BEHEER_SESSIE_UUR, MAX_BLOKKADES, MAX_POGINGEN, MAX_SESSIES_PER_PERSOON, SESSIE_AANRAAK_MS, SESSIE_DAGEN, SESSIE_INACTIEF_DAGEN,
-  blokkadeDuurMin, controleCode, hashPin, nieuwSessieToken, pinKlopt, tokenHash,
+  blokkadeDuurMin, hashPin, nieuwSessieToken, pinKlopt, tokenHash,
 } from './pin'
 
 /**
@@ -177,7 +177,7 @@ function zonderPincode(link: Pick<LeadLink, 'rol'>): boolean {
 
 // ─── Pincode ──────────────────────────────────────────────────────────────────
 
-/** Tellers schoon: na een goede pin, een goedkeuring of een reset. */
+/** Tellers schoon: na een goed wachtwoord of een nieuw wachtwoord via de maillink. */
 const TELLERS_SCHOON = { mislukt: 0, geblokkeerd_tot: null, blokkades: 0 } as const
 
 export type InlogUitkomst =
@@ -186,7 +186,7 @@ export type InlogUitkomst =
   /** Oude pincode klopte: kies nu een wachtwoord (geen sessie tot dan). */
   | { staat: 'kies_wachtwoord' }
   | { staat: 'geblokkeerd'; totOp: string }
-  /** Te vaak geblokkeerd: dicht tot Kane de pincode reset. */
+  /** Te vaak geblokkeerd: dicht tot er via de maillink een nieuw wachtwoord is. */
   | { staat: 'gesloten' }
   | { staat: 'niet_actief' }
   /** Een beheerderslink: inloggen gaat via het hoofdaccount. */
@@ -198,7 +198,7 @@ export type InlogUitkomst =
  *
  * Bruteforce-rem in drie lagen (migraties 351 + 361):
  *   1. na MAX_POGINGEN foute pogingen een blokkade die per keer verdubbelt;
- *   2. na MAX_BLOKKADES blokkades gaat de link dicht tot Kane reset;
+ *   2. na MAX_BLOKKADES blokkades gaat inloggen dicht tot er via de maillink een nieuw wachtwoord is;
  *   3. de route erboven remt daarnaast per IP (toegang.ts).
  */
 export async function logIn(admin: SupabaseClient, link: LeadLink, geheim: string, nu: Date): Promise<InlogUitkomst> {
@@ -393,36 +393,11 @@ export async function beoordeelSessie(admin: SupabaseClient, link: LeadLink, tok
   return true
 }
 
-/**
- * Kane in het dashboard: een gekozen pin goedkeuren of afwijzen, of resetten
- * (vergeten pin of dichtgelopen link → de PT'er kiest een nieuwe; alle toestellen
- * worden uitgelogd). Nooit op een beheerderslink: die heeft geen pincode, en een
- * reset zou 'm buitenspel zetten.
- */
-export async function beoordeelPin(admin: SupabaseClient, userId: string, persoonId: string, actie: PinActie): Promise<'ok' | 'niet_gevonden' | 'db'> {
-  const basis = admin.from('pt_lead_links')
-  const query = actie === 'goedkeuren'
-    ? basis.update({ pin_status: 'actief', ...TELLERS_SCHOON }).eq('pin_status', 'wacht')
-    : basis.update({ pin_status: 'geen', pin_hash: null, pin_aangevraagd_op: null, wachtwoord_op: null, ...TELLERS_SCHOON })
-  const { data, error } = await query.eq('user_id', userId).eq('persoon_id', persoonId).neq('rol', 'beheerder').select('persoon_id')
-  if (error) return 'db'
-  if (!Array.isArray(data) || data.length === 0) return 'niet_gevonden'
-  if (actie !== 'goedkeuren') await admin.from('pt_lead_sessies').delete().eq('persoon_id', persoonId)
-  return 'ok'
-}
-
 /** Wat het dashboard per PT'er over zijn lead-link weet. */
 export interface LinkInfo {
   code: string
   pinStatus: PinStatus
   pinAangevraagdOp: string | null
-  /** Bij een pin die op goedkeuring wacht: de controlecode om na te vragen (zie `controleCode`). */
-  controle?: string
-}
-
-/** De controlecode alleen bij een wachtende pin; de hash zelf verlaat de server nooit. */
-function controleVoor(pinStatus: string, pinHash: string | null): { controle?: string } {
-  return pinStatus === 'wacht' && pinHash ? { controle: controleCode(pinHash) } : {}
 }
 
 /**
@@ -438,12 +413,12 @@ export async function zorgVoorLinks(
   const mensen = team.filter((p) => !isVergadering(p.naam))
   const uit = new Map<string, LinkInfo>()
   if (mensen.length === 0) return uit
-  const { data, error } = await admin.from('pt_lead_links').select('persoon_id, code, actief, pin_status, pin_aangevraagd_op, pin_hash')
+  const { data, error } = await admin.from('pt_lead_links').select('persoon_id, code, actief, pin_status, pin_aangevraagd_op')
   if (error) return uit
-  const rijen = (data ?? []) as { persoon_id: string; code: string; actief: boolean; pin_status: string; pin_aangevraagd_op: string | null; pin_hash: string | null }[]
+  const rijen = (data ?? []) as { persoon_id: string; code: string; actief: boolean; pin_status: string; pin_aangevraagd_op: string | null }[]
   const bezet = new Set(rijen.map((r) => r.code))
   for (const r of rijen) {
-    if (r.actief) uit.set(r.persoon_id, { code: r.code, pinStatus: isPinStatus(r.pin_status) ? r.pin_status : 'geen', pinAangevraagdOp: r.pin_aangevraagd_op, ...controleVoor(r.pin_status, r.pin_hash) })
+    if (r.actief) uit.set(r.persoon_id, { code: r.code, pinStatus: isPinStatus(r.pin_status) ? r.pin_status : 'geen', pinAangevraagdOp: r.pin_aangevraagd_op })
   }
   const bekend = new Set(rijen.map((r) => r.persoon_id))
   const nieuw = mensen.filter((p) => !bekend.has(p.id)).map((p) => {
@@ -458,7 +433,7 @@ export async function zorgVoorLinks(
   return uit
 }
 
-/** Een eigenaar of clubmanager met zijn link, voor Beheer (pincode goedkeuren, managers beheren). */
+/** Een eigenaar of clubmanager met zijn link, voor Beheer (e-mailadres, managers beheren). */
 export interface EigenaarLink extends LinkInfo {
   id: string
   naam: string
@@ -479,12 +454,12 @@ export function leesClubs(ruw: unknown): Club[] {
 export async function haalEigenaren(admin: SupabaseClient, userId: string): Promise<EigenaarLink[] | null> {
   const { data: links, error } = await admin
     .from('pt_lead_links')
-    .select('persoon_id, code, pin_status, pin_aangevraagd_op, pin_hash, rol, clubs')
+    .select('persoon_id, code, pin_status, pin_aangevraagd_op, rol, clubs')
     .eq('user_id', userId)
     .in('rol', ['eigenaar', 'clubmanager'])
     .eq('actief', true)
   if (error || !Array.isArray(links)) return null
-  const rijen = links as { persoon_id: string; code: string; pin_status: string; pin_aangevraagd_op: string | null; pin_hash: string | null; rol: string; clubs: unknown }[]
+  const rijen = links as { persoon_id: string; code: string; pin_status: string; pin_aangevraagd_op: string | null; rol: string; clubs: unknown }[]
   if (rijen.length === 0) return []
   const { data: personen, error: fout } = await admin
     .from('crm_personen')
@@ -503,7 +478,7 @@ export async function haalEigenaren(admin: SupabaseClient, userId: string): Prom
           id: r.persoon_id, naam, code: r.code, rol: r.rol === 'clubmanager' ? ('clubmanager' as const) : ('eigenaar' as const),
           clubs: leesClubs(r.clubs),
           email: emailVan.get(r.persoon_id) ?? null,
-          pinStatus: isPinStatus(r.pin_status) ? r.pin_status : 'geen', pinAangevraagdOp: r.pin_aangevraagd_op, ...controleVoor(r.pin_status, r.pin_hash),
+          pinStatus: isPinStatus(r.pin_status) ? r.pin_status : 'geen', pinAangevraagdOp: r.pin_aangevraagd_op,
         }]
       : []
   }).sort((a, b) => a.rol.localeCompare(b.rol) || a.naam.localeCompare(b.naam, 'nl'))
@@ -511,14 +486,14 @@ export async function haalEigenaren(admin: SupabaseClient, userId: string): Prom
 
 /**
  * Een clubmanager toevoegen (Kane, onder Beheer): een CRM-persoon in management
- * plus een link met rol `clubmanager` en zijn club(s). De pincode kiest de manager
- * zelf; Kane keurt goed met de controlecode. Null = opslaan mislukt.
+ * plus een link met rol `clubmanager`, zijn club(s) en e-mailadres. Het wachtwoord
+ * kiest de manager zelf via de maillink. Null = opslaan mislukt.
  */
-export async function maakClubmanager(admin: SupabaseClient, userId: string, naam: string, clubs: readonly Club[]): Promise<{ id: string; code: string } | null> {
+export async function maakClubmanager(admin: SupabaseClient, userId: string, naam: string, clubs: readonly Club[], email: string): Promise<{ id: string; code: string } | null> {
   if (clubs.length === 0) return null
   const { data: persoon, error } = await admin
     .from('crm_personen')
-    .insert({ user_id: userId, naam, groep: GROEP_VOOR_ROL.clubmanager, status: 'actief' })
+    .insert({ user_id: userId, naam, groep: GROEP_VOOR_ROL.clubmanager, status: 'actief', email })
     .select('id')
     .single()
   if (error || !persoon) return null
@@ -534,9 +509,12 @@ export async function maakClubmanager(admin: SupabaseClient, userId: string, naa
   return { id: persoon.id as string, code }
 }
 
-/** Het e-mailadres van een clubmanager (voor de clubmail) zetten of wissen. Alleen rol `clubmanager`. */
-export async function zetClubmanagerEmail(admin: SupabaseClient, userId: string, persoonId: string, email: string | null): Promise<'ok' | 'niet_gevonden' | 'db'> {
-  const { data: link } = await admin.from('pt_lead_links').select('persoon_id').eq('user_id', userId).eq('persoon_id', persoonId).eq('rol', 'clubmanager').maybeSingle()
+/**
+ * Het e-mailadres van een eigenaar of clubmanager zetten of wissen (Kane, onder
+ * Beheer): voor de maillink bij wachtwoord vergeten en de clubmail. PT'ers staan in de CRM.
+ */
+export async function zetMeekijkerEmail(admin: SupabaseClient, userId: string, persoonId: string, email: string | null): Promise<'ok' | 'niet_gevonden' | 'db'> {
+  const { data: link } = await admin.from('pt_lead_links').select('persoon_id').eq('user_id', userId).eq('persoon_id', persoonId).in('rol', ['eigenaar', 'clubmanager']).maybeSingle()
   if (!link) return 'niet_gevonden'
   const { error } = await admin.from('crm_personen').update({ email }).eq('id', persoonId).eq('user_id', userId)
   return error ? 'db' : 'ok'
@@ -558,60 +536,6 @@ export async function stopClubmanager(admin: SupabaseClient, userId: string, per
   return 'ok'
 }
 
-/** Een pincode die op Kane's goedkeuring wacht, met de controlecode om na te vragen. */
-export interface WachtendePin {
-  persoonId: string
-  naam: string
-  rol: Exclude<LinkRol, 'beheerder'>
-  clubs: Club[]
-  controle: string | null
-  aangevraagdOp: string | null
-}
-
-/** Alle wachtende pincodes (PT'ers, clubmanagers, eigenaren), oudste eerst. Null = lezen mislukt. */
-export async function haalWachtendePins(admin: SupabaseClient, userId: string): Promise<WachtendePin[] | null> {
-  const { data, error } = await admin
-    .from('pt_lead_links')
-    .select('persoon_id, rol, clubs, pin_hash, pin_aangevraagd_op, persoon:crm_personen(naam, status)')
-    .eq('user_id', userId)
-    .eq('actief', true)
-    .eq('pin_status', 'wacht')
-    .neq('rol', 'beheerder')
-    .order('pin_aangevraagd_op', { ascending: true })
-  if (error || !Array.isArray(data)) return null
-  return (data as unknown[]).flatMap((ruw): WachtendePin[] => {
-    const r = ruw as { persoon_id: string; rol: string; clubs: unknown; pin_hash: string | null; pin_aangevraagd_op: string | null }
-    const p = persoonUit(ruw) as { naam?: string; status?: string } | null
-    const rol = leesRol(r.rol)
-    if (!p?.naam || p.status === 'inactief' || rol === 'beheerder') return []
-    return [{
-      persoonId: r.persoon_id, naam: p.naam, rol, clubs: rol === 'clubmanager' ? leesClubs(r.clubs) : [],
-      controle: r.pin_hash ? controleCode(r.pin_hash) : null, aangevraagdOp: r.pin_aangevraagd_op,
-    }]
-  })
-}
-
-/** Voor de ochtendmail: wie (PT'er of eigenaar) koos een pincode die nog op jouw goedkeuring wacht? */
-export async function pinSignalen(
-  admin: SupabaseClient,
-  userId: string,
-  team: readonly { id: string; naam: string }[],
-): Promise<{ naam: string; tekst: string }[]> {
-  const [{ data, error }, eigenaren] = await Promise.all([
-    team.length === 0
-      ? Promise.resolve({ data: [] as { persoon_id: string }[], error: null })
-      : admin.from('pt_lead_links').select('persoon_id').eq('user_id', userId).eq('pin_status', 'wacht').in('persoon_id', team.map((p) => p.id)),
-    haalEigenaren(admin, userId),
-  ])
-  const wacht = new Set(error || !Array.isArray(data) ? [] : (data as { persoon_id: string }[]).map((r) => r.persoon_id))
-  const pts = team
-    .filter((p) => wacht.has(p.id))
-    .map((p) => ({ naam: p.naam, tekst: `${p.naam} koos een wachtwoord voor de PT-app — keur goed in Fit Factory PT (Coach).` }))
-  const eig = (eigenaren ?? [])
-    .filter((e) => e.pinStatus === 'wacht')
-    .map((e) => ({ naam: e.naam, tekst: `${e.naam} (${e.rol}) koos een wachtwoord voor de PT-app — keur goed in Fit Factory PT (Beheer).` }))
-  return [...pts, ...eig]
-}
 
 /** Iemand op de ingang van fitfactorypt.nl: voornaam, link, rol en (bij een clubmanager) club(s). */
 export interface Ingang {

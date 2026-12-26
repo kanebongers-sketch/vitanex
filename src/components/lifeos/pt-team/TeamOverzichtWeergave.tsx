@@ -14,7 +14,7 @@ import { VestigingTabel } from './VestigingTabel'
 // per club en de team-trend. Puur — voor de eigenaren en de beheerder op de
 // Team-pagina van de PT-app. `ptHref` is het pad waar een naam naartoe linkt (+ "/<id>").
 
-const PIN = { geen: 'Nog geen wachtwoord', wacht: 'Wachtwoord wacht op jou', actief: 'Actief' } as const
+const PIN = { geen: 'Nog geen wachtwoord', wacht: 'Nog geen wachtwoord', actief: 'Actief' } as const
 
 interface Props {
   data: TeamOverzicht

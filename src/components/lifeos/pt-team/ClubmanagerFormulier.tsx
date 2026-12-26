@@ -8,12 +8,13 @@ import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 
 // Een clubmanager toevoegen: naam en één of meer clubs (bv. Someren én
 // Eindhoven Boschdijk: één inlog voor beide). De manager krijgt een eigen link
-// (fitfactorypt.nl/<naam>) en kiest daar zelf een pincode; jij keurt goed met
-// de controlecode, net als bij een PT'er.
+// (fitfactorypt.nl/<naam>) en kiest daar zelf een wachtwoord via een link die
+// naar zijn e-mailadres gaat.
 
 export function ClubmanagerFormulier({ onToegevoegd }: { onToegevoegd: () => Promise<void> }) {
   const [open, setOpen] = useState(false)
   const [naam, setNaam] = useState('')
+  const [email, setEmail] = useState('')
   const [clubs, setClubs] = useState<readonly Club[]>([])
   const wissel = (c: Club) => setClubs((nu) => (nu.includes(c) ? nu.filter((x) => x !== c) : CLUBS.filter((x) => x === c || nu.includes(x))))
   const [bezig, setBezig] = useState(false)
@@ -26,10 +27,11 @@ export function ClubmanagerFormulier({ onToegevoegd }: { onToegevoegd: () => Pro
     if (clubs.length === 0) return setFout('Kies minstens één club.')
     setBezig(true)
     setFout(null)
-    const uit = await haalJson('/api/lifeos/pt-app/clubmanagers', leesNiets, { method: 'POST', body: JSON.stringify({ naam, clubs }) })
+    const uit = await haalJson('/api/lifeos/pt-app/clubmanagers', leesNiets, { method: 'POST', body: JSON.stringify({ naam, clubs, email }) })
     setBezig(false)
     if (!uit.ok) return setFout(uit.fout)
     setNaam('')
+    setEmail('')
     setClubs([])
     setOpen(false)
     await onToegevoegd()
@@ -52,6 +54,10 @@ export function ClubmanagerFormulier({ onToegevoegd }: { onToegevoegd: () => Pro
         <div className="ptd-veld">
           <label htmlFor="cm-naam">Naam *</label>
           <input id="cm-naam" className="ptd-invoer" value={naam} onChange={(e) => setNaam(e.target.value)} maxLength={60} autoComplete="off" required />
+        </div>
+        <div className="ptd-veld">
+          <label htmlFor="cm-email">E-mailadres *</label>
+          <input id="cm-email" className="ptd-invoer" type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} autoComplete="off" required />
         </div>
       </div>
       <fieldset className="ptd-veld">

@@ -42,7 +42,6 @@ import { matchtCoachgesprek } from '@/lib/lifeos/pt-gesprek/pt-gesprek'
 import { haalLaatsteEvaluaties, haalOpenPunten, haalRecenteEvaluaties } from '@/lib/lifeos/pt-coaching/opslag'
 import { puntSignalen } from '@/lib/lifeos/pt-coaching/aandachtspunten'
 import { haalLeadsVoor } from '@/lib/lifeos/leads/opslag'
-import { pinSignalen } from '@/lib/lifeos/leads/links'
 import { leadRegel, vatLeadsSamen } from '@/lib/lifeos/leads/leads'
 import { RITME_DAGEN } from '@/lib/lifeos/pt-gesprek/ritme'
 import { coachSignalen as coachSignalen_ } from '@/lib/lifeos/pt-coaching/signaal'
@@ -332,14 +331,12 @@ export async function GET(req: NextRequest): Promise<Response> {
     : new Map()
   // Twee coachgesprekken op rij laag op hetzelfde vlak → signaal.
   // Plus: aandachtspunten die al 2 gesprekken openstaan of erger werden.
-  // Plus: pincodes voor de lead tracker die op jouw goedkeuring wachten.
-  const [recenteEvaluaties, openPunten, pins, leadsVandaag] = await Promise.all([
+  const [recenteEvaluaties, openPunten, leadsVandaag] = await Promise.all([
     haalRecenteEvaluaties(admin, userId, team.map((p) => p.id)).catch(() => new Map()),
     haalOpenPunten(admin, userId, team.map((p) => p.id)).catch(() => new Map()),
-    pinSignalen(admin, userId, team).catch(() => []),
     haalLeadsVoor(admin, userId, gesprekkenVandaag.map((g) => g.persoon.id)).catch(() => new Map()),
   ])
-  const coachSignalen = [...coachSignalen_(team, recenteEvaluaties), ...puntSignalen(team, openPunten), ...pins]
+  const coachSignalen = [...coachSignalen_(team, recenteEvaluaties), ...puntSignalen(team, openPunten)]
   const weekTerug = new Date(nu.getTime() - RITME_DAGEN * 24 * 60 * 60 * 1000)
   const coachVandaag = gesprekkenVandaag
     .sort((a, b) => a.startOp.getTime() - b.startOp.getTime())

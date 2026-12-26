@@ -6,7 +6,7 @@ import { leesEigenaren, type EigenaarRij } from '@/lib/lifeos/pt-dashboard/team-
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 import { EigenaarToegang } from '@/components/lifeos/pt-team/EigenaarToegang'
 
-// Container: de eigenaren en hun pincode (goedkeuren, afwijzen, resetten).
+// Container: de eigenaren en clubmanagers met hun wachtwoordstand en e-mailadres.
 
 type Staat = { fase: 'laden' } | { fase: 'fout'; bericht: string } | { fase: 'ok'; eigenaren: EigenaarRij[] }
 
