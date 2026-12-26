@@ -4192,6 +4192,12 @@ body {
   .lifeos-root.ff .ptd-lijst:not(.ptd-lijst--rij) { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 10px; align-items: stretch; }
   .lifeos-root.ff .ptd-lijst:not(.ptd-lijst--rij) > li { display: grid; }
   .lifeos-root.ff .ptd-lijst:not(.ptd-lijst--rij) > li > * { height: 100%; }
+  /* Intake: vragen in twee kolommen, uitleg en uitkomst over de hele breedte. */
+  .lifeos-root.ff .ffdos-velden.ptd-details-inhoud { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: 24px; }
+  .lifeos-root.ff .ffdos-velden.ptd-details-inhoud > .ptd-hint, .lifeos-root.ff .ffdos-velden.ptd-details-inhoud > .ffdos-uitkomst { grid-column: 1 / -1; }
+  /* Een lead of klant bewerken: het formulier krijgt de hele rij. */
+  .lifeos-root.ff .ptd-lijst > li:has(> form) { grid-column: 1 / -1; }
+  .lifeos-root.ff .ptd-lijst > li:has(> form) > * { height: auto; }
 }
 
 /* Navigatie: onderbalk op de telefoon (app-gevoel), pillen bovenaan vanaf tablet. */
