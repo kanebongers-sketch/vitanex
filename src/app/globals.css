@@ -4196,8 +4196,8 @@ body {
   .lifeos-root.ff .ffdos-velden.ptd-details-inhoud { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: 24px; }
   .lifeos-root.ff .ffdos-velden.ptd-details-inhoud > .ptd-hint, .lifeos-root.ff .ffdos-velden.ptd-details-inhoud > .ffdos-uitkomst { grid-column: 1 / -1; }
   /* Een lead of klant bewerken: het formulier krijgt de hele rij. */
-  .lifeos-root.ff .ptd-lijst > li:has(> form) { grid-column: 1 / -1; }
-  .lifeos-root.ff .ptd-lijst > li:has(> form) > * { height: auto; }
+  .lifeos-root.ff .ptd-lijst > li:has(> form), .lifeos-root.ff .ptd-lijst > li:has(details[open]) { grid-column: 1 / -1; }
+  .lifeos-root.ff .ptd-lijst > li:has(> form) > *, .lifeos-root.ff .ptd-lijst > li:has(details[open]) > * { height: auto; }
 }
 
 /* Navigatie: onderbalk op de telefoon (app-gevoel), pillen bovenaan vanaf tablet. */
