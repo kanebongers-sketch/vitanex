@@ -40,7 +40,7 @@ describe('periode van de 21e tot en met de 20e', () => {
 
 describe('titel lezen', () => {
   test('de vaste vorm, ook met andere hoofdletters en spaties', () => {
-    expect(leesTitel('Personal Training | Anouk Cools | Bladel | Amey', TRAINERS)).toEqual({ ok: true, soort: 'pt', klant: 'Anouk Cools', locatie: 'Bladel', ptId: 'amey' })
+    expect(leesTitel('Personal Training | Anouk Cools | Bladel | Amey', TRAINERS)).toEqual({ ok: true, soort: 'pt', klant: 'Anouk Cools', locatie: 'Bladel', ptId: 'amey', vrij: false, voorstel: 'Personal Training | Anouk Cools | Bladel | Amey' })
     expect(leesTitel(' personal training|Ellen en Marjan|Bergeijk|  KANE ', TRAINERS)).toMatchObject({ ok: true, klant: 'Ellen en Marjan', ptId: 'kane' })
     expect(leesTitel('Duo Personal Training | Ellen en Marjan | Bergeijk | Kane', TRAINERS)).toMatchObject({ ok: true, soort: 'pt', ptId: 'kane' })
     expect(leesTitel('Personal Training | Anouk | Bladel', TRAINERS)).toMatchObject({ ok: false, reden: 'vorm' })
@@ -50,10 +50,38 @@ describe('titel lezen', () => {
     expect(leesTitel('Personal Training | X | Eersel | Iris de Vries', TRAINERS)).toMatchObject({ ok: true, ptId: 'iris' })
   })
 
-  test('andere vorm: niet geteld, wel geraden bij wie hij hoort', () => {
-    expect(leesTitel('personal training - Hanneke - Iris - Bergeijk', TRAINERS)).toEqual({ ok: false, reden: 'vorm', vermoedelijkPtId: 'iris' })
-    expect(leesTitel('Huub vd Sanden PT Amey', TRAINERS)).toEqual({ ok: false, reden: 'vorm', vermoedelijkPtId: 'amey' })
-    expect(leesTitel('Pam en Lizzy', TRAINERS)).toEqual({ ok: false, reden: 'vorm', vermoedelijkPtId: null })
+  test('lijkt het op de vaste vorm, dan telt hij mee, met de goede titel als voorstel', () => {
+    const geval: [string, string, string][] = [
+      ['personal training - Hanneke - Iris - Bergeijk', 'iris', 'Personal Training | Hanneke | Bergeijk | Iris'],
+      ['Huub vd Sanden PT Amey', 'amey', 'Personal Training | Huub vd Sanden | Locatie | Amey'],
+      ['PT, kevin, boschdijk, amey', 'amey', 'Personal Training | Kevin | Boschdijk | Amey'],
+      ['PT, Reshma & nanda kumar (duo), boschdijk, Amey', 'amey', 'Duo Personal Training | Reshma & Nanda Kumar | Boschdijk | Amey'],
+      ['Tomasz + Dion: PT Someren (0612345678) Kane', 'kane', 'Duo Personal Training | Tomasz + Dion | Someren | Kane'],
+      ['Mike de Hoog PT Someren (06 1234 5678) Kane', 'kane', 'Personal Training | Mike de Hoog | Someren | Kane'],
+      ['Daniel Mandli, +36301231350 (Kane, Bergeijk)', 'kane', 'Personal Training | Daniel Mandli | Bergeijk | Kane'],
+      ['Corin van Eijndhoven | Personal Training | Eersel | Kane', 'kane', 'Personal Training | Corin van Eijndhoven | Eersel | Kane'],
+      ['Loet Meuwissen - PT 1 op 1 - Eersel - Kane', 'kane', 'Personal Training | Loet Meuwissen | Eersel | Kane'],
+      ['Personal Training-  Pollyanna Moss Boschdijk / Amey', 'amey', 'Personal Training | Pollyanna Moss | Boschdijk | Amey'],
+    ]
+    for (const [titel, ptId, voorstel] of geval) {
+      expect(leesTitel(titel, TRAINERS), titel).toMatchObject({ ok: true, soort: 'pt', ptId, vrij: true, voorstel })
+    }
+  })
+
+  test('zonder PT\'er of zonder klant telt hij niet, wel met een voorstel', () => {
+    expect(leesTitel('Huub vd Sanden', TRAINERS)).toEqual({ ok: false, reden: 'vorm', vermoedelijkPtId: null, voorstel: 'Personal Training | Huub vd Sanden | Locatie | Jouw naam' })
+    expect(leesTitel('Iris en Teun personal training', TRAINERS)).toMatchObject({ ok: false, vermoedelijkPtId: 'iris' })
+    expect(leesTitel('PT Amey', TRAINERS)).toMatchObject({ ok: false, voorstel: null })
+  })
+
+  test('een PT\'er als klant: de laatste naam van een PT\'er is de PT\'er', () => {
+    expect(leesTitel('PT - Iris - Bergeijk - Kane', TRAINERS)).toMatchObject({ ok: true, klant: 'Iris', ptId: 'kane' })
+  })
+
+  test('PT met een weging erbij telt wel, een losse weging niet', () => {
+    expect(leesTitel('Pam en Lizzy duo PT + wegen Amey', TRAINERS)).toMatchObject({ ok: true, soort: 'pt', klant: 'Pam en Lizzy' })
+    expect(leesTitel('Pam weging Amey', TRAINERS)).toMatchObject({ ok: true, soort: 'telt_niet', voorstel: 'Weging | Pam | Locatie | Amey' })
+    expect(leesTitel('Lisanne Willems Pt Intake (Amey)', TRAINERS)).toMatchObject({ ok: true, soort: 'telt_niet', klant: 'Lisanne Willems' })
   })
 
   test('onbekende PT\'er', () => {
@@ -72,6 +100,7 @@ describe('titel lezen', () => {
       'Kennismaking | Anouk | Bladel | Amey',
       'Proefles | Anouk | Bladel | Amey',
       'Groepsles | Anouk | Bladel | Amey',
+      'Groepsles Anouk Amey',
     ]) expect(leesTitel(t, TRAINERS), t).toMatchObject({ ok: true, soort: 'telt_niet' })
     expect(leesTitel('Personal Training | Anouk Checkers | Bladel | Amey', TRAINERS)).toMatchObject({ ok: true, soort: 'pt' })
     expect(leesTitel('Fotoshoot | Anouk | Bladel | Amey', TRAINERS)).toMatchObject({ ok: true, soort: 'fotoshoot' })
@@ -100,14 +129,16 @@ describe('urenoverzicht', () => {
   test('foute titels gaan naar de vermoedelijke PT\'er of naar onbekend', () => {
     const o = urenOverzicht([
       regel('Huub PT Amey'),
+      regel('Huub - PT - Amey', '2027-01-06', null, null, 0),
       regel('Pam en Lizzy'),
       regel('Personal Training | Anouk | Bladel | Amey', '2027-01-05', null, null, 0),
       regel('   '),
     ], TRAINERS, periode)
     const amey = o.perPt.find((p) => p.ptId === 'amey')!
-    expect(amey.ptMinuten).toBe(0)
-    expect(amey.teVerbeteren.map((f) => f.reden)).toEqual(['geen_tijd', 'vorm'])
-    expect(o.onbekend.map((f) => f.titel)).toEqual(['Pam en Lizzy'])
+    expect(amey.ptMinuten).toBe(60)
+    expect(amey.afspraken).toMatchObject([{ klant: 'Huub', voorstel: 'Personal Training | Huub | Locatie | Amey' }])
+    expect(amey.teVerbeteren.map((f) => f.reden)).toEqual(['geen_tijd', 'geen_tijd'])
+    expect(o.onbekend).toMatchObject([{ titel: 'Pam en Lizzy', voorstel: 'Duo Personal Training | Pam en Lizzy | Locatie | Jouw naam' }])
   })
 
   test('elke PT\'er staat erin, ook zonder afspraken', () => {

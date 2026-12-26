@@ -4664,6 +4664,11 @@ body {
 .lifeos-root .uren-nieuw > .ptd-knop { margin-left: auto; }
 .lifeos-root .uren-fout .ptd-naam { font-weight: 500; }
 .lifeos-root .uren-bevestig { display: grid; gap: 10px; justify-items: start; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-card); }
+.lifeos-root .uren-voorstel { display: block; font-size: .875rem; color: var(--text-3); overflow-wrap: anywhere; }
+.lifeos-root .uren-voorstel strong { color: var(--text-1); font-weight: 600; user-select: all; }
+.lifeos-root .uren-anders > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; cursor: pointer; padding: 4px 0; }
+.lifeos-root .uren-anders > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 4px; }
+
 /* Referral: vriend toevoegen in Te doen */
 .lifeos-root .ptd-vriend { display: grid; gap: 10px; margin-top: 10px; }
 .lifeos-root .ptd-vriend .ptd-veld > span { display: block; font-size: 13px; color: var(--text-2); margin-bottom: 4px; }

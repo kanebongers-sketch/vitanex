@@ -6,7 +6,8 @@
 //
 // De uren tellen per periode van de 21e tot en met de 20e van de volgende maand.
 // Alleen de PT-sessies zelf tellen (Kane 26-12-2026): intake, tussentijdse check,
-// meting, weging, evaluatie, kennismaking en proefles niet; een fotoshoot staat apart. Binnen of
+// meting, weging, evaluatie, kennismaking, proefles en groepsles niet; een fotoshoot staat
+// apart. Een titel die op de vaste vorm lijkt telt ook mee (Kane 26-12-2026). Binnen of
 // buiten dienst maakt hier niet uit (besluit Kane 26-12-2026). Hier staan alleen de
 // regels; het lezen bij Google staat in `agenda-ophalen.ts`. Geen bedragen.
 
@@ -47,8 +48,19 @@ export const FOUT_LABEL: Record<FoutReden, string> = {
 }
 
 export type TitelUitkomst =
-  | { ok: true; soort: UrenSoort; klant: string; locatie: string; ptId: string }
-  | { ok: false; reden: FoutReden; vermoedelijkPtId: string | null }
+  | {
+      ok: true
+      soort: UrenSoort
+      klant: string
+      /** Leeg als er geen locatie in de titel staat. */
+      locatie: string
+      ptId: string
+      /** De titel wijkt af van de vaste vorm maar is wel te lezen (telt mee). */
+      vrij: boolean
+      /** De titel in de vaste vorm. */
+      voorstel: string
+    }
+  | { ok: false; reden: FoutReden; vermoedelijkPtId: string | null; voorstel: string | null }
 
 export interface UrenAfspraak {
   id: string
@@ -59,6 +71,8 @@ export interface UrenAfspraak {
   klant: string
   locatie: string
   soort: UrenSoort
+  /** Titel wijkt af van de vaste vorm (telt wel mee); dan staat hier de goede titel. */
+  voorstel: string | null
 }
 
 export interface FouteAfspraak {
@@ -68,6 +82,8 @@ export interface FouteAfspraak {
   tot: string | null
   titel: string
   reden: FoutReden
+  /** Zo zou de titel moeten zijn, met "Jouw naam" of "Locatie" waar iets ontbreekt. */
+  voorstel: string | null
 }
 
 export interface UrenVanPt {
@@ -147,13 +163,24 @@ function gewoon(t: string): string {
 }
 
 /** Wat geen PT-sessie is, ook als het achter "Personal Training" staat. */
-const GEEN_SESSIE = /\b(intakes?|weging(en)?|checks?|check-?ins?|tussentijdse?|\w*meting(en)?|evaluaties?|kennismaking(en)?|proefles(sen)?|proeftraining(en)?)\b/
+const GEEN_SESSIE = /\b(intakes?|weging(en)?|wegen|checks?|check-?ins?|tussentijdse?|\w*meting(en)?|evaluaties?|kennismaking(en)?|proefles(sen)?|proeftraining(en)?|groepsles(sen)?)\b/
 const FOTOSHOOT = /\bfoto ?shoot\b/
 const PT_KOP = /\bpersonal training\b/
 
+/** "PT + weging": een gewone sessie waarin ook gewogen wordt, telt wel. */
+function zonderErbij(t: string): string {
+  return t.replace(/\+\s*([\p{L}-]+)/gu, (stuk, woord: string) => (GEEN_SESSIE.test(woord) ? '' : stuk))
+}
+
+/** Is dit stuk van de titel het soort afspraak (en geen klant)? */
+function isKop(deel: string): boolean {
+  const d = gewoon(deel)
+  return PT_KOP.test(d) || FOTOSHOOT.test(d) || GEEN_SESSIE.test(d)
+}
+
 /** Alleen een kop met "Personal Training" (ook "Duo Personal Training") en geen ander soort afspraak telt. */
 function soortVan(kop: string, titel: string): UrenSoort {
-  const t = gewoon(titel)
+  const t = zonderErbij(gewoon(titel))
   if (FOTOSHOOT.test(t)) return 'fotoshoot'
   if (!PT_KOP.test(gewoon(kop)) || GEEN_SESSIE.test(t)) return 'telt_niet'
   return 'pt'
@@ -178,18 +205,124 @@ function raadTrainer(titel: string, trainers: readonly Trainer[]): string | null
   return raak.length === 1 ? raak[0].id : null
 }
 
+/** Een trainer met deze naam (of voornaam), met de naam zoals hij in de app staat. */
+function trainerVan(naam: string, trainers: readonly Trainer[]): Trainer | null {
+  const id = vindTrainer(naam, trainers)
+  return id ? trainers.find((t) => t.id === id) ?? null : null
+}
+
+const LOCATIE_WOORDEN = new Set<string>([...CLUBS, 'boschdijk', 'tongelre'])
+/** Woorden die zeggen wat voor afspraak het is, niet wie of waar. */
+const KOP_WOORDEN = /^(personal|training|trainingen|pt|pt-sessie|sessie|sessies|duo|1|op|1op1|1-op-1|foto|shoot|fotoshoot)$/
+const TUSSEN = new Set(['van', 'de', 'der', 'den', 'vd', 'v', 'en', 'het', 'ter', 'te', 'op'])
+const TELEFOON = /\+?\d[\d\s-]{7,}\d/g
+
+function hoofdletter(woord: string): string {
+  return woord.charAt(0).toUpperCase() + woord.slice(1)
+}
+
+function netteNaam(naam: string): string {
+  return naam
+    .split(' ')
+    .filter(Boolean)
+    .map((w) => (w === w.toLowerCase() && !TUSSEN.has(w) ? hoofdletter(w) : w))
+    .join(' ')
+}
+
+/** Het soort afspraak als eerste stuk van de vaste vorm. */
+function kopVoor(titel: string, klant: string): string {
+  const t = zonderErbij(gewoon(titel))
+  if (FOTOSHOOT.test(t)) return 'Fotoshoot'
+  const ander = t.match(GEEN_SESSIE)
+  if (ander) return hoofdletter(ander[0] === 'wegen' ? 'weging' : ander[0])
+  const duo = /\bduo\b/.test(t) || /\s(en|&|\+)\s/i.test(` ${klant} `)
+  return duo ? 'Duo Personal Training' : 'Personal Training'
+}
+
+function vasteVorm(kop: string, klant: string, locatie: string, pt: string): string {
+  return [kop, klant || 'Naam klant', locatie || 'Locatie', pt || 'Jouw naam'].join(' | ')
+}
+
+interface VrijGelezen {
+  klant: string
+  locatie: string
+  pt: Trainer | null
+}
+
+/**
+ * Leest een titel die op de vaste vorm lijkt (Kane 26-12-2026: "Lijkt het erop kan
+ * het mee door"): streepjes, komma's of haakjes als scheiding, een andere
+ * volgorde, telefoonnummers ertussen. De PT'er is een stuk dat precies een naam
+ * van een PT'er is, of het laatste woord van de titel.
+ */
+function leesVrij(titel: string, trainers: readonly Trainer[]): VrijGelezen {
+  const schoon = titel.replace(TELEFOON, ' ').replace(/[()[\]]/g, '|')
+  const delen = schoon
+    .split(/\s*(?:\||,|;|:|\/|\s[-–—]+\s*|\s*[-–—]+\s)\s*/)
+    .map((d) => d.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+
+  let pt: Trainer | null = null
+  let ptDeel = -1
+  delen.forEach((d, i) => {
+    const t = trainerVan(d, trainers)
+    if (t) {
+      pt = t
+      ptDeel = i
+    }
+  })
+  if (!pt && delen.length > 0) {
+    const laatste = delen[delen.length - 1].split(' ')
+    const t = laatste.length > 1 ? trainerVan(laatste[laatste.length - 1], trainers) : null
+    if (t) {
+      pt = t
+      delen[delen.length - 1] = laatste.slice(0, -1).join(' ')
+    }
+  }
+
+  let locatie = ''
+  const klantStukken: string[] = []
+  delen.forEach((d, i) => {
+    if (i === ptDeel) return
+    const over: string[] = []
+    for (const w of d.split(' ')) {
+      const g = gewoon(w)
+      if (LOCATIE_WOORDEN.has(g)) {
+        if (!locatie) locatie = hoofdletter(g)
+      } else if (!KOP_WOORDEN.test(g) && !GEEN_SESSIE.test(g)) over.push(w)
+    }
+    const stuk = over.join(' ').replace(/^[\s+&,:-]+|[\s+&,:-]+$/g, '')
+    if (stuk) klantStukken.push(stuk)
+  })
+  return { klant: netteNaam(klantStukken.join(' ')), locatie, pt }
+}
+
 /**
  * Leest "Personal Training | Klant | Locatie | PT'er". Een andere afspraak mag in
  * dezelfde vorm (bijv. "Intake | Klant | Locatie | PT'er"): die telt dan niet als PT-uur.
+ * Lijkt de titel erop (PT'er en klant zijn te vinden), dan telt hij ook mee, met de
+ * goede titel als voorstel.
  */
 export function leesTitel(titel: string, trainers: readonly Trainer[]): TitelUitkomst {
   const delen = titel.split('|').map((d) => d.trim())
-  if (delen.length !== 4 || delen.some((d) => !d)) {
-    return { ok: false, reden: 'vorm', vermoedelijkPtId: raadTrainer(titel, trainers) }
+  if (delen.length === 4 && delen.every(Boolean) && isKop(delen[0])) {
+    const ptId = vindTrainer(delen[3], trainers)
+    if (ptId) {
+      return { ok: true, soort: soortVan(delen[0], titel), klant: delen[1], locatie: delen[2], ptId, vrij: false, voorstel: delen.join(' | ') }
+    }
   }
-  const ptId = vindTrainer(delen[3], trainers)
-  if (!ptId) return { ok: false, reden: 'pt_onbekend', vermoedelijkPtId: raadTrainer(titel, trainers) }
-  return { ok: true, soort: soortVan(delen[0], titel), klant: delen[1], locatie: delen[2], ptId }
+  const vrij = leesVrij(titel, trainers)
+  const kop = kopVoor(titel, vrij.klant)
+  const voorstel = vrij.klant ? vasteVorm(kop, vrij.klant, vrij.locatie, vrij.pt ? voornaamVan(vrij.pt) : '') : null
+  if (vrij.pt && vrij.klant) {
+    return { ok: true, soort: soortVan(kop, titel), klant: vrij.klant, locatie: vrij.locatie, ptId: vrij.pt.id, vrij: true, voorstel: voorstel ?? titel }
+  }
+  const vierDelen = delen.length === 4 && delen.every(Boolean)
+  return { ok: false, reden: vierDelen ? 'pt_onbekend' : 'vorm', vermoedelijkPtId: raadTrainer(titel, trainers), voorstel }
+}
+
+function voornaamVan(t: Trainer): string {
+  return t.naam.trim().split(/\s+/)[0] ?? t.naam
 }
 
 // ─── Overzicht ───────────────────────────────────────────────────────────────
@@ -210,23 +343,23 @@ export function urenOverzicht(regels: readonly AgendaRegel[], trainers: readonly
     const titel = r.titel.trim()
     if (!titel) continue
     const uit = leesTitel(titel, trainers)
-    const fout = (reden: FoutReden, ptId: string | null) => {
-      const f: FouteAfspraak = { id: r.id, datum: r.datum, van: r.van, tot: r.tot, titel, reden }
+    const fout = (reden: FoutReden, ptId: string | null, voorstel: string | null) => {
+      const f: FouteAfspraak = { id: r.id, datum: r.datum, van: r.van, tot: r.tot, titel, reden, voorstel }
       const pt = ptId ? perPt.get(ptId) : undefined
       if (pt) pt.teVerbeteren.push(f)
       else onbekend.push(f)
     }
     if (!uit.ok) {
-      fout(uit.reden, uit.vermoedelijkPtId)
+      fout(uit.reden, uit.vermoedelijkPtId, uit.voorstel)
       continue
     }
     if (r.van === null || r.tot === null || r.minuten <= 0) {
-      fout('geen_tijd', uit.ptId)
+      fout('geen_tijd', uit.ptId, null)
       continue
     }
     const pt = perPt.get(uit.ptId)
     if (!pt) continue
-    pt.afspraken.push({ id: r.id, datum: r.datum, van: r.van, tot: r.tot, minuten: r.minuten, klant: uit.klant, locatie: uit.locatie, soort: uit.soort })
+    pt.afspraken.push({ id: r.id, datum: r.datum, van: r.van, tot: r.tot, minuten: r.minuten, klant: uit.klant, locatie: uit.locatie, soort: uit.soort, voorstel: uit.vrij ? uit.voorstel : null })
     if (uit.soort === 'pt') pt.ptMinuten += r.minuten
     if (uit.soort === 'fotoshoot') pt.fotoshootMinuten += r.minuten
   }

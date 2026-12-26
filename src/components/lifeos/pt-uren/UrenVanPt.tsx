@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { CalendarX2, UserPlus } from 'lucide-react'
 import { dagKort } from '@/lib/lifeos/pt-dashboard/datum'
-import { FOUT_LABEL, TITEL_VORM, aantalKlanten, urenTekst, type FouteAfspraak, type NieuweKlant, type UrenVanPt as Uren } from '@/lib/lifeos/pt-uren/uren'
+import { FOUT_LABEL, TITEL_VORM, aantalKlanten, urenTekst, type FouteAfspraak, type NieuweKlant, type UrenAfspraak, type UrenVanPt as Uren } from '@/lib/lifeos/pt-uren/uren'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
 
 // De uren van een PT'er in een periode: tegels, wat nog niet meetelt, klanten die
@@ -32,6 +32,7 @@ export function UrenVanPt({ uren, nieuweKlanten, toevoegenVia, eigen }: Props) {
       </div>
 
       {uren.teVerbeteren.length > 0 ? <TeVerbeteren lijst={uren.teVerbeteren} eigen={eigen} /> : null}
+      <AndereTitels afspraken={uren.afspraken} eigen={eigen} />
 
       {nieuweKlanten.length > 0 ? (
         <section className="ptd-sectie" aria-labelledby="uren-nieuw-kop">
@@ -75,7 +76,7 @@ export function UrenVanPt({ uren, nieuweKlanten, toevoegenVia, eigen }: Props) {
                     <th scope="row">{dagKort(a.datum)}</th>
                     <td><Tijd van={a.van} tot={a.tot} /></td>
                     <td>{a.klant}</td>
-                    <td>{a.locatie}</td>
+                    <td>{a.locatie || <span className="ptd-zacht">onbekend</span>}</td>
                     <td>{urenTekst(a.minuten)}</td>
                     <td>{a.soort === 'telt_niet' ? <span className="ptd-badge">Telt niet</span> : a.soort === 'fotoshoot' ? <span className="ptd-badge">Fotoshoot</span> : null}</td>
                   </tr>
@@ -110,6 +111,7 @@ export function TeVerbeteren({ lijst, eigen, titel = 'Tellen nog niet mee' }: { 
               <span className="ptd-badge ptd-badge--let-op"><CalendarX2 size={13} aria-hidden /> {FOUT_LABEL[f.reden]}</span>
             </div>
             <span className="ptd-zacht">{dagKort(f.datum)} · <Tijd van={f.van} tot={f.tot} /></span>
+            {f.voorstel ? <span className="uren-voorstel">Zo telt hij mee: <strong>{f.voorstel}</strong></span> : null}
           </li>
         ))}
       </ul>
@@ -117,3 +119,28 @@ export function TeVerbeteren({ lijst, eigen, titel = 'Tellen nog niet mee' }: { 
   )
 }
 
+
+/** Afspraken die meetellen maar een andere titel hebben: zo leert iedereen de vaste vorm. */
+function AndereTitels({ afspraken, eigen }: { afspraken: readonly UrenAfspraak[]; eigen: boolean }) {
+  const anders = afspraken.filter((a): a is UrenAfspraak & { voorstel: string } => a.voorstel !== null)
+  if (anders.length === 0) return null
+  return (
+    <details className="ptd-sectie uren-anders">
+      <summary>
+        <span className="ptd-naam">Andere titel, telt wel mee</span>
+        <span className="ptd-zacht">{anders.length} {anders.length === 1 ? 'afspraak' : 'afspraken'}</span>
+      </summary>
+      <p className="ptd-tekst ptd-kort">
+        {eigen ? 'Deze tellen mee. Zet ze voortaan zo in de agenda, dan klopt alles meteen:' : 'Tellen mee; de titel hoort zo:'} <strong>{TITEL_VORM}</strong>
+      </p>
+      <ul className="ptd-lijst">
+        {anders.map((a) => (
+          <li key={a.id} className="ptd-rij uren-fout">
+            <span className="ptd-zacht">{dagKort(a.datum)} · <Tijd van={a.van} tot={a.tot} /></span>
+            <span className="uren-voorstel"><strong>{a.voorstel}</strong></span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
+}
