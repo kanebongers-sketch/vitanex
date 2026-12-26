@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { ptSessie } from '@/lib/lifeos/pt-dashboard/sessie'
 import { zietCoach } from '@/lib/lifeos/leads/links'
 import { EigenaarCoach } from '@/components/lifeos/pt-eigenaar/EigenaarCoach'
@@ -13,5 +14,5 @@ export default async function CoachPagina({ params }: { params: Promise<{ pt: st
   const s = await ptSessie(pt)
   if (!s?.ingelogd) return null
   if (!zietCoach(s.link.rol)) notFound()
-  return <><h1 className="sr-only">Coach</h1><EigenaarCoach code={s.link.code} beheerder={s.link.rol === 'beheerder'} /></>
+  return <><FfHero klein beeld="stretch" boventitel="Fit Factory PT · coach" titel="Coach" /><EigenaarCoach code={s.link.code} beheerder={s.link.rol === 'beheerder'} /></>
 }

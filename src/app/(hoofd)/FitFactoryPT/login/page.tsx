@@ -27,7 +27,7 @@ export default function FfLoginPagina() {
         <FfLogo prioriteit />
       </header>
       <div className="ptd ff-smal">
-        <FfHero boventitel="Personal Training · team-app" titel="Inloggen" />
+        <FfHero beeld="binnen" boventitel="Personal Training · team-app" titel="Inloggen" />
         <Suspense fallback={null}>
           <FfInloggen />
         </Suspense>

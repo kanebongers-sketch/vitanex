@@ -52,7 +52,7 @@ export default async function LeadStart({ searchParams }: Props) {
         <FfLogo prioriteit />
       </header>
       <div className="ptd ff-smal">
-        <FfHero boventitel="Personal Training · team-app" titel={gekozen ? `${gekozen.titel}: wie ben jij?` : 'Wie ben jij?'}>
+        <FfHero beeld="binnen" boventitel="Personal Training · team-app" titel={gekozen ? `${gekozen.titel}: wie ben jij?` : 'Wie ben jij?'}>
           <p className="ff-hero-sub">
             {gekozen
               ? 'Kies je naam. De eerste keer krijg je een link in je mail om je wachtwoord te kiezen; daarna staat je app klaar.'

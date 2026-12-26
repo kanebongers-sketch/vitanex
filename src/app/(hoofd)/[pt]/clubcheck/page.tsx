@@ -45,7 +45,7 @@ export default async function ClubcheckPagina({ params, searchParams }: Props) {
 
   return (
     <>
-      <FfHero boventitel="Fit Factory · regiomanager" titel="Club check">
+      <FfHero beeld="binnen" boventitel="Fit Factory · regiomanager" titel="Club check">
         <p className="ff-hero-sub">
           Elk bezoek een cijfer van 1 tot 10 op 8 punten, per kalendermaand.{beheerder ? '' : ' Kane vult dit in; jij kijkt mee.'}
         </p>

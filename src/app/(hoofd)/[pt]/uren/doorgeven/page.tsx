@@ -40,7 +40,7 @@ export default async function UrenDoorgevenPagina({ params, searchParams }: Prop
   const kop = (
     <>
       <Link href={terug} className="ptd-link ffdos-terug"><ChevronLeft size={16} aria-hidden /> Mijn uren</Link>
-      <FfHero boventitel="Fit Factory PT · uren" titel="Uren doorgeven">
+      <FfHero beeld="stretch" boventitel="Fit Factory PT · uren" titel="Uren doorgeven">
         <p className="ff-hero-sub">{dagKort(periode.van)} t/m {dagKort(periode.tot)}. Kies per afspraak binnen of buiten dienst en geef je uren door. Je hoeft geen urenoverzicht meer te mailen.</p>
       </FfHero>
     </>
