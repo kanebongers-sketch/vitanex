@@ -148,7 +148,7 @@ export function MetingenPaneel({ code, klantId, startdatum, vandaag, metingen, o
       {nieuwsteEerst.length === 0 ? (
         <p className="ptd-leeg">Nog geen metingen. Begin met de nulmeting: gewicht, omtrekmaten en foto’s, onder vaste omstandigheden.</p>
       ) : (
-        <ul className="ptd-lijst">
+        <ul className="ptd-lijst ptd-lijst--rij">
           {nieuwsteEerst.map((m) => (
             <li key={m.id} className="ptd-rij">
               <div className="ptd-rij-kop">

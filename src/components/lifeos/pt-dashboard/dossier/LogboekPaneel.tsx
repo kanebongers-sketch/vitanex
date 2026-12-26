@@ -107,7 +107,7 @@ export function LogboekPaneel({ code, klantId, vandaag, notities, onWijzig, alle
       {lijst.length === 0 ? (
         <p className="ptd-leeg">Nog geen notities. Schrijf na elke training kort op wat je deed en wat de volgende keer anders moet.</p>
       ) : (
-        <ul className="ptd-lijst">
+        <ul className="ptd-lijst ptd-lijst--rij">
           {lijst.map((n) => (
             <li key={n.id} className="ptd-rij">
               <div className="ptd-rij-kop">

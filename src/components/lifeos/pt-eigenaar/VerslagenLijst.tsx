@@ -15,7 +15,7 @@ const SCORES: { key: keyof EvaluatieJson['scores']; label: string }[] = [
 export function VerslagenLijst({ code, verslagen }: { code: string; verslagen: readonly EvaluatieJson[] }) {
   if (verslagen.length === 0) return <p className="ptd-hint">Nog geen verslag: het eerste coachgesprek is nog niet afgerond.</p>
   return (
-    <ul className="ptd-lijst ptd-verslagen">
+    <ul className="ptd-lijst ptd-lijst--rij ptd-verslagen">
       {verslagen.map((v) => (
         <li key={v.id} className="ptd-verslag">
           <div className="ptd-rij-kop">

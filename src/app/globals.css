@@ -4163,15 +4163,36 @@ body {
 /* Hero met de teamfoto (overzicht + inlogscherm), zoals de covers van hun documenten. */
 .lifeos-root.ff .ff-hero { position: relative; overflow: hidden; border-radius: 14px; min-height: 210px; display: flex; align-items: flex-end; border: 1px solid var(--line); background: #0b0b0e; }
 .lifeos-root.ff .ff-hero picture, .lifeos-root.ff .ff-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--ff-hero-focus, center 30%); }
-@media (min-width: 900px) { .lifeos-root.ff .ff-hero { min-height: 260px; } .lifeos-root.ff .ff-hero.ff-hero-breed picture, .lifeos-root.ff .ff-hero.ff-hero-breed img { object-position: center 40%; } }
-.lifeos-root.ff .ff-hero.ff-hero-klein { min-height: 128px; margin-bottom: 4px; }
+@media (min-width: 560px) { .lifeos-root.ff .ff-hero.ff-hero-breed picture, .lifeos-root.ff .ff-hero.ff-hero-breed img { object-position: center 38%; } }
+.lifeos-root.ff .ff-hero.ff-hero-klein.ff-hero-breed picture, .lifeos-root.ff .ff-hero.ff-hero-klein.ff-hero-breed img { object-position: center 38%; }
+.lifeos-root.ff .ff-hero.ff-hero-klein { min-height: 150px; margin-bottom: 4px; }
 .lifeos-root.ff .ff-hero.ff-hero-klein h1 { font-size: clamp(30px, 8vw, 46px); }
-@media (min-width: 900px) { .lifeos-root.ff .ff-hero.ff-hero-klein { min-height: 190px; } .lifeos-root.ff .ff-hero.ff-hero-klein.ff-hero-breed picture, .lifeos-root.ff .ff-hero.ff-hero-klein.ff-hero-breed img { object-position: center 32%; } }
 .lifeos-root.ff .ff-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16, 16, 20, 0.15) 0%, rgba(16, 16, 20, 0.55) 45%, rgba(16, 16, 20, 0.95) 100%); }
 .lifeos-root.ff .ff-hero-tekst { position: relative; z-index: 1; padding: 18px 18px 16px; display: grid; gap: 4px; }
 .lifeos-root.ff .ff-boventitel { margin: 0; font-family: var(--ff-kop); font-size: 13px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--brand); }
 .lifeos-root.ff .ff-hero h1 { margin: 0; font-family: var(--ff-kop); font-size: clamp(40px, 11vw, 64px); line-height: 0.95; font-weight: 700; text-transform: uppercase; color: #fff; }
 .lifeos-root.ff .ff-streep { width: 56px; height: 2px; background: var(--brand); border: 0; margin: 6px 0 0; }
+/* Pc: geen foto (op een groot scherm wordt hij te groot en onscherp), alleen de kop met de titel. */
+@media (min-width: 900px) {
+  .lifeos-root.ff .ff-hero, .lifeos-root.ff .ff-hero.ff-hero-klein { min-height: 0; margin-bottom: 0; border: 0; border-radius: 0; background: none; overflow: visible; }
+  .lifeos-root.ff .ff-hero picture, .lifeos-root.ff .ff-hero::after { display: none; }
+  .lifeos-root.ff .ff-hero-tekst { padding: 10px 0 2px; }
+  .lifeos-root.ff .ff-hero h1, .lifeos-root.ff .ff-hero.ff-hero-klein h1 { font-size: 52px; color: var(--text-1); }
+  .lifeos-root.ff .ff-hero-sub { color: var(--text-2); max-width: 70ch; }
+}
+/* Home: twee onderdelen naast elkaar op de pc (Te doen naast Sessies, cijfers naast Groeiplan). */
+.lifeos-root .ptd-duo { display: grid; gap: 22px; min-width: 0; }
+.lifeos-root .ptd-duo:empty { display: none; }
+@media (min-width: 1100px) {
+  .lifeos-root .ptd-duo:has(> :nth-child(2)) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+  .lifeos-root.ff .ptd-duo .ptd-lijst:not(.ptd-lijst--rij) { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+}
+/* Pc: lijsten als blokken naast elkaar over de hele breedte; tijdlijnen en lange teksten blijven een kolom. */
+@media (min-width: 1100px) {
+  .lifeos-root.ff .ptd-lijst:not(.ptd-lijst--rij) { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 10px; align-items: stretch; }
+  .lifeos-root.ff .ptd-lijst:not(.ptd-lijst--rij) > li { display: grid; }
+  .lifeos-root.ff .ptd-lijst:not(.ptd-lijst--rij) > li > * { height: 100%; }
+}
 
 /* Navigatie: onderbalk op de telefoon (app-gevoel), pillen bovenaan vanaf tablet. */
 .lifeos-root.ff .ff-inhoud { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
@@ -4682,3 +4703,9 @@ body {
 /* Referral: vriend toevoegen in Te doen */
 .lifeos-root .ptd-vriend { display: grid; gap: 10px; margin-top: 10px; }
 .lifeos-root .ptd-vriend .ptd-veld > span { display: block; font-size: 13px; color: var(--text-2); margin-bottom: 4px; }
+
+/* Pc: club check over de hele breedte, de acht punten in twee kolommen. */
+@media (min-width: 1100px) {
+  .lifeos-root .ccx-form { max-width: none; }
+  .lifeos-root .ccx-punten { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
