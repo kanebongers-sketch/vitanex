@@ -61,6 +61,12 @@ describe('teDoen', () => {
     expect(lijst.map(teDoenSleutel)).toEqual(['kennismaking-gisteren', 'kennismaking-vandaag'])
   })
 
+  test('geen referralvraag aan een klant die minder komt', () => {
+    const anna = klant('anna')
+    const lijst = teDoen({ leadsTeLaat: [], leadsVandaag: [], verlenggesprek: [], referral: [anna, klant('bert')] }, [], [], [{ klant: anna, reden: 'lang_niet', dagen: 12 }])
+    expect(lijst.map(teDoenSleutel)).toEqual(['stil-anna', 'referral-bert'])
+  })
+
   test('bedanken: alleen als de vriend klant werd en nog niet bedankt', () => {
     const anna = klant('anna')
     const leads = [

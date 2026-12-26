@@ -154,7 +154,17 @@ export function LeadFormulier({ code, vandaag, standaardClub, lead, onOpgeslagen
               className="ptd-invoer"
               min={lead ? undefined : vandaag}
               value={v.kennismakingOp ?? ''}
-              onChange={(e) => setV((x) => ({ ...x, kennismakingOp: e.target.value || null, kennismakingUitkomst: null, kennismakingTijd: e.target.value ? x.kennismakingTijd : null }))}
+              onChange={(e) => {
+                const dag = e.target.value || null
+                // Met een kennismaking gepland hoeft de lead tot die dag niet opgevolgd te worden.
+                setV((x) => ({
+                  ...x,
+                  kennismakingOp: dag,
+                  kennismakingUitkomst: null,
+                  kennismakingTijd: dag ? x.kennismakingTijd : null,
+                  ...(dag && (x.opvolgdatum === null || x.opvolgdatum <= vandaag) ? { opvolgdatum: dag, opvolgtijd: x.kennismakingTijd ?? null } : {}),
+                }))
+              }}
             />
           </Veld>
           <Veld label="Tijd" id={`kennistijd-${id}`}>

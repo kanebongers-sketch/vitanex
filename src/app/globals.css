@@ -3923,6 +3923,11 @@ body {
 .lifeos-root .ptd-vink { display: inline-flex; align-items: center; gap: 4px; }
 .lifeos-root .ptd-vink svg { color: var(--brand); }
 .lifeos-root .ptd-meta > span { overflow-wrap: anywhere; }
+/* Icoon in een metaregel naast de tekst houden (preflight maakt svg een blok). */
+.lifeos-root .ptd-meta > span > svg:first-child { display: inline-block; vertical-align: -2px; margin-right: 5px; }
+/* Lange naam plus badge: de badge schuift onder de naam in plaats van de naam midden in een woord te breken. */
+.lifeos-root .ptd-rij-kop { flex-wrap: wrap; row-gap: 4px; }
+.lifeos-root .ptd-rij-kop > .ptd-naam { overflow-wrap: normal; min-width: 0; }
 .lifeos-root .ptd-zoek-icoon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--text-4); pointer-events: none; }
 .lifeos-root .ptd-invoer--zoek { padding-left: 38px; }
 .lifeos-root .ptd-zoek { position: relative; }
@@ -4191,7 +4196,11 @@ body {
 .lifeos-root.ff .ff-meer-knop:focus-visible, .lifeos-root.ff .ff-meer-paneel a:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 @media (min-width: 820px) {
   .lifeos-root.ff .ff-inhoud { padding-bottom: 64px; }
+  /* Pc: korte kaarten (sessies) naast elkaar in plaats van over de volle breedte */
+  .lifeos-root .ptd-lijst--raster { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
   .lifeos-root.ff .ff-tabs { position: sticky; top: 64px; bottom: auto; margin: 14px var(--ff-rand) 0; border: 1px solid var(--line); border-radius: 14px; padding: 4px; }
+  /* Vult de strook tussen balk en tabs, zodat scrollende inhoud daar niet doorschemert. */
+  .lifeos-root.ff .ff-tabs::before { content: ''; position: absolute; left: -2px; right: -2px; bottom: 100%; height: 16px; background: var(--bg-app); pointer-events: none; }
   .lifeos-root.ff .ff-tabs > a, .lifeos-root.ff .ff-meer > summary { grid-auto-flow: column; align-items: center; justify-content: center; gap: 8px; padding: 10px 8px; font-size: 15px; }
   .lifeos-root.ff .ff-tabs > a svg, .lifeos-root.ff .ff-meer > summary svg { width: 18px; height: 18px; }
   .lifeos-root.ff .ff-tabs > a[aria-current='page'], .lifeos-root.ff .ff-meer > summary[aria-current] { background: var(--brand-soft); }

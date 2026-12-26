@@ -182,10 +182,22 @@ function useActie(code: string) {
 function KennismakingRegel({ code, vandaag, lead: l }: { code: string; vandaag: string; lead: Lead }) {
   const { bezig, fout, doe } = useActie(code)
   const router = useRouter()
-  const wanneer = l.kennismakingOp === vandaag ? `vandaag${l.kennismakingTijd ? ` ${l.kennismakingTijd}` : ''}` : relatief(l.kennismakingOp ?? vandaag, vandaag)
-  async function geweest() {
-    if (await doe(`leads/${l.id}/kennismaking`, { uitkomst: 'geweest' })) router.push(`/${code}/lead?open=${l.id}#lead-${l.id}`)
+  const [advies, setAdvies] = useState(false)
+  const tijd = l.kennismakingTijd ? ` ${l.kennismakingTijd}` : ''
+  const wanneer = l.kennismakingOp === vandaag ? `vandaag${tijd}` : `${geleden(l.kennismakingOp ?? vandaag, vandaag)}${tijd}`
+
+  // Geweest: meteen de uitkomst in een tik. Klant geworden opent het klantformulier
+  // met deze lead al gekoppeld (de lead gaat dan vanzelf op klant).
+  async function geweest(uitkomst: 'klant' | 'denkt_na' | 'geen_klant') {
+    if (!(await doe(`leads/${l.id}/kennismaking`, { uitkomst: 'geweest' }))) return
+    if (uitkomst === 'klant') return router.push(`/${code}/klanten?vanLead=${l.id}`)
+    const body =
+      uitkomst === 'denkt_na'
+        ? { tekst: 'Advies gegeven, denkt erover na', status: 'opvolgen', opvolgdatum: plusDagen(vandaag, 2), opvolgtijd: null }
+        : { tekst: 'Advies gegeven, geen klant geworden', status: 'geen_klant' }
+    await doe(`leads/${l.id}/notities`, body)
   }
+
   return (
     <>
       <div className="ptd-rij-kop">
@@ -193,19 +205,30 @@ function KennismakingRegel({ code, vandaag, lead: l }: { code: string; vandaag: 
         <span className="ptd-badge ptd-badge--accent"><CalendarClock size={13} aria-hidden /> Kennismaking · {wanneer}</span>
       </div>
       <p className="ptd-tekst ptd-kort">
-        {l.kennismakingOp === vandaag
-          ? 'Doel bespreken, korte test, en sluit af met een concreet advies.'
-          : 'Hoe ging de kennismaking? Vink af en leg je advies vast.'}
+        {advies
+          ? 'Wat is het geworden?'
+          : l.kennismakingOp === vandaag
+            ? 'Doel bespreken, korte test, en sluit af met een concreet advies.'
+            : 'Hoe ging de kennismaking?'}
       </p>
-      <div className="ptd-acties ptd-acties--rij">
-        <ContactActies contact={l.contact} naam={l.naam} />
-        <button type="button" className="ptd-knop ptd-knop--klein" onClick={() => void doe(`leads/${l.id}/kennismaking`, { uitkomst: 'niet_gekomen' })} disabled={bezig}>
-          <X size={14} aria-hidden /> Niet gekomen
-        </button>
-        <button type="button" className="ptd-knop ptd-knop--klein ptd-knop--primair" onClick={() => void geweest()} disabled={bezig}>
-          <Check size={14} aria-hidden /> {bezig ? 'Bezig…' : 'Geweest'}
-        </button>
-      </div>
+      {advies ? (
+        <div className="ptd-acties ptd-acties--rij">
+          <button type="button" className="ptd-knop ptd-knop--klein ptd-knop--primair" onClick={() => void geweest('klant')} disabled={bezig}>Klant geworden</button>
+          <button type="button" className="ptd-knop ptd-knop--klein" onClick={() => void geweest('denkt_na')} disabled={bezig}>Denkt erover na</button>
+          <button type="button" className="ptd-knop ptd-knop--klein" onClick={() => void geweest('geen_klant')} disabled={bezig}>Geen klant</button>
+          <button type="button" className="ptd-tekstknop" onClick={() => setAdvies(false)} disabled={bezig}>Terug</button>
+        </div>
+      ) : (
+        <div className="ptd-acties ptd-acties--rij">
+          <ContactActies contact={l.contact} naam={l.naam} />
+          <button type="button" className="ptd-knop ptd-knop--klein" onClick={() => void doe(`leads/${l.id}/kennismaking`, { uitkomst: 'niet_gekomen' })} disabled={bezig}>
+            <X size={14} aria-hidden /> Niet gekomen
+          </button>
+          <button type="button" className="ptd-knop ptd-knop--klein ptd-knop--primair" onClick={() => setAdvies(true)} disabled={bezig}>
+            <Check size={14} aria-hidden /> Geweest
+          </button>
+        </div>
+      )}
       {fout ? <Foutmelding bericht={fout} /> : null}
     </>
   )

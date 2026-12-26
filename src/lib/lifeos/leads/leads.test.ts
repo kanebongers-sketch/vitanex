@@ -171,9 +171,12 @@ describe('contactmoment', () => {
 
 describe('wachtwoordEisen: vinkjes terwijl je typt', () => {
   test('lengte en letter plus cijfer', () => {
-    expect(wachtwoordEisen('').map((e) => e.ok)).toEqual([false, false])
-    expect(wachtwoordEisen('abc1').map((e) => e.ok)).toEqual([false, true])
-    expect(wachtwoordEisen('Zomer2027rennen').map((e) => e.ok)).toEqual([true, true])
+    expect(wachtwoordEisen('').map((e) => e.ok)).toEqual([false, false, false])
+    expect(wachtwoordEisen('abc1').map((e) => e.ok)).toEqual([false, true, true])
+    expect(wachtwoordEisen('Zomer2027rennen').map((e) => e.ok)).toEqual([true, true, true])
+    // Wat de server als te makkelijk weigert, krijgt ook hier geen vinkje.
+    expect(wachtwoordEisen('Sterkwachtwoord9').map((e) => e.ok)).toEqual([true, true, false])
+    expect(wachtwoordProbleem('Sterkwachtwoord9')).not.toBeNull()
   })
 })
 

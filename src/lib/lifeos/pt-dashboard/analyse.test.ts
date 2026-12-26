@@ -56,7 +56,7 @@ describe('funnel', () => {
     const f = funnel([
       lead({ status: 'opvolgen', kennismakingOp: '2026-12-20' }),
       lead({ status: 'klant', kennismakingOp: '2026-12-18', kennismakingUitkomst: 'geweest' }),
-      lead({ status: 'nieuw' }), lead({ status: 'nieuw' }),
+      lead({ status: 'nieuw' }), lead({ status: 'geen_klant', geenKlantReden: 'geen_reactie' }),
     ])
     expect(f.map((s) => [s.sleutel, s.aantal])).toEqual([['gesproken', 4], ['in_gesprek', 2], ['geweest', 1], ['klant', 1]])
   })

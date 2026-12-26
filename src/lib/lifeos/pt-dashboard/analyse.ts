@@ -86,9 +86,10 @@ const VERDER: readonly LeadStatus[] = ['proefles', 'intake', 'geen_klant', 'klan
  * geweest → klant. "Geweest" telt alleen afgevinkte kennismakingen (sinds 26-12-2026);
  * de stap toont pas als er een is, zodat oude cijfers niet ineens een gat laten zien.
  */
-export function funnel(leads: readonly Pick<Lead, 'status' | 'kennismakingOp' | 'kennismakingUitkomst'>[]): FunnelStap[] {
+export function funnel(leads: readonly (Pick<Lead, 'status' | 'kennismakingOp' | 'kennismakingUitkomst'> & { geenKlantReden?: Lead['geenKlantReden'] })[]): FunnelStap[] {
   const totaal = leads.length
-  const verder = leads.filter((l) => VERDER.includes(l.status) || !!l.kennismakingOp).length
+  // Afgesloten na de opvolgreeks (Geen reactie): nooit gesproken, dus ook geen afspraak gehad.
+  const verder = leads.filter((l) => !!l.kennismakingOp || (VERDER.includes(l.status) && l.geenKlantReden !== 'geen_reactie')).length
   const geweest = leads.filter((l) => l.kennismakingUitkomst === 'geweest').length
   const klant = leads.filter((l) => l.status === 'klant').length
   return [

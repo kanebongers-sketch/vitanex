@@ -389,13 +389,15 @@ export function wachtwoordProbleem(w: string, naam = ''): string | null {
 }
 
 /**
- * De eisen die iemand ziet terwijl hij typt, met een vinkje per eis. De overige
- * regels (bekend woord, eigen naam) meldt `wachtwoordProbleem` pas bij opslaan.
+ * De eisen die iemand ziet terwijl hij typt, met een vinkje per eis. Alleen de
+ * eigen naam meldt `wachtwoordProbleem` pas bij opslaan (het formulier kent de naam niet).
  */
 export function wachtwoordEisen(w: string): { tekst: string; ok: boolean }[] {
+  const klein = w.toLowerCase().replace(/[^\p{L}\d]/gu, '')
   return [
     { tekst: `Minstens ${WACHTWOORD_MIN} tekens`, ok: w.length >= WACHTWOORD_MIN && w.length <= WACHTWOORD_MAX },
     { tekst: 'Een letter en een cijfer', ok: /\p{L}/u.test(w) && /\d/.test(w) },
+    { tekst: 'Geen makkelijk woord zoals wachtwoord of 1234', ok: w.length > 0 && new Set(w.toLowerCase()).size >= 4 && !ZWAK.some((z) => klein.includes(z)) },
   ]
 }
 

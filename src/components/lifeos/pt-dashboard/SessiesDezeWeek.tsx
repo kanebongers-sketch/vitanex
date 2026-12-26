@@ -78,7 +78,7 @@ export function SessiesDezeWeek({ code, vandaag, klanten, begin }: Props) {
           {DUREN.map((d) => <option key={d} value={d}>{d} min</option>)}
         </select>
       </details>
-      <ul className="ptd-lijst">
+      <ul className="ptd-lijst ptd-lijst--raster">
         {week.rijen.map(({ klant, stand }) => (
           <li key={klant.id} className="ptd-rij ptd-sessie-rij">
             <div className="ptd-rij-kop">

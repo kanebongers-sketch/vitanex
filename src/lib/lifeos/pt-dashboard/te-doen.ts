@@ -52,6 +52,8 @@ export function teDoen(
   // Een lead met een kennismaking staat een keer in de lijst: bij de kennismaking.
   const bijKennismaking = new Set(leads.kennismaking.map((k) => k.lead.id))
   const los = (l: Lead) => !bijKennismaking.has(l.id)
+  // Wie minder komt, vraag je eerst hoe het gaat, niet om een vriend mee te nemen.
+  const komtMinder = new Set(stil.map((s) => s.klant.id))
   return [
     ...leads.kennismaking,
     ...taken.leadsTeLaat.filter(los).map((lead): TeDoen => ({ soort: 'lead', lead, wanneer: 'te_laat' })),
@@ -62,7 +64,7 @@ export function teDoen(
       .map((taak): TeDoen => ({ soort: 'dossier', taak })),
     ...taken.verlenggesprek.map(({ klant, einde }): TeDoen => ({ soort: 'verleng', klant, einde })),
     ...leads.bedank,
-    ...taken.referral.map((klant): TeDoen => ({ soort: 'referral', klant })),
+    ...taken.referral.filter((k) => !komtMinder.has(k.id)).map((klant): TeDoen => ({ soort: 'referral', klant })),
     ...zonderPlan.filter(los).slice(0, MAX_ZONDER_PLAN).map((lead): TeDoen => ({ soort: 'lead', lead, wanneer: 'zonder_plan' })),
   ]
 }
