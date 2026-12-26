@@ -74,6 +74,23 @@ describe('titel lezen', () => {
     expect(leesTitel('PT Amey', TRAINERS)).toMatchObject({ ok: false, voorstel: null })
   })
 
+  test('zonder PT\'er of locatie in de titel helpen de klanten in de app', () => {
+    const klanten = [
+      { naam: 'Huub', club: 'bladel' as const, ptId: 'amey' },
+      { naam: 'Bram Gijbels', club: 'bladel' as const, ptId: 'amey' },
+      { naam: 'Toby', club: 'eindhoven' as const, ptId: 'kane' },
+      { naam: 'Kevin', club: 'budel' as const, ptId: 'kane' },
+      { naam: 'Kevin', club: 'eindhoven' as const, ptId: 'iris' },
+    ]
+    expect(leesTitel('Huub vd Sanden', TRAINERS, klanten)).toMatchObject({ ok: true, ptId: 'amey', locatie: 'Bladel', voorstel: 'Personal Training | Huub vd Sanden | Bladel | Amey' })
+    expect(leesTitel('Toby Pt', TRAINERS, klanten)).toMatchObject({ ok: true, ptId: 'kane', locatie: 'Eindhoven' })
+    expect(leesTitel('Lot Schellens PT Amey', TRAINERS, klanten)).toMatchObject({ ok: true, ptId: 'amey', locatie: 'Bladel' })
+    // Twee PT'ers met een Kevin: niet te plaatsen.
+    expect(leesTitel('Kevin PT', TRAINERS, klanten)).toMatchObject({ ok: false })
+    // Kane heeft klanten in twee clubs: locatie blijft open.
+    expect(leesTitel('Nieuwe klant PT Kane', TRAINERS, klanten)).toMatchObject({ ok: true, locatie: '' })
+  })
+
   test('een PT\'er als klant: de laatste naam van een PT\'er is de PT\'er', () => {
     expect(leesTitel('PT - Iris - Bergeijk - Kane', TRAINERS)).toMatchObject({ ok: true, klant: 'Iris', ptId: 'kane' })
   })

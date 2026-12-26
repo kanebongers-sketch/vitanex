@@ -3,14 +3,28 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { haalPtAgenda } from './agenda-ophalen'
-import { urenOverzicht, type Periode, type Trainer, type UrenOverzicht } from './uren'
+import { isClub } from '@/lib/lifeos/pt-dashboard/clubs'
+import { urenOverzicht, type AppKlant, type Periode, type Trainer, type UrenOverzicht } from './uren'
 
 export type UrenUitkomst =
   | { staat: 'ok'; overzicht: UrenOverzicht }
   | { staat: 'niet_gekoppeld' | 'geen_agenda' | 'fout' }
 
+/**
+ * Alle klanten (naam, club, PT'er) om titels zonder PT'er of locatie te plaatsen.
+ * Alleen om te tellen; de namen gaan niet naar de pagina. Lukt het lezen niet, dan
+ * telt de app zonder deze hulp (strenger, nooit fout).
+ */
+async function haalAppKlanten(admin: SupabaseClient, userId: string): Promise<AppKlant[]> {
+  const { data, error } = await admin.from('pt_klanten').select('naam, locatie, persoon_id').eq('user_id', userId)
+  if (error || !data) return []
+  return data
+    .filter((k): k is { naam: string; locatie: string | null; persoon_id: string } => typeof k.naam === 'string' && typeof k.persoon_id === 'string')
+    .map((k) => ({ naam: k.naam, club: isClub(k.locatie) ? k.locatie : null, ptId: k.persoon_id }))
+}
+
 export async function laadUren(admin: SupabaseClient, userId: string, trainers: readonly Trainer[], periode: Periode): Promise<UrenUitkomst> {
-  const agenda = await haalPtAgenda(admin, userId, periode)
+  const [agenda, klanten] = await Promise.all([haalPtAgenda(admin, userId, periode), haalAppKlanten(admin, userId)])
   if (agenda.staat !== 'ok') return { staat: agenda.staat }
-  return { staat: 'ok', overzicht: urenOverzicht(agenda.regels, trainers, periode) }
+  return { staat: 'ok', overzicht: urenOverzicht(agenda.regels, trainers, periode, klanten) }
 }

@@ -39,6 +39,13 @@ export interface Trainer {
   naam: string
 }
 
+/** Een klant uit de app: helpt een titel zonder PT'er of locatie te plaatsen. */
+export interface AppKlant {
+  naam: string
+  club: Club | null
+  ptId: string
+}
+
 export type FoutReden = 'vorm' | 'pt_onbekend' | 'geen_tijd'
 
 export const FOUT_LABEL: Record<FoutReden, string> = {
@@ -298,12 +305,32 @@ function leesVrij(titel: string, trainers: readonly Trainer[]): VrijGelezen {
 }
 
 /**
+ * Ontbreekt de PT'er of de locatie, dan helpen de klanten in de app: hoort de klant
+ * bij precies een PT'er, dan is dat de PT'er; de club van die klant (of de enige club
+ * van de PT'er) is de locatie.
+ */
+function vulAanUitApp(v: VrijGelezen, trainers: readonly Trainer[], klanten: readonly AppKlant[]): VrijGelezen {
+  if (!v.klant || klanten.length === 0) return v
+  let pt = v.pt
+  if (!pt) {
+    const ids = new Set(klanten.filter((k) => zelfdeKlant(v.klant, k.naam)).map((k) => k.ptId))
+    pt = ids.size === 1 ? trainers.find((t) => ids.has(t.id)) ?? null : null
+  }
+  if (!pt || v.locatie) return { ...v, pt }
+  const vanPt = klanten.filter((k) => k.ptId === pt.id && k.club)
+  const vanKlant = new Set(vanPt.filter((k) => zelfdeKlant(v.klant, k.naam)).map((k) => k.club))
+  const vanAlle = new Set(vanPt.map((k) => k.club))
+  const club = vanKlant.size === 1 ? [...vanKlant][0] : vanAlle.size === 1 ? [...vanAlle][0] : null
+  return { ...v, pt, locatie: club ? hoofdletter(club) : '' }
+}
+
+/**
  * Leest "Personal Training | Klant | Locatie | PT'er". Een andere afspraak mag in
  * dezelfde vorm (bijv. "Intake | Klant | Locatie | PT'er"): die telt dan niet als PT-uur.
  * Lijkt de titel erop (PT'er en klant zijn te vinden), dan telt hij ook mee, met de
  * goede titel als voorstel.
  */
-export function leesTitel(titel: string, trainers: readonly Trainer[]): TitelUitkomst {
+export function leesTitel(titel: string, trainers: readonly Trainer[], klanten: readonly AppKlant[] = []): TitelUitkomst {
   const delen = titel.split('|').map((d) => d.trim())
   if (delen.length === 4 && delen.every(Boolean) && isKop(delen[0])) {
     const ptId = vindTrainer(delen[3], trainers)
@@ -311,7 +338,7 @@ export function leesTitel(titel: string, trainers: readonly Trainer[]): TitelUit
       return { ok: true, soort: soortVan(delen[0], titel), klant: delen[1], locatie: delen[2], ptId, vrij: false, voorstel: delen.join(' | ') }
     }
   }
-  const vrij = leesVrij(titel, trainers)
+  const vrij = vulAanUitApp(leesVrij(titel, trainers), trainers, klanten)
   const kop = kopVoor(titel, vrij.klant)
   const voorstel = vrij.klant ? vasteVorm(kop, vrij.klant, vrij.locatie, vrij.pt ? voornaamVan(vrij.pt) : '') : null
   if (vrij.pt && vrij.klant) {
@@ -332,7 +359,12 @@ function opTijd<T extends { datum: string; van: string | null }>(a: T, b: T): nu
 }
 
 /** De uren per PT'er in de periode, plus wat (nog) niet te plaatsen is. */
-export function urenOverzicht(regels: readonly AgendaRegel[], trainers: readonly Trainer[], periode: Periode): UrenOverzicht {
+export function urenOverzicht(
+  regels: readonly AgendaRegel[],
+  trainers: readonly Trainer[],
+  periode: Periode,
+  klanten: readonly AppKlant[] = [],
+): UrenOverzicht {
   const perPt = new Map<string, UrenVanPt>(
     trainers.map((t) => [t.id, { ptId: t.id, naam: t.naam, afspraken: [], ptMinuten: 0, fotoshootMinuten: 0, teVerbeteren: [] }]),
   )
@@ -342,7 +374,7 @@ export function urenOverzicht(regels: readonly AgendaRegel[], trainers: readonly
     if (r.datum < periode.van || r.datum > periode.tot) continue
     const titel = r.titel.trim()
     if (!titel) continue
-    const uit = leesTitel(titel, trainers)
+    const uit = leesTitel(titel, trainers, klanten)
     const fout = (reden: FoutReden, ptId: string | null, voorstel: string | null) => {
       const f: FouteAfspraak = { id: r.id, datum: r.datum, van: r.van, tot: r.tot, titel, reden, voorstel }
       const pt = ptId ? perPt.get(ptId) : undefined
