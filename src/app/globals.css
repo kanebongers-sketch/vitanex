@@ -4443,7 +4443,22 @@ body {
 .lifeos-root .ffk-inhoud-label { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-3); }
 .lifeos-root .ffk-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .lifeos-root .ffk-chip { text-decoration: none; text-align: left; line-height: 1.25; }
-.lifeos-root .ffk-sectie { display: grid; gap: 14px; scroll-margin-top: 76px; padding-top: 22px; border-top: 1px solid var(--line); }
+.lifeos-root .ffk-lijf { display: grid; gap: 14px; min-width: 0; }
+.lifeos-root .ffk-secties { display: grid; gap: 14px; min-width: 0; }
+.lifeos-root .ffk-sectie { display: grid; gap: 14px; align-content: start; min-width: 0; scroll-margin-top: 76px; padding: 20px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); }
+.lifeos-root .ffk-sectie .ffk-tabel-scroll { background: var(--bg-app, transparent); }
+.lifeos-root .ffk-sectie .ffk-tip { max-width: none; }
+@media (min-width: 1100px) {
+  .lifeos-root .ffk-lijf:not(.ffk-lijf--enkel) { grid-template-columns: 250px minmax(0, 1fr); gap: 24px; align-items: start; }
+  .lifeos-root .ffk-lijf:not(.ffk-lijf--enkel) .ffk-inhoud { position: sticky; top: 136px; max-height: calc(100vh - 160px); overflow-y: auto; }
+  .lifeos-root .ffk-inhoud .ffk-chips { flex-direction: column; flex-wrap: nowrap; gap: 2px; }
+  .lifeos-root .ffk-inhoud .ffk-chip { display: block; border: 0; background: none; padding: 8px 10px; border-radius: 9px; font-size: 14px; color: var(--text-2); }
+  .lifeos-root .ffk-inhoud .ffk-chip:hover { background: var(--brand-soft); color: var(--text-1); }
+  .lifeos-root .ffk-sectie { padding: 26px 28px; }
+  .lifeos-root .ffk-sectie .ffk-sectiekop { max-width: none; }
+  /* Lange lijsten in twee kolommen: korter scrollen, de hele breedte gebruikt. */
+  .lifeos-root .ffk-sectie .ffk-lijst:has(> li:nth-child(5)) { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+}
 @media (min-width: 820px) { .lifeos-root .ffk-sectie { scroll-margin-top: 136px; } }
 .lifeos-root .ffk-sectiekop { margin: 0; font-size: clamp(24px, 6vw, 30px); line-height: 1.05; font-weight: 700; color: var(--text-1); max-width: 30ch; }
 .lifeos-root .ffk-sectie:target .ffk-sectiekop { color: var(--brand); }
