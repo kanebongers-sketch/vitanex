@@ -66,19 +66,22 @@ export function KennisLezer({ code, item }: { code: string; item: KennisItem }) 
       {item.secties.length === 0 ? (
         <p className="ptd-leeg">Dit onderdeel heeft nog geen inhoud. Kane vult het binnenkort aan.</p>
       ) : (
-        <>
+        // Pc: inhoud als vaste kolom links, hoofdstukken als blokken rechts.
+        <div className={item.secties.length < 2 ? 'ffk-lijf ffk-lijf--enkel' : 'ffk-lijf'}>
           <Inhoud secties={item.secties} taal={taal} />
-          {item.secties.map((s) => (
-            <section key={s.id} id={s.id} className="ffk-sectie" aria-labelledby={`${s.id}-kop`} lang={taal}>
-              <h2 id={`${s.id}-kop`} className="ffk-sectiekop">
-                {s.kop}
-              </h2>
-              {s.blokken.map((b, i) => (
-                <KennisBlok key={i} blok={b} />
-              ))}
-            </section>
-          ))}
-        </>
+          <div className="ffk-secties">
+            {item.secties.map((s) => (
+              <section key={s.id} id={s.id} className="ffk-sectie" aria-labelledby={`${s.id}-kop`} lang={taal}>
+                <h2 id={`${s.id}-kop`} className="ffk-sectiekop">
+                  {s.kop}
+                </h2>
+                {s.blokken.map((b, i) => (
+                  <KennisBlok key={i} blok={b} />
+                ))}
+              </section>
+            ))}
+          </div>
+        </div>
       )}
     </article>
   )
