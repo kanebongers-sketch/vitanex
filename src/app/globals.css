@@ -4259,6 +4259,7 @@ body {
 .lifeos-root .ffdoc-kop { display: grid; gap: 6px; }
 .lifeos-root .ffdoc-kop h1 { margin: 0; font-size: clamp(30px, 8vw, 44px); line-height: 1; font-weight: 700; color: var(--text-1); }
 .lifeos-root .ffdoc-kop .ptd-sub { max-width: 60ch; line-height: 1.5; }
+.lifeos-root .ffdoc-tussenkop { margin: 18px 0 -6px; }
 .lifeos-root .ffdoc-terug { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .lifeos-root .ffdoc-rij { grid-template-columns: auto minmax(0, 1fr); align-items: start; column-gap: 14px; }
 .lifeos-root .ffdoc-rij .ptd-naam { margin: 0; }

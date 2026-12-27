@@ -19,9 +19,11 @@ const geenAbonnement = () => () => {}
 interface Props {
   href: string
   titel: string
+  /** Tekst op de knop; standaard "Openen". */
+  label?: string
 }
 
-export function OpenDocumentLink({ href, titel }: Props) {
+export function OpenDocumentLink({ href, titel, label = 'Openen' }: Props) {
   const standalone = useSyncExternalStore(geenAbonnement, isStandalone, () => false)
   return (
     <a
@@ -29,9 +31,9 @@ export function OpenDocumentLink({ href, titel }: Props) {
       href={href}
       target={standalone ? undefined : '_blank'}
       rel="noopener noreferrer"
-      aria-label={standalone ? `${titel} openen` : `${titel} openen (nieuw tabblad)`}
+      aria-label={standalone ? `${titel}: ${label.toLowerCase()}` : `${titel}: ${label.toLowerCase()} (nieuw tabblad)`}
     >
-      Openen
+      {label}
       <ExternalLink size={15} aria-hidden="true" />
     </a>
   )

@@ -3,12 +3,15 @@ import { ArrowLeft } from 'lucide-react'
 import { ptSessie } from '@/lib/lifeos/pt-dashboard/sessie'
 import { haalDocumenten } from '@/lib/lifeos/pt-dashboard/documenten-opslag'
 import { DocumentenLijst } from '@/components/lifeos/pt-dashboard/DocumentenLijst'
+import { haalKennisLijst } from '@/lib/lifeos/pt-dashboard/kennis-opslag'
+import { KennisPdfLijst } from '@/components/lifeos/pt-dashboard/kennis/KennisPdfLijst'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 
-// /<naam>/bibliotheek/documenten — de Fit Factory PT-documenten die Kane deelt
-// (protocol, intake, abonnementen, Fit Guide, PT Academy, handleiding). De
-// bestanden staan in een privé opslag; "Openen" geeft na de pincode-check een
-// link van 5 minuten. Niet ingelogd → de layout toont het pincodescherm.
+// /<naam>/bibliotheek/documenten — alles om te downloaden: eerst elk document
+// uit de kennisbank als pdf (gemaakt uit de actuele inhoud), daarna de losse
+// bestanden die Kane deelt (formulieren, originelen). Die staan in een privé
+// opslag; "Openen" geeft na de inlogcheck een link van 5 minuten. Niet
+// ingelogd: de layout toont het inlogscherm.
 
 interface Props {
   params: Promise<{ pt: string }>
@@ -18,7 +21,7 @@ export default async function DocumentenPagina({ params }: Props) {
   const { pt } = await params
   const s = await ptSessie(pt)
   if (!s?.ingelogd) return null
-  const docs = await haalDocumenten(s.admin, s.link.userId, { alleenZichtbaar: true })
+  const [docs, kennis] = await Promise.all([haalDocumenten(s.admin, s.link.userId, { alleenZichtbaar: true }), haalKennisLijst(s.admin, s.link.userId)])
 
   return (
     <>
@@ -29,10 +32,11 @@ export default async function DocumentenPagina({ params }: Props) {
         </Link>
         <h1>Documenten</h1>
         <p className="ptd-sub">
-          Protocollen, formulieren en presentaties van Fit Factory Personal Training. Alleen voor jou als PT&apos;er — deel wat
-          &ldquo;voor klanten&rdquo; is, de rest blijft intern.
+          Elk document als pdf, altijd de nieuwste versie. Deel alleen wat voor klanten is; de rest blijft intern.
         </p>
       </header>
+      {kennis.ok ? <KennisPdfLijst code={s.link.code} items={kennis.waarde} /> : null}
+      {docs.ok && docs.waarde.length > 0 ? <p className="ff-boventitel ffdoc-tussenkop">Formulieren en originele bestanden</p> : null}
       {docs.ok ? (
         <DocumentenLijst code={s.link.code} documenten={docs.waarde} />
       ) : (
