@@ -7,6 +7,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { CLUBS, CLUB_LABEL } from '@/lib/lifeos/pt-dashboard/clubs'
 import { isLopend, type PtKlant } from '@/lib/lifeos/pt-dashboard/abonnementen'
+import { dagSleutelNl } from '@/lib/lifeos/leads/leads'
 import { haalPtTeamGegevens } from '@/lib/lifeos/pt-dashboard/team-opslag'
 import { factuurPosten, STANDAARD_CATEGORIEEN, terugkerendePosten, type CategorieRij, type FactuurPost, type TerugkerendPost } from './kosten'
 import { maandenIn } from './periode'
@@ -99,7 +100,7 @@ export async function laadMeta(admin: SupabaseClient, userId: string): Promise<U
   werktijden.perVestiging = perVestiging
   werktijden.perMedewerker = perMedewerker
 
-  const vandaag = new Date().toISOString().slice(0, 10)
+  const vandaag = dagSleutelNl(new Date())
   const opClub = new Map(vestigingen.filter((v) => v.club).map((v) => [v.club as string, v.id]))
   const abonnementen = { totaal: 0, perVestiging: {} as Record<string, number>, perPt: {} as Record<string, number> }
   for (const [pid, ks] of team.klanten) {
