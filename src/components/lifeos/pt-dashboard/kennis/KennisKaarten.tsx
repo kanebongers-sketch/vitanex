@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ChevronRight, FolderOpen } from 'lucide-react'
+import { DocBeeld } from './DocBeeld'
 import { CATEGORIE_UITLEG, perCategorie, type KennisItemKort } from '@/lib/lifeos/pt-dashboard/kennis'
 
 // De kaarten van de kennisbank-hub: eerst de prominente kaart naar de originele
@@ -23,6 +24,7 @@ function KennisKaart({ code, item }: { code: string; item: KennisItemKort }) {
   return (
     <li>
       <Link href={`/${code}/bibliotheek/${item.slug}`} className="ffk-kaart">
+        <DocBeeld slug={item.slug} categorie={item.categorie} soort="kaart" />
         <span className="ffk-kaart-titel">{item.titel}</span>
         {item.ondertitel ? <span className="ffk-kaart-sub ptd-kort">{item.ondertitel}</span> : null}
         <span className="ffk-kaart-meta">{onderdelen}</span>
