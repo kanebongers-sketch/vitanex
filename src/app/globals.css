@@ -4443,6 +4443,21 @@ body {
 .lifeos-root .ffk-inhoud-label { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-3); }
 .lifeos-root .ffk-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .lifeos-root .ffk-chip { text-decoration: none; text-align: left; line-height: 1.25; }
+/* Documentfoto: omslag in de lezer en beeld op de kaarten (DocBeeld). */
+.lifeos-root .ffk-omslag, .lifeos-root .ffk-kaart-beeld { display: block; overflow: hidden; background: var(--bg-card); }
+.lifeos-root .ffk-omslag img, .lifeos-root .ffk-kaart-beeld img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+.lifeos-root .ffk-omslag { aspect-ratio: 5 / 2; border-radius: 14px; border: 1px solid var(--line); margin-bottom: 10px; }
+.lifeos-root .ffk-kop-tekst { display: grid; gap: 6px; min-width: 0; }
+.lifeos-root .ffk-kaart { overflow: hidden; }
+.lifeos-root .ffk-kaart-beeld { aspect-ratio: 5 / 2; margin: -16px -16px 6px; border-bottom: 1px solid var(--line); }
+.lifeos-root .ffk-kaart-beeld img { transition: transform 300ms var(--ease); }
+.lifeos-root .ffk-kaart:hover .ffk-kaart-beeld img { transform: scale(1.03); }
+@media (prefers-reduced-motion: reduce) { .lifeos-root .ffk-kaart-beeld img { transition: none; } .lifeos-root .ffk-kaart:hover .ffk-kaart-beeld img { transform: none; } }
+@media (min-width: 1100px) {
+  .lifeos-root .ffk-kop { grid-template-columns: minmax(0, 1fr) minmax(0, 620px); gap: 32px; align-items: center; }
+  .lifeos-root .ffk-omslag { grid-column: 2; grid-row: 1; margin-bottom: 0; }
+  .lifeos-root .ffk-kop-tekst { grid-column: 1; grid-row: 1; }
+}
 .lifeos-root .ffk-lijf { display: grid; gap: 14px; min-width: 0; }
 .lifeos-root .ffk-secties { display: grid; gap: 14px; min-width: 0; }
 .lifeos-root .ffk-sectie { display: grid; gap: 14px; align-content: start; min-width: 0; scroll-margin-top: 76px; padding: 20px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); }
