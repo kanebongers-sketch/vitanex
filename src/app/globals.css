@@ -4151,9 +4151,19 @@ body {
 .lifeos-root.ff .ptd { max-width: none; padding-left: var(--ff-rand); padding-right: var(--ff-rand); }
 .lifeos-root.ff .ptd.ff-smal { max-width: 520px; }
 .lifeos-root.ff .ptd .ptd { padding-left: 0; padding-right: 0; }
+/* Pc (besluit Kane 27-12-2026, "alles in het midden"): de inhoud krijgt een
+   brede kolom van hooguit 1440px in het midden van het scherm. Op een gewoon
+   laptopscherm verandert er niets; op een breed scherm blijft alles bij elkaar
+   in het midden in plaats van tegen de randen. Balk en tabs lijnen mee uit. */
+.lifeos-root.ff { --ff-kolom: 1440px; --ff-zij: max(var(--ff-rand), calc((100% - var(--ff-kolom)) / 2)); }
+@media (min-width: 900px) {
+  .lifeos-root.ff .ptd:not(.ff-smal) { max-width: calc(var(--ff-kolom) + 2 * var(--ff-rand)); margin-left: auto; margin-right: auto; }
+  .lifeos-root.ff .ptd .ptd:not(.ff-smal) { max-width: none; }
+  .lifeos-root .ccx-form { margin-left: auto; margin-right: auto; width: 100%; }
+}
 
 /* De balk bovenaan: logo links, naam + uitloggen rechts. */
-.lifeos-root.ff .ff-balk { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(10px, env(safe-area-inset-top)) var(--ff-rand) 10px; background: rgba(16, 16, 20, 0.88); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.lifeos-root.ff .ff-balk { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(10px, env(safe-area-inset-top)) var(--ff-zij) 10px; background: rgba(16, 16, 20, 0.88); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
 .lifeos-root.ff .ff-logo { display: block; height: 34px; width: auto; }
 .lifeos-root.ff .ff-balk-rechts { display: flex; align-items: center; gap: 10px; }
 .lifeos-root.ff .ff-wie { font-family: var(--ff-kop); font-size: 15px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2); }
@@ -4229,7 +4239,7 @@ body {
   .lifeos-root.ff .ff-inhoud { padding-bottom: 64px; }
   /* Pc: korte kaarten (sessies) naast elkaar in plaats van over de volle breedte */
   .lifeos-root .ptd-lijst--raster { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
-  .lifeos-root.ff .ff-tabs { position: sticky; top: 64px; bottom: auto; margin: 14px var(--ff-rand) 0; border: 1px solid var(--line); border-radius: 14px; padding: 4px; }
+  .lifeos-root.ff .ff-tabs { position: sticky; top: 64px; bottom: auto; margin: 14px var(--ff-zij) 0; border: 1px solid var(--line); border-radius: 14px; padding: 4px; }
   /* Vult de strook tussen balk en tabs, zodat scrollende inhoud daar niet doorschemert. */
   .lifeos-root.ff .ff-tabs::before { content: ''; position: absolute; left: -2px; right: -2px; bottom: 100%; height: 16px; background: var(--bg-app); pointer-events: none; }
   .lifeos-root.ff .ff-tabs > a, .lifeos-root.ff .ff-meer > summary { grid-auto-flow: column; align-items: center; justify-content: center; gap: 8px; padding: 10px 8px; font-size: 15px; }
