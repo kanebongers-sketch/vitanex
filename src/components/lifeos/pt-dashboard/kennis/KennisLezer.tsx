@@ -1,8 +1,9 @@
 import Link from 'next/link'
-import { ArrowLeft, FileText } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { CATEGORIE_LABEL, taalVan, type KennisItem } from '@/lib/lifeos/pt-dashboard/kennis'
 import { KennisBlok } from './KennisBlok'
 import { DocBeeld } from './DocBeeld'
+import { OpenDocumentLink } from '../OpenDocumentLink'
 
 // De lezer van één kennisitem: kop met bron, inhoudsopgave als chips die naar
 // de secties springen, en de secties zelf. Puur weergave; de pagina haalt op.
@@ -26,17 +27,10 @@ function Kop({ code, item, taal }: { code: string; item: KennisItem; taal: strin
             {item.ondertitel}
           </p>
         ) : null}
-        {item.bron || item.documentId ? (
-          <div className="ffk-bronregel">
-            {item.bron ? <p className="ptd-hint">Bron: {item.bron}</p> : null}
-            {item.documentId ? (
-              <a href={`/api/pt/${code}/documenten/${item.documentId}`} className="ptd-knop ptd-knop--klein" target="_blank" rel="noopener">
-                <FileText size={16} aria-hidden />
-                Origineel openen
-              </a>
-            ) : null}
-          </div>
-        ) : null}
+        <div className="ffk-bronregel">
+          <OpenDocumentLink href={`/api/pt/${code}/kennis/${item.slug}/pdf`} titel={item.titel} label="Pdf downloaden" />
+          {item.bron ? <p className="ptd-hint">Bron: {item.bron}</p> : null}
+        </div>
       </div>
     </header>
   )

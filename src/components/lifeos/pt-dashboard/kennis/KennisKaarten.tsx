@@ -12,7 +12,7 @@ export function DocumentenKaart({ code }: { code: string }) {
       <FolderOpen className="ffk-documenten-icoon" size={28} strokeWidth={1.75} aria-hidden />
       <span className="ffk-documenten-tekst">
         <span className="ffk-documenten-titel">Documenten</span>
-        <span className="ffk-documenten-uitleg">De originele bestanden openen: PDF&apos;s, presentaties en formulieren.</span>
+        <span className="ffk-documenten-uitleg">Elk document als pdf om te downloaden, plus de formulieren.</span>
       </span>
       <ChevronRight className="ffk-pijl" size={20} aria-hidden />
     </Link>

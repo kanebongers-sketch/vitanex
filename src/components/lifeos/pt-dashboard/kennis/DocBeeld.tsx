@@ -1,37 +1,10 @@
 import type { KennisCategorie } from '@/lib/lifeos/pt-dashboard/kennis'
+import { beeldVan } from '@/lib/lifeos/pt-dashboard/kennis-beeld'
 
 // De foto bij een document: als kaartbeeld in de kennisbank en als omslag in de
-// lezer, zoals de cover van een echt document. Beelden uit de eigen fotoshoot
-// (10-11-2026, de brede 5:2-uitsnede; coaching niet, daar valt een hoofd weg).
-// Nooit schermbreed op de pc: de omslag staat daar naast de titel, zodat de
-// foto scherp blijft.
-
-type Beeld = 'stretch' | 'ingang' | 'binnen' | 'highfive' | 'touwen' | 'loopband'
-
-const PER_SLUG: Record<string, Beeld> = {
-  'pt-protocol': 'ingang',
-  intake: 'stretch',
-  'abonnementen-intern': 'binnen',
-  'handleiding-personal-trainers': 'loopband',
-  'pt-academy-dag-1': 'highfive',
-  'pt-academy-dag-2': 'touwen',
-  'pt-academy-dag-3': 'loopband',
-  'abonnementen-klant': 'highfive',
-  'fit-guide': 'touwen',
-  'fit-guide-en': 'touwen',
-}
-
-const PER_CATEGORIE: Record<KennisCategorie, Beeld> = {
-  protocollen: 'ingang',
-  klant: 'touwen',
-  academy: 'highfive',
-  handleiding: 'loopband',
-  overig: 'binnen',
-}
-
-export function beeldVan(slug: string, categorie: KennisCategorie): Beeld {
-  return PER_SLUG[slug] ?? PER_CATEGORIE[categorie]
-}
+// lezer, zoals de cover van een echt document (keuze per document in
+// kennis-beeld.ts, de brede 5:2-uitsnede). Nooit schermbreed op de pc: de
+// omslag staat daar naast de titel, zodat de foto scherp blijft.
 
 interface Props {
   slug: string
