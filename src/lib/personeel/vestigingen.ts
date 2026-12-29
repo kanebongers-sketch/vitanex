@@ -19,6 +19,17 @@ export const VESTIGING_LABEL: Record<Vestiging, string> = {
   bladel: 'Bladel',
 }
 
+/**
+ * Eersel is de premium vestiging (besluit Kane 29-12-2026): met horeca en
+ * daardoor eigen openingstijden (ma-do 07:00-23:00, vr 07:00-22:00, za
+ * 08:00-16:00, zo 08:00-14:00). De andere zeven zijn basic; taken zijn overal gelijk.
+ */
+export const PREMIUM: readonly Vestiging[] = ['eersel']
+
+export function isPremium(v: Vestiging): boolean {
+  return PREMIUM.includes(v)
+}
+
 /** De club in de PT-app waar deze vestiging onder valt. */
 export const PT_CLUB: Record<Vestiging, Club> = {
   budel: 'budel',

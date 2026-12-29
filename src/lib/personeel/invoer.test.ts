@@ -6,7 +6,7 @@ describe('leesTaak', () => {
 
   it('vaste dagen', () => {
     expect(leesTaak({ ...basis, dagen: [3, 1, 1, 9] })).toEqual({
-      ok: true, waarde: { vestiging: 'budel', titel: 'Kleedkamers dweilen', uitleg: null, soort: 'poets', dagen: [1, 3], minPerWeek: null, indienNodig: false },
+      ok: true, waarde: { vestiging: 'budel', titel: 'Kleedkamers dweilen', uitleg: null, soort: 'poets', dagen: [1, 3], minPerWeek: null, indienNodig: false, moment: 'vrij' },
     })
   })
   it('minimum per week geldt de hele week', () => {

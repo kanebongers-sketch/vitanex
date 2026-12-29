@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent } from 'react'
 import { DAGEN, DAG_LABEL } from '@/lib/personeel/inrichten'
-import { TAAK_SOORTEN, TAAK_SOORT_LABEL, type TaakSoort } from '@/lib/personeel/invoer'
+import { MOMENTEN, MOMENT_LABEL, TAAK_SOORTEN, TAAK_SOORT_LABEL, type TaakSoort } from '@/lib/personeel/invoer'
 import { VESTIGING_LABEL, type Vestiging } from '@/lib/personeel/vestigingen'
 import { useActie } from '../useActie'
 
@@ -23,7 +23,7 @@ export function TaakFormulier({ vestiging }: { vestiging: Vestiging }) {
     setKlaar(null)
     const f = new FormData(e.currentTarget)
     const ok = await doe('nieuw', {
-      vestiging, soort, titel: f.get('titel'), uitleg: f.get('uitleg'),
+      vestiging, soort, titel: f.get('titel'), uitleg: f.get('uitleg'), moment: soort === 'afsluiten' ? 'afsluiten' : f.get('moment'),
       dagen: wanneer === 'dagen' ? f.getAll('dagen') : [],
       minPerWeek: wanneer === 'minimum' ? f.get('minPerWeek') : null,
       indienNodig: wanneer === 'nodig',
@@ -49,6 +49,14 @@ export function TaakFormulier({ vestiging }: { vestiging: Vestiging }) {
           <span>Taak</span>
           <input className="ptd-invoer" name="titel" required maxLength={120} placeholder="Bijvoorbeeld: kleedkamers dweilen" autoComplete="off" />
         </label>
+        {soort !== 'afsluiten' ? (
+          <label className="ptd-veld">
+            <span>Moment</span>
+            <select className="ptd-invoer" name="moment" defaultValue="vrij">
+              {MOMENTEN.filter((m) => m !== 'afsluiten').map((m) => <option key={m} value={m}>{MOMENT_LABEL[m]}</option>)}
+            </select>
+          </label>
+        ) : null}
         <label className="ptd-veld pa-veld-breed">
           <span>Uitleg (optioneel)</span>
           <input className="ptd-invoer" name="uitleg" maxLength={500} autoComplete="off" />

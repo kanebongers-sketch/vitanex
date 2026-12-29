@@ -2,7 +2,7 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import { eisTestToegang } from '@/lib/personeel/toegang'
 import { LAAG_LABEL, LAAG_UITLEG, ONDERDEEL, SMARTCOM_HOOFDSTUKKEN, leesLaag, onderdelenVan, testPad } from '@/lib/personeel/lagen'
-import { VESTIGINGEN, VESTIGING_LABEL } from '@/lib/personeel/vestigingen'
+import { VESTIGINGEN, VESTIGING_LABEL, isPremium } from '@/lib/personeel/vestigingen'
 import { TestSchil } from '@/components/personeel/TestSchil'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
@@ -50,25 +50,17 @@ export default async function TestVandaag({ searchParams }: Props) {
       </section>
 
       {laag === 'regio' ? (
-        <section className="pa-leeg" aria-labelledby="pa-inricht-kop">
-          <h2 id="pa-inricht-kop">Fit Factory inrichten</h2>
-          <p>Vestigingen nalopen, het team per vestiging en de taken en poetsroosters. Adressen, openingstijden en de taken van Budel staan al ingevuld.</p>
-          <Link href="/testomgeving/inrichten" className="ptd-knop ptd-knop--primair">Naar inrichten</Link>
-        </section>
-      ) : null}
-
-      {laag === 'regio' ? (
         <section className="ptd-sectie" aria-labelledby="pa-vest-kop">
           <div className="ptd-sectiekop">
             <h2 id="pa-vest-kop">Vestigingen</h2>
-            <span>rooster, taken en uren komen hier per club</span>
+            <span>zeven basic, Eersel premium</span>
           </div>
           <ul className="pa-kaarten pa-kaarten--klein">
             {VESTIGINGEN.map((v) => (
               <li key={v}>
-                <Link href={`/testomgeving/inrichten?stap=vestigingen&vestiging=${v}`} className="pa-kaart">
+                <Link href={`/testomgeving/taken?vestiging=${v}&weergave=overzicht`} className="pa-kaart">
                   <strong>{VESTIGING_LABEL[v]}</strong>
-                  <small>Gegevens bekijken en aanpassen</small>
+                  <small>{isPremium(v) ? 'Premium, met horeca' : 'Basic'} · taken en poetsrooster</small>
                 </Link>
               </li>
             ))}
