@@ -3,8 +3,8 @@
 // MAX_PER_PT toestellen; de oudste gaan eruit.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { PushAbonnement } from '@/lib/club/push/abonnement'
-import type { OpgeslagenAbonnement } from '@/lib/club/push/opslag'
+import type { PushAbonnement } from '@/lib/webpush/abonnement'
+import type { OpgeslagenAbonnement } from '@/lib/webpush/versturen'
 
 const TABEL = 'pt_push_abonnementen'
 export const MAX_PER_PT = 5

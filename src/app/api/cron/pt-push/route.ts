@@ -17,7 +17,7 @@ import { haalDossierStand } from '@/lib/lifeos/pt-dashboard/dossier-opslag'
 import { pushMelding, ptTaken } from '@/lib/lifeos/pt-dashboard/pt-taken'
 import { abonnementenPerPt, markeerGebruikt, wisAbonnementen } from '@/lib/lifeos/pt-push/opslag'
 import { ptPushActief, ptVapidSleutels } from '@/lib/lifeos/pt-push/sleutels'
-import { stuurNaarToestellen, type PushDeps } from '@/lib/club/push/versturen'
+import { stuurNaarToestellen, type PushDeps } from '@/lib/webpush/versturen'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'

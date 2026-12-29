@@ -5,14 +5,7 @@ import { releaseVProxy } from '@/releasev/lib/proxy-releasev'
 import { isReleaseVHost } from '@/releasev/lib/host-routing'
 import { NOINDEX_HEADER, isSiteHidden } from '@/releasev/lib/site-mode'
 import { MF_BASIS, MF_BASIS_HEADER, beslisMentaforce } from '@/lib/mentaforce/basis'
-import { beslisClub } from '@/lib/club/kern/subdomein'
-import { ADRES_COOKIE, SLUG_KOP, beslisClubPad, splitsSlugPad, subdomeinUrl } from '@/lib/club/kern/pad-adres'
-import { slugBestaat } from '@/lib/club/kern/slug-bestaat'
-import { aygDomeinDicht, beslisAyg, beslisAygElders, beslisAygTaalElders, isAygHost, omleidUrl } from '@/lib/aiyourgym/host'
-import { SITE_PAD_KOP, TAAL_COOKIE, TAAL_COOKIE_OPTIES } from '@/lib/aiyourgym/taal/taal'
-import { aygIndexeren, siteActief } from '@/lib/aiyourgym/schakelaar'
-import { AYG_NOINDEX, moetNoindex } from '@/lib/aiyourgym/indexeren'
-import { widgetProxy } from '@/lib/club/widget/proxy-widget'
+import { isAiyourgymHost } from '@/lib/aiyourgym-offline'
 
 // Het eigen domein van de Fit Factory PT-app (fitfactorypt.nl). De beslissing
 // zelf staat — getest — in `src/lib/fit-factory/domein.ts`; hier alleen de
@@ -66,165 +59,10 @@ function mentaforceOpReleaseV(request: NextRequest): NextResponse | null {
   return response
 }
 
-/**
- * Club op een eigen subdomein per sportschool (<slug>.aiyourgym.com), zie
- * src/lib/club/kern/subdomein.ts. Alleen met CLUB_SUBDOMEINEN_ACTIEF=1; zonder
- * die schakelaar, of op elk ander domein, null en gaat alles zoals altijd.
- * Welke sportschool open staat bepaalt de toegang zelf uit de host.
- */
-function clubOpSubdomein(request: NextRequest): NextResponse | null {
-  const besluit = beslisClub(request.headers.get('host'), request.nextUrl.pathname, process.env.CLUB_SUBDOMEINEN_ACTIEF === '1')
-  if (besluit.soort === 'niet-van-mij') return null
-  let response: NextResponse
-  if (besluit.soort === 'door') {
-    response = NextResponse.next()
-  } else {
-    const doel = request.nextUrl.clone()
-    doel.pathname = besluit.pad
-    response = NextResponse.rewrite(doel)
-  }
-  // Club is nooit voor zoekmachines.
-  response.headers.set('X-Robots-Tag', 'noindex, nofollow')
-  return response
-}
-
-/** De headers van het verzoek zonder de koppen die alleen de proxy zelf zet (slug, pad). */
-function zonderSlugKop(request: NextRequest): Headers {
-  const headers = new Headers(request.headers)
-  headers.delete(SLUG_KOP)
-  headers.delete(SITE_PAD_KOP)
-  return headers
-}
-
-/** Het publieke pad van een websitepagina als kop, voor de canonical (src/lib/aiyourgym/taal/server.ts). */
-function metSitePad(headers: Headers, publiek: string | undefined): Headers {
-  if (publiek) headers.set(SITE_PAD_KOP, publiek)
-  return headers
-}
-
-/**
- * Een oud Engels adres (/en/...): 308 naar hetzelfde pad zonder /en en de
- * cookie ayg-taal=en, zodat een gedeelde Engelse link Engels blijft (besluit
- * Kane 24-10-2026: geen /en meer in adressen, docs/aiyourgym/TALEN.md).
- */
-function engelsOmleiden(request: NextRequest, pad: string): NextResponse {
-  const response = NextResponse.redirect(omleidUrl(request.headers.get('host'), pad, request.nextUrl.search), 308)
-  response.cookies.set(TAAL_COOKIE, 'en', TAAL_COOKIE_OPTIES)
-  if (!aygIndexeren()) response.headers.set('X-Robots-Tag', AYG_NOINDEX)
-  return response
-}
-
-/**
- * Een oud adres met /aiyourgym ervoor op aiyourgym.com: 308 naar het schone
- * adres, met de zoekstring (besluit Kane 30-10-2026: schone adressen). Het schone
- * adres wordt daarna intern herschreven naar /aiyourgym/...; een herschrijving gaat
- * niet opnieuw door de proxy, dus er is geen lus.
- */
-function schoonOmleiden(request: NextRequest, pad: string): NextResponse {
-  const response = NextResponse.redirect(omleidUrl(request.headers.get('host'), pad, request.nextUrl.search), 308)
-  if (!aygIndexeren()) response.headers.set('X-Robots-Tag', AYG_NOINDEX)
-  return response
-}
-
-/**
- * De omgeving van een sportschool als pad: aiyourgym.com/<slug>/... (besluit
- * Kane 23-10-2026, src/lib/club/kern/pad-adres.ts). Alleen op de host van de
- * website met de site aan; een onbekende of gereserveerde slug is niet van
- * Club (dan de website, met haar 404). De slug gaat mee als kop en als cookie,
- * zodat de gewone links (/club/...) en de API bij deze sportschool blijven.
- * Met subdomeinen aan een 308 naar <slug>.aiyourgym.com.
- */
-async function clubOpPad(request: NextRequest): Promise<NextResponse | null> {
-  const host = request.headers.get('host')
-  if (!siteActief() || !isAygHost(host)) return null
-  const { pathname, search } = request.nextUrl
-  const gesplitst = splitsSlugPad(pathname)
-  if (!gesplitst) return null
-  const bestaat = await slugBestaat(gesplitst.slug)
-  const besluit = beslisClubPad(pathname, process.env.CLUB_SUBDOMEINEN_ACTIEF === '1', () => bestaat)
-  if (besluit.soort === 'niet-van-mij') return null
-  if (besluit.soort === 'omleiden') return NextResponse.redirect(subdomeinUrl(besluit.slug, besluit.rest, search, host), 308)
-  const headers = zonderSlugKop(request)
-  headers.set(SLUG_KOP, besluit.slug)
-  const doel = request.nextUrl.clone()
-  doel.pathname = besluit.pad
-  const response = NextResponse.rewrite(doel, { request: { headers } })
-  if (request.cookies.get(ADRES_COOKIE)?.value !== besluit.slug) {
-    response.cookies.set(ADRES_COOKIE, besluit.slug, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/' })
-  }
-  // Club en de ledenapp zijn nooit voor zoekmachines.
-  response.headers.set('X-Robots-Tag', 'noindex, nofollow')
-  return response
-}
-
-/**
- * De verkoopwebsite van AI Your Gym op aiyourgym.com en www.aiyourgym.com, zie
- * src/lib/aiyourgym/host.ts. Alleen met AIYOURGYM_SITE_ACTIEF=1; zonder die
- * schakelaar, of op elk ander domein, null en gaat alles zoals altijd. Een
- * subdomein van een sportschool is van Club (stap hierboven).
- */
-function aiyourgymSite(request: NextRequest): NextResponse | null {
-  const host = request.headers.get('host')
-  const besluit = beslisAyg(host, request.nextUrl.pathname, siteActief())
-  if (besluit.soort === 'niet-van-mij') return null
-  if (besluit.soort === 'engels-omleiden') return engelsOmleiden(request, besluit.pad)
-  if (besluit.soort === 'omleiden') return schoonOmleiden(request, besluit.pad)
-  const headers = metSitePad(zonderSlugKop(request), besluit.publiek)
-  let response: NextResponse
-  if (besluit.soort === 'door') {
-    response = NextResponse.next({ request: { headers } })
-  } else {
-    const doel = request.nextUrl.clone()
-    doel.pathname = besluit.pad
-    response = NextResponse.rewrite(doel, { request: { headers } })
-    // Een pagina van de website: de omgeving van een sportschool is dan niet meer open
-    // (inloggen op aiyourgym.com/inloggen is weer voor elk account).
-    if (request.cookies.has(ADRES_COOKIE)) response.cookies.delete(ADRES_COOKIE)
-  }
-  // Nog niet in zoekmachines (src/lib/aiyourgym/indexeren.ts); de /aiyourgym-paden op
-  // andere domeinen krijgen dezelfde kop via next.config.ts.
-  if (moetNoindex(host, request.nextUrl.pathname, aygIndexeren())) response.headers.set('X-Robots-Tag', AYG_NOINDEX)
-  return response
-}
-
-/**
- * De website op een ander domein (fitfactorypt.nl): met de site aan bestaat
- * /aiyourgym/... daar niet (een neutrale 404, geen link naar aiyourgym.com).
- * Met de site uit is het de voorvertoning voor Kane; een oud Engels adres
- * onder /aiyourgym/en krijgt dan dezelfde 308 met cookie.
- */
-function aiyourgymElders(request: NextRequest): NextResponse | null {
-  const { pathname } = request.nextUrl
-  if (beslisAygElders(request.headers.get('host'), pathname, siteActief()) === 'verbergen') {
-    return new NextResponse('Niet gevonden', { status: 404, headers: { 'X-Robots-Tag': AYG_NOINDEX, 'content-type': 'text/plain; charset=utf-8' } })
-  }
-  const besluit = beslisAygTaalElders(pathname)
-  return besluit ? engelsOmleiden(request, besluit.pad) : null
-}
-
 export async function proxy(request: NextRequest) {
-  // De boekingswidget (/widget/..., /api/widget/...) eerst: op elk domein behalve
-  // releasev.nl dezelfde plek, met een eigen CSP (src/lib/club/widget/proxy-widget.ts).
-  const widget = await widgetProxy(request)
-  if (widget) return widget
-
-  // aiyourgym.com en de subdomeinen blijven dicht tot de schakelaars aan staan:
-  // nooit de Fit Factory-app op dat domein.
-  if (aygDomeinDicht(request.headers.get('host'), siteActief(), process.env.CLUB_SUBDOMEINEN_ACTIEF === '1')) {
+  if (isAiyourgymHost(request.headers.get('host'))) {
     return new NextResponse('Niet gevonden', { status: 404, headers: { 'X-Robots-Tag': 'noindex, nofollow', 'content-type': 'text/plain; charset=utf-8' } })
   }
-
-  const club = clubOpSubdomein(request)
-  if (club) return club
-
-  const clubPad = await clubOpPad(request)
-  if (clubPad) return clubPad
-
-  const ayg = aiyourgymSite(request)
-  if (ayg) return ayg
-
-  const aygElders = aiyourgymElders(request)
-  if (aygElders) return aygElders
 
   const mentaforce = mentaforceOpReleaseV(request)
   if (mentaforce) return mentaforce

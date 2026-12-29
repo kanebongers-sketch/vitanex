@@ -4,7 +4,7 @@
 // gecontroleerd (alleen bekende push-diensten, zie `leesAbonnement`).
 
 import { NextResponse, type NextRequest } from 'next/server'
-import { kortToestel, leesAbonnement, leesEndpoint } from '@/lib/club/push/abonnement'
+import { kortToestel, leesAbonnement, leesEndpoint } from '@/lib/webpush/abonnement'
 import { GEEN_CACHE, eisZelfdeOorsprong, foutAntwoord, ingelogdeLink } from '@/lib/lifeos/leads/toegang'
 import { bewaarAbonnement, verwijderAbonnement } from '@/lib/lifeos/pt-push/opslag'
 import { ptPubliekeSleutel } from '@/lib/lifeos/pt-push/sleutels'

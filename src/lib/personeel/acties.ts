@@ -9,7 +9,7 @@ import {
   alsObject, isId, leesAfwezig, leesDienst, leesLead, leesMedewerker, leesNotitie, leesProtocol, leesTaak, leesUren,
   LEAD_STATUSSEN, type Uitkomst,
 } from './invoer'
-import { isDatum } from '@/lib/club/rooster/tijd'
+import { isDatum } from '@/lib/personeel/tijd'
 import { SMARTCOM_HOOFDSTUKKEN } from './lagen'
 import { isVestiging } from './vestigingen'
 import { dagSleutelNl } from '@/lib/lifeos/leads/leads'

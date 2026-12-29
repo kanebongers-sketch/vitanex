@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pakUit, zipInhoud } from '@/lib/club/leden/import/zip'
+import { pakUit, zipInhoud } from '@/lib/bestanden/zip'
 import { ruweXlsx } from './tabel-lezen'
 import { bladNaam, crc32, kolomLetters, maakXlsx } from './xlsx-schrijver'
 

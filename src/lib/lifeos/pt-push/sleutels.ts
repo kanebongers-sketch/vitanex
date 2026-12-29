@@ -4,11 +4,11 @@
 //   PT_VAPID_PUBLIC_KEY / PT_VAPID_PRIVATE_KEY / PT_VAPID_SUBJECT
 //   (anders CLUB_VAPID_PUBLIC_KEY / CLUB_VAPID_PRIVATE_KEY / CLUB_VAPID_SUBJECT)
 //   PT_PUSH_ACTIEF = '1' zet versturen aan (standaard uit).
-// De controle van de sleutels zelf staat in `@/lib/club/push/sleutels`.
+// De controle van de sleutels zelf staat in `@/lib/webpush/sleutels`.
 
-import { naarB64u } from '@/lib/club/push/base64url'
-import { leesVapidSleutels } from '@/lib/club/push/sleutels'
-import type { VapidSleutels } from '@/lib/club/push/vapid'
+import { naarB64u } from '@/lib/webpush/base64url'
+import { leesVapidSleutels } from '@/lib/webpush/sleutels'
+import type { VapidSleutels } from '@/lib/webpush/vapid'
 
 type Omgeving = Record<string, string | undefined>
 

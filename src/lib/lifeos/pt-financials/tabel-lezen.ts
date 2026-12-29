@@ -4,9 +4,9 @@
 // hier alle regels volledig en zoekt `zoekKopregel` daarna de echte kop.
 // Gebruikt de ZIP- en werkbladonderdelen van de Club-lezer (geen bibliotheek).
 
-import { decodeerBestand, leesVelden } from '@/lib/club/leden/import/csv'
-import { eersteWerkblad, leesDatumStijlen, leesGedeeldeTeksten, leesWerkblad, XlsxFout } from '@/lib/club/leden/import/xlsx'
-import { isZip, pakUit, zipInhoud, ZipFout } from '@/lib/club/leden/import/zip'
+import { decodeerBestand, leesVelden } from '@/lib/bestanden/csv'
+import { eersteWerkblad, leesDatumStijlen, leesGedeeldeTeksten, leesWerkblad, XlsxFout } from '@/lib/bestanden/xlsx'
+import { isZip, pakUit, zipInhoud, ZipFout } from '@/lib/bestanden/zip'
 
 export interface RuweTabel {
   rijen: string[][]

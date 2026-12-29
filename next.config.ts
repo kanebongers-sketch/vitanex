@@ -2,8 +2,6 @@ import type { NextConfig } from 'next'
 import path from 'path'
 import fs from 'fs'
 import { SITE_VERBORGEN } from './src/lib/site-modus'
-import { aygIndexeren } from './src/lib/aiyourgym/schakelaar'
-import { AYG_NOINDEX } from './src/lib/aiyourgym/indexeren'
 
 // Walk up from __dirname until we find node_modules/next.
 // This makes the config work in both the main checkout and git worktrees.
@@ -61,10 +59,10 @@ function webshopMappen(...deel: string[]): string[] {
 // voor releasev.nl; de webshop krijgt zijn eigen headers (RELEASEV_HEADERS).
 const RELEASEV_HOST = { type: 'host' as const, value: '(www\\.)?releasev\\.(nl|localhost)' }
 
-// Club op een eigen subdomein per sportschool (<slug>.aiyourgym.com, src/lib/club/kern/subdomein.ts).
+// De oude AI Your Gym-domeinen (offline sinds 29-12-2026, src/lib/aiyourgym-offline.ts).
 // Ook daar gelden de MentaForce/LifeOS-redirects niet: /training is daar Club, geen LifeOS.
 const CLUB_HOST = { type: 'host' as const, value: '[a-z0-9-]+\\.(aiyourgym\\.com|club\\.localhost)' }
-// De verkoopwebsite zelf (aiyourgym.com en www, src/lib/aiyourgym/host.ts): ook daar geen
+// Ook de kale naam en lokaal: geen MentaForce/LifeOS/PT-redirects op dat domein.
 // MentaForce/LifeOS/PT-redirects. CLUB_HOST vangt www al; dit ook de kale naam en lokaal.
 const AYG_HOST = { type: 'host' as const, value: '(www\\.)?aiyourgym\\.(com|localhost)' }
 
@@ -269,7 +267,6 @@ const nextConfig: NextConfig = {
       'gyroscope=()',
       'fullscreen=(self)',
     ].join(', ')
-    const aygPermissionsPolicy = permissionsPolicy.replace('camera=()', 'camera=(self)')
 
     const mentaforceHeaders = [
       { key: 'Content-Security-Policy',           value: csp },
@@ -296,51 +293,16 @@ const nextConfig: NextConfig = {
       ...(SITE_VERBORGEN ? [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] : []),
     ]
 
-    // Alleen voor /widget/...: alles van mentaforceHeaders behalve X-Frame-Options,
-    // de CSP (komt uit de proxy) en COOP. CORP cross-origin: het script en de pagina
-    // worden op de site van de sportschool geladen.
-    const widgetHeaders = [
-      { key: 'X-Content-Type-Options',             value: 'nosniff' },
-      { key: 'Referrer-Policy',                    value: 'strict-origin-when-cross-origin' },
-      { key: 'Permissions-Policy',                 value: permissionsPolicy },
-      { key: 'Cross-Origin-Resource-Policy',       value: 'cross-origin' },
-      { key: 'X-Permitted-Cross-Domain-Policies',  value: 'none' },
-      { key: 'X-Robots-Tag',                       value: 'noindex, nofollow' },
-      ...(isProd ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }] : []),
-    ]
-
     return [
       // RELEASE V: eigen headers (andere CSP: Unsplash-foto's, GA4, Meta Pixel)
       { source: '/(.*)', has: [RELEASEV_HOST], headers: releaseVHeaders(isProd) },
-      // De boekingswidget (/widget/..., src/lib/club/widget) mag in een iframe op de
-      // website van een sportschool: daar geen X-Frame-Options en geen algemene CSP.
-      // De CSP met frame-ancestors per sportschool zet src/proxy.ts (widgetProxy).
-      { source: '/((?!widget/).*)', missing: [RELEASEV_HOST], headers: mentaforceHeaders },
-      { source: '/widget/:pad*', missing: [RELEASEV_HOST], headers: widgetHeaders },
-      // AI Your Gym: de camera mag op de eigen pagina's (profielfoto met de webcam,
-      // QR-check-in). Alleen voor dit domein zelf (self), nooit voor een iframe of
-      // andere site; de widget (/widget/...) houdt de camera dicht. Staat na de
-      // regels hierboven: bij dezelfde header wint de laatste.
-      { source: '/((?!widget/).*)', has: [AYG_HOST], headers: [{ key: 'Permissions-Policy', value: aygPermissionsPolicy }] },
-      { source: '/((?!widget/).*)', has: [CLUB_HOST], headers: [{ key: 'Permissions-Policy', value: aygPermissionsPolicy }] },
+      { source: '/(.*)', missing: [RELEASEV_HOST], headers: mentaforceHeaders },
       // MentaForce onder releasev.nl/mentaforce (src/lib/mentaforce/basis.ts) houdt
       // zijn eigen headers (o.a. de CSP voor Supabase). Deze regels staan ná die van
       // de webshop: bij dezelfde header wint de laatste. De rest van releasev.nl
       // houdt de webshop-headers.
       { source: '/mentaforce', has: [RELEASEV_HOST], headers: mentaforceHeaders },
       { source: '/mentaforce/:pad*', has: [RELEASEV_HOST], headers: mentaforceHeaders },
-      // AI Your Gym hoort nog niet in zoekmachines, ook niet als de site actief is
-      // (schakelaar AIYOURGYM_INDEXEREN, src/lib/aiyourgym/indexeren.ts). Op elk
-      // domein voor de /aiyourgym-paden en op aiyourgym.com voor alles. Voor de
-      // Fit Factory-regel hieronder, zodat die op fitfactorypt.nl de strengste blijft.
-      ...(aygIndexeren()
-        ? []
-        : [
-            { source: '/aiyourgym', headers: [{ key: 'X-Robots-Tag', value: AYG_NOINDEX }] },
-            { source: '/aiyourgym/:pad*', headers: [{ key: 'X-Robots-Tag', value: AYG_NOINDEX }] },
-            { source: '/api/aiyourgym/:pad*', headers: [{ key: 'X-Robots-Tag', value: AYG_NOINDEX }] },
-            { source: '/(.*)', has: [AYG_HOST], headers: [{ key: 'X-Robots-Tag', value: AYG_NOINDEX }] },
-          ]),
       // Het Fit Factory-domein hoort NOOIT in zoekmachines, los van de site-modus:
       // het is een besloten team-app met gegevens van leads en klanten. Crawlen
       // blijft toegestaan (zie app/robots.ts), zodat Google deze kop ook ziet.
@@ -349,28 +311,9 @@ const nextConfig: NextConfig = {
         has: [{ type: 'host' as const, value: '(www\\.)?fitfactorypt\\.nl' }],
         headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive, nosnippet, noimageindex' }],
       },
-      // Service worker van de ledenapp (src/components/club/ledenapp-pwa): mag /mijn
-      // beheren en wordt bij elk bezoek opnieuw gecontroleerd op een nieuwe versie.
-      {
-        source: '/club-app/sw.js',
-        headers: [
-          { key: 'Service-Worker-Allowed', value: '/mijn' },
-          { key: 'Cache-Control', value: 'no-cache' },
-        ],
-      },
-      // Het script van de boekingswidget (public/widget/aiyourgym-widget.js): een uur cachen.
-      { source: '/widget/aiyourgym-widget.js', headers: [{ key: 'Cache-Control', value: 'public, max-age=3600' }] },
       // Cache static assets aggressively — alleen in productie.
       // In dev zijn Turbopack-chunknamen stabiel: immutable caching laat de
       // browser dan voor altijd oude code serveren.
-      // Beelden uit public/ kregen max-age=0: de browser vroeg elk beeld bij elk
-      // bezoek opnieuw op. Een dag bewaren, daarna op de achtergrond verversen.
-      ...(isProd
-        ? ['/oefenbeelden/:pad*', '/aiyourgym/avatars/:pad*'].map((source) => ({
-            source,
-            headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
-          }))
-        : []),
       ...(isProd ? [{
         source: '/_next/static/(.*)',
         headers: [

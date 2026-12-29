@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { Bell, BellOff } from 'lucide-react'
-import { isIos } from '@/lib/club/ledenapp-pwa/installeren'
-import { pushStand, sleutelNaarBytes, type PushStand } from '@/lib/club/push/toestel'
+import { isIos } from '@/lib/webpush/installeren'
+import { pushStand, sleutelNaarBytes, type PushStand } from '@/lib/webpush/toestel'
 
 // Meldingen op de telefoon (besluit Kane 23-12-2026). Elke werkdag 's ochtends
 // een korte melding als er iets openstaat: leads opvolgen, startmeting, intake,

@@ -1,6 +1,6 @@
 import { createECDH } from 'node:crypto'
 import { describe, expect, test } from 'vitest'
-import { naarB64u } from '@/lib/club/push/base64url'
+import { naarB64u } from '@/lib/webpush/base64url'
 import { ptPubliekeSleutel, ptVapidSleutels } from './sleutels'
 
 function paar() {

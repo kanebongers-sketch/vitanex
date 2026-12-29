@@ -8,7 +8,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { LeadLink } from '@/lib/lifeos/leads/links'
-import { XlsxFout } from '@/lib/club/leden/import/xlsx'
+import { XlsxFout } from '@/lib/bestanden/xlsx'
 import { ruweCsv, ruweXlsx } from './tabel-lezen'
 import { logAudit } from './audit'
 import type { Vestiging } from './opslag'

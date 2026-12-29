@@ -2,8 +2,8 @@
 // Alles wat via de API binnenkomt gaat eerst hierdoorheen. Een functie per
 // soort invoer; ze geven de schone waarde of een Nederlandse foutzin.
 
-import { isDatum, normaliseerTijd, tijdNaarMinuten } from '@/lib/club/rooster/tijd'
-import { KLEUREN, type Kleur } from '@/lib/club/personeel/typen'
+import { isDatum, normaliseerTijd, tijdNaarMinuten } from '@/lib/personeel/tijd'
+import { KLEUREN, type Kleur } from '@/lib/personeel/kleuren'
 import { isVestiging, type Vestiging } from './vestigingen'
 
 export type Uitkomst<T> = { ok: true; waarde: T } | { ok: false; fout: string }

@@ -3,8 +3,8 @@
 // Gym. Elke query filtert op de eigenaar (user_id).
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { isKleur, standaardKleur } from '@/lib/club/personeel/typen'
-import { isDatum, normaliseerTijd } from '@/lib/club/rooster/tijd'
+import { isKleur, standaardKleur } from '@/lib/personeel/kleuren'
+import { isDatum, normaliseerTijd } from '@/lib/personeel/tijd'
 import type { DagNotitie, RoosterMedewerker, WeekDienst } from './rooster'
 import { isVestiging, type Vestiging } from './vestigingen'
 import { MEDEWERKER_LAGEN, type MedewerkerLaag } from './invoer'

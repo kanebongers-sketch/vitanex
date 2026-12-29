@@ -3,8 +3,8 @@
 // sportschool Fit Factory). Hier alleen kiezen wat een laag ziet en de week
 // samenvatten; plannen en wijzigen blijven bij de regels van Club.
 
-import { plusDagen, tijdNaarMinuten } from '@/lib/club/rooster/tijd'
-import type { Kleur } from '@/lib/club/personeel/typen'
+import { plusDagen, tijdNaarMinuten } from '@/lib/personeel/tijd'
+import type { Kleur } from '@/lib/personeel/kleuren'
 import type { Laag } from './lagen'
 import type { Vestiging } from './vestigingen'
 

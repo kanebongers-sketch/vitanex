@@ -2,7 +2,7 @@
 // Zoals de roosteragenda van Someren (voorbeeld Kane 29-12-2026): elke dienst
 // een blok op zijn tijd; blokken die tegelijk lopen staan naast elkaar.
 
-import { tijdNaarMinuten } from '@/lib/club/rooster/tijd'
+import { tijdNaarMinuten } from '@/lib/personeel/tijd'
 
 export interface TijdItem {
   id: string
