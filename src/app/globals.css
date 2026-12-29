@@ -4847,3 +4847,4 @@ body {
 .lifeos-root.ff .pa-kleur-geel { --pa-kleur: #e3cf5b; }
 .lifeos-root.ff .pa-kleur-lila { --pa-kleur: #a98ad8; }
 .lifeos-root.ff .pa-kleur-zand { --pa-kleur: #c9b28f; }
+.lifeos-root.ff .pa-actie { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin: 0 0 1.25rem; }

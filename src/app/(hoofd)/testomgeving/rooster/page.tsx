@@ -12,6 +12,7 @@ import { TestSchil } from '@/components/personeel/TestSchil'
 import { WeekRaster } from '@/components/personeel/rooster/WeekRaster'
 import { BezettingTabel } from '@/components/personeel/rooster/BezettingTabel'
 import { WeekAgenda } from '@/components/personeel/rooster/WeekAgenda'
+import { CLUB_PAD } from '@/lib/personeel/brug'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
@@ -89,6 +90,12 @@ export default async function TestRooster({ searchParams }: Props) {
       <FfHero beeld="binnen" klein boventitel={`Personeelsapp · ${LAAG_LABEL[laag]}`} titel="Rooster">
         <p className="ff-hero-sub">{ONDERDEEL.rooster.perLaag[laag]}</p>
       </FfHero>
+      {laag !== 'clubcomputer' && (
+        <p className="pa-actie">
+          <Link className="ptd-knop" href={CLUB_PAD.rooster}>Rooster plannen en aanpassen</Link>
+          <span className="ptd-meta">Diensten maken, open diensten, ruilen, ziek melden en uren: in het Fit Factory-gedeelte van AI Your Gym.</span>
+        </p>
+      )}
 
       {demo ? (
         <p className="pa-band pa-band--demo" role="note">
