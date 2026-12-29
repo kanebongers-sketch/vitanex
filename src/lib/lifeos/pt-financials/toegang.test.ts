@@ -6,7 +6,7 @@ import { NAV } from '@/components/lifeos/pt-dashboard/nav-items'
 
 // Bewaker (besluit Kane 23-12-2026): PT Financials is alleen voor Kane en de
 // eigenaren. Een PT'er of clubmanager ziet er NOOIT iets van. Deze test faalt
-// als een pagina of API-route de controle vergeet, als de financiele tabellen
+// als een pagina of API-route de controle vergeet, als de financiële tabellen
 // ergens anders gelezen worden, of als een PT'er of clubmanager een tab krijgt.
 
 const SRC = join(__dirname, '..', '..', '..')
@@ -49,7 +49,7 @@ describe('PT Financials: alleen Kane en de eigenaren', () => {
     }
   })
 
-  test('de financiele tabellen worden alleen in de module gelezen', () => {
+  test('de financiële tabellen worden alleen in de module gelezen', () => {
     const buiten = bestanden(SRC)
       .filter((p) => /from\('pt_fin_/.test(readFileSync(p, 'utf8')))
       .map(rel)

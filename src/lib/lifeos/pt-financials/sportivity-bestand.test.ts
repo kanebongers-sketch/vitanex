@@ -10,7 +10,7 @@ import { herkenKolommen, leesRegels, vestigingVan } from './sportivity'
 const BESTAND = new Uint8Array(readFileSync(join(__dirname, '__fixtures__', 'sportivity-voorbeeld.xlsx')))
 
 describe('Sportivity-export uit een echt Excel-bestand', () => {
-  test('lezen, kolommen herkennen, alleen geincasseerd telt', async () => {
+  test('lezen, kolommen herkennen, alleen geïncasseerd telt', async () => {
     const g = await leesBestand('incasso.xlsx', BESTAND)
     expect(g.ok).toBe(true)
     if (!g.ok) return
@@ -29,7 +29,7 @@ describe('Sportivity-export uit een echt Excel-bestand', () => {
   })
 
   test('CSV met titelregel en puntkomma, Nederlandse bedragen', async () => {
-    const csv = 'Rapport PT januari\n\nNaam;Abonnement;Vestiging;Geincasseerd bedrag;Datum;Status\nTestklant Een;PT 1x;Budel;"1.299,50";31-01-2027;Betaald\nTestklant Twee;PT 2x;Eersel;519,00;31-01-2027;Open\n'
+    const csv = 'Rapport PT januari\n\nNaam;Abonnement;Vestiging;Geïncasseerd bedrag;Datum;Status\nTestklant Een;PT 1x;Budel;"1.299,50";31-01-2027;Betaald\nTestklant Twee;PT 2x;Eersel;519,00;31-01-2027;Open\n'
     const g = await leesBestand('export.csv', new TextEncoder().encode(csv))
     expect(g.ok).toBe(true)
     if (!g.ok) return

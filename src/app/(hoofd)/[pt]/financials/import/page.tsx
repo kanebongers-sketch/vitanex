@@ -51,7 +51,7 @@ async function Historie({ admin, userId }: { admin: import('@supabase/supabase-j
       <div className="ptd-sectiekop"><h2 id="hist-kop">Importhistorie</h2><span>{data.length} imports</span></div>
       <div className="ptd-scroll">
         <table className="ptd-tabel finx-tabel">
-          <thead><tr><th>Bestand</th><th>Geupload</th><th>Door</th><th>Regels</th><th>Nieuw</th><th>Dubbel</th><th>Telt niet</th><th>Omzet (incl. btw)</th><th>Fouten</th></tr></thead>
+          <thead><tr><th>Bestand</th><th>Geüpload</th><th>Door</th><th>Regels</th><th>Nieuw</th><th>Dubbel</th><th>Telt niet</th><th>Omzet (incl. btw)</th><th>Fouten</th></tr></thead>
           <tbody>
             {data.map((i) => {
               const fouten = Array.isArray(i.fouten) ? (i.fouten as { regel: number; klant: string; reden: string }[]) : []

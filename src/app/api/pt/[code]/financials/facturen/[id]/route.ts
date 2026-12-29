@@ -17,7 +17,7 @@ interface Context {
   params: Promise<{ code: string; id: string }>
 }
 
-/** Na finApi: geldige id en de gegevens (categorieen, vestigingen, afgesloten maanden). */
+/** Na finApi: geldige id en de gegevens (categorieën, vestigingen, afgesloten maanden). */
 async function metMeta(t: FinToegang, id: string) {
   if (!isUuid(id)) return foutAntwoord('Deze factuur bestaat niet.', 404)
   const meta = await laadMeta(t.admin, t.link.userId)

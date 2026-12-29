@@ -99,7 +99,7 @@ export function bepaalStatusHints(
 
 // ─── PT-sessies met iemand die niet in je CRM staat ─────────────────────────
 // "Darren PT" in je agenda, maar geen Darren in je CRM: die klant is onzichtbaar
-// voor je weekplanning, het afhaak-signaal en de categorieen. We melden het, zodat
+// voor je weekplanning, het afhaak-signaal en de categorieën. We melden het, zodat
 // je 'm kunt toevoegen. Alleen als er na het wegstrepen van vaste woorden (PT,
 // jouw naam, locaties, "sessie"…) nog iets naam-achtigs overblijft — een kale
 // "PT Budel" is geen onbekende persoon.

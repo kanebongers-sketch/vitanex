@@ -80,7 +80,7 @@ export default async function FacturenPagina({ params, searchParams }: Props) {
               {ai
                 ? 'Na het uploaden worden leverancier, nummer, datums, bedragen, btw en categorie automatisch uitgelezen. Dat is een voorstel: controleer en keur zelf goed.'
                 : 'Automatisch uitlezen staat uit; na het uploaden vul je de gegevens zelf in. Het originele bestand wordt altijd bewaard.'}{' '}
-              Een bestand dat al eerder is geupload wordt geweigerd, en een factuur met hetzelfde nummer van dezelfde leverancier ook.
+              Een bestand dat al eerder is geüpload wordt geweigerd, en een factuur met hetzelfde nummer van dezelfde leverancier ook.
             </p>
           </section>
           <section className="ptd-sectie" aria-labelledby="fac-ctl-kop">

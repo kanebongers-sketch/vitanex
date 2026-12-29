@@ -89,7 +89,7 @@ export async function uploadFactuur(
   const sha256 = bestandHash(bytes)
   const al = await admin.from('pt_fin_facturen').select('id, aangemaakt_op, aangemaakt_door').eq('user_id', link.userId).eq('sha256', sha256).neq('status', 'verwijderd').maybeSingle()
   if (al.error) return DB
-  if (al.data) return { ok: false, fout: `Dit bestand is al geupload op ${new Date(al.data.aangemaakt_op).toLocaleDateString('nl-NL')} door ${al.data.aangemaakt_door}.`, status: 409 }
+  if (al.data) return { ok: false, fout: `Dit bestand is al geüpload op ${new Date(al.data.aangemaakt_op).toLocaleDateString('nl-NL')} door ${al.data.aangemaakt_door}.`, status: 409 }
 
   let excelTekst: string | null = null
   if (soort === 'xlsx') {

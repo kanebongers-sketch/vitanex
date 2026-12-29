@@ -1,6 +1,6 @@
 // ─── PT Financials — een Sportivity-export lezen (PUUR, server) ─────────────
 // Regels (opdracht Kane 23-12-2026):
-//  - alleen echt geincasseerde bedragen tellen als omzet; een actief, gepauzeerd
+//  - alleen echt geïncasseerde bedragen tellen als omzet; een actief, gepauzeerd
 //    of opgezegd abonnement is geen omzet;
 //  - een herhaalde upload mag nooit dubbele omzet geven: elke regel krijgt een
 //    vingerafdruk (klant, datum, bedrag, abonnement, vestiging en het hoeveelste
@@ -19,7 +19,7 @@ export const VELD_LABEL: Record<Veld, string> = {
   klantnummer: 'Klantnummer (optioneel)',
   abonnement: 'Abonnement',
   vestiging: 'Vestiging',
-  bedrag: 'Geincasseerd bedrag',
+  bedrag: 'Geïncasseerd bedrag',
   datum: 'Datum incasso',
   status: 'Status (optioneel)',
   btw: 'Btw-percentage (optioneel)',
@@ -30,7 +30,7 @@ const HERKEN: Record<Veld, RegExp> = {
   klantnummer: /(klantnummer|lidnummer|relatienummer|klant ?id|lid ?id|debiteurnummer)/,
   abonnement: /(abonnement|product|contract|lidmaatschap|pakket|artikel)/,
   vestiging: /(vestiging|locatie|club|filiaal|site)/,
-  bedrag: /(geincasseerd|geincasseerd|ontvangen|betaald bedrag|incasso bedrag|incassobedrag|bedrag betaald|bedrag|totaal)/,
+  bedrag: /(geincasseerd|geïncasseerd|ontvangen|betaald bedrag|incasso bedrag|incassobedrag|bedrag betaald|bedrag|totaal)/,
   datum: /(incassodatum|betaaldatum|datum betaling|betalingsdatum|transactiedatum|boekdatum|datum)/,
   status: /(status|betaalstatus|incassostatus)/,
   btw: /(btw|vat)/,
@@ -92,7 +92,7 @@ export function leesKolommen(ruw: unknown, aantal: number): Kolommen | null {
 const BETAALD = /(betaald|geincasseerd|voldaan|ontvangen|gelukt|succes|paid|completed|afgeboekt)/
 const NIET = /(open|mislukt|storno|gestorneerd|geweigerd|failed|pending|wacht|gepauzeerd|gepauzeer|opgezegd|geannuleerd|niet)/
 
-/** Telt deze status als geincasseerd? Onbekende statussen tellen niet (veilig). */
+/** Telt deze status als geïncasseerd? Onbekende statussen tellen niet (veilig). */
 export function statusTelt(status: string): boolean {
   const s = norm(status)
   if (s === '') return false
@@ -133,7 +133,7 @@ export interface Regel {
   bedragIncl: Cent | null
   btwBp: BtwBp
   status: string | null
-  /** Telt als geincasseerde omzet. */
+  /** Telt als geïncasseerde omzet. */
   telt: boolean
   /** Waarom niet (of null als hij telt). */
   reden: string | null
@@ -160,7 +160,7 @@ export function leesRegels(t: Tabel, k: Kolommen, o: Opties): Regel[] {
     else if (bedragIncl === null) reden = 'Geen geldig bedrag'
     else if (bedragIncl === 0) reden = 'Bedrag is nul'
     else if (!datum) reden = 'Geen geldige datum'
-    else if (status !== null && !statusTelt(status)) reden = `Niet geincasseerd (status "${status || 'leeg'}")`
+    else if (status !== null && !statusTelt(status)) reden = `Niet geïncasseerd (status "${status || 'leeg'}")`
     let vingerafdruk: string | null = null
     if (!reden && datum && bedragIncl !== null) {
       const basis = [sleutel, datum, bedragIncl, norm(abonnement ?? ''), norm(vestigingTekst ?? '')].join('|')

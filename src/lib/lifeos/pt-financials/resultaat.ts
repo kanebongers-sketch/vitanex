@@ -3,7 +3,7 @@
 // periode rekent via `bereken`. Zo zijn alle cijfers overal gelijk.
 //
 // Definities (ook zo te zien op het scherm, `DEFINITIES`):
-//   Omzet           = geincasseerde bedragen uit Sportivity, exclusief btw.
+//   Omzet           = geïncasseerde bedragen uit Sportivity, exclusief btw.
 //   Personeelskosten= bonus + uurloon buiten vaste werktijden + werkgeverslasten
 //                     + vaste extra personeelskosten.
 //   Brutowinst      = omzet − personeelskosten.
@@ -85,7 +85,7 @@ export interface Resultaat {
 }
 
 export const DEFINITIES: readonly { term: string; uitleg: string }[] = [
-  { term: 'Omzet', uitleg: 'Alleen wat via Sportivity echt is geincasseerd, exclusief btw. Abonnementen tellen niet als omzet.' },
+  { term: 'Omzet', uitleg: 'Alleen wat via Sportivity echt is geïncasseerd, exclusief btw. Abonnementen tellen niet als omzet.' },
   { term: 'Personeelskosten', uitleg: 'Bonus per gegeven PT-uur, plus het uurloon voor uren buiten de vaste werktijden, plus werkgeverslasten en vaste extra kosten als die zijn ingesteld.' },
   { term: 'Brutowinst', uitleg: 'Omzet min personeelskosten.' },
   { term: 'Operationeel resultaat', uitleg: 'Brutowinst min de kosten die bij een categorie op "operationeel" staan en de vaste vestigingskosten.' },

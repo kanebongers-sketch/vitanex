@@ -9,7 +9,7 @@ import { laadMeta } from '@/lib/lifeos/pt-financials/opslag'
 import { DEFINITIES } from '@/lib/lifeos/pt-financials/resultaat'
 import { finPagina } from '@/lib/lifeos/pt-financials/toegang'
 
-// /<naam>/financials/instellingen — loon per PT'er, waarschuwingen, kostencategorieen en definities.
+// /<naam>/financials/instellingen — loon per PT'er, waarschuwingen, kostencategorieën en definities.
 
 export default async function InstellingenPagina({ params }: { params: Promise<{ pt: string }> }) {
   const { pt } = await params
@@ -40,7 +40,7 @@ export default async function InstellingenPagina({ params }: { params: Promise<{
       </section>
 
       <section className="ptd-sectie" aria-labelledby="ins-c-kop">
-        <div className="ptd-sectiekop"><h2 id="ins-c-kop">Kostencategorieen</h2><span>bepaal waar kosten meetellen</span></div>
+        <div className="ptd-sectiekop"><h2 id="ins-c-kop">Kostencategorieën</h2><span>bepaal waar kosten meetellen</span></div>
         <CategorieEditor code={t.link.code} categorieen={meta.categorieen} />
       </section>
 

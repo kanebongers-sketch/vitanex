@@ -24,7 +24,7 @@ function invoer(over: Partial<Invoer> = {}): Invoer {
 }
 
 describe('resultaat', () => {
-  test('omzet alleen geincasseerd in de periode, btw apart', () => {
+  test('omzet alleen geïncasseerd in de periode, btw apart', () => {
     const r = bereken(invoer(), { periode: JAN })
     expect(r.omzet).toEqual({ incl: 79800, excl: 24711 + 41240, btw: 5189 + 8660, transacties: 2 })
     expect(r.omzet.excl + r.omzet.btw).toBe(r.omzet.incl)

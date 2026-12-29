@@ -65,7 +65,7 @@ export default async function MedewerkersPagina({ params, searchParams }: Props)
             </tbody>
           </table>
         </div>
-        <p className="ptd-hint">Omzet = geincasseerde bedragen (excl. btw) van klanten die in Sportivity aan deze medewerker gekoppeld zijn. Winstbijdrage = die omzet min zijn personeelskosten. Break-even = de omzet die nodig is om zijn personeelskosten terug te verdienen.</p>
+        <p className="ptd-hint">Omzet = geïncasseerde bedragen (excl. btw) van klanten die in Sportivity aan deze medewerker gekoppeld zijn. Winstbijdrage = die omzet min zijn personeelskosten. Break-even = de omzet die nodig is om zijn personeelskosten terug te verdienen.</p>
       </section>
 
     </>

@@ -1,6 +1,6 @@
 // ─── Testhulp: een in-memory nep-Supabase voor de opslagfuncties ─────────────
 // Alleen voor tests (vitest pakt `*.test.ts`; dit bestand importeert niets van
-// productiecode en wordt nergens anders geimporteerd). Genoeg querybuilder om
+// productiecode en wordt nergens anders geïmporteerd). Genoeg querybuilder om
 // de echte opslagfuncties te laten draaien: select (ook count/head), insert,
 // update, delete, upsert, eq/gte/in, order/limit, single/maybeSingle.
 // Filters werken op de rijen zoals ze in `tabellen` staan; zo bewijst een test

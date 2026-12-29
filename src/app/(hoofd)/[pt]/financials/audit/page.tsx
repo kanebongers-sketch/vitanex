@@ -3,7 +3,7 @@ import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 import { AUDIT_LABEL, type AuditActie } from '@/lib/lifeos/pt-financials/audit'
 import { finPagina } from '@/lib/lifeos/pt-financials/toegang'
 
-// /<naam>/financials/audit — elke wijziging met financiele gevolgen: wie, wat,
+// /<naam>/financials/audit — elke wijziging met financiële gevolgen: wie, wat,
 // wanneer, met de gegevens van voor en na. De database staat wijzigen en
 // wissen van regels niet toe (migratie 507).
 

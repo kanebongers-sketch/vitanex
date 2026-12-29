@@ -10,7 +10,7 @@ export type FactuurStatus = 'geupload' | 'te_controleren' | 'goedgekeurd' | 'ver
 export type Terugkerend = 'eenmalig' | 'maandelijks' | 'jaarlijks'
 
 export const STATUS_LABEL: Record<FactuurStatus, string> = {
-  geupload: 'Geupload',
+  geupload: 'Geüpload',
   te_controleren: 'Te controleren',
   goedgekeurd: 'Goedgekeurd',
   verwijderd: 'Verwijderd',

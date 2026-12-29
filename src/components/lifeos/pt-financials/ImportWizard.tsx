@@ -116,7 +116,7 @@ export function ImportWizard({ code, vestigingen }: { code: string; vestigingen:
       {analyse && kolommen ? (
         <>
           {analyse.alGeimporteerd ? (
-            <p className="ptd-fout" role="alert">Dit bestand is al geimporteerd op {new Date(analyse.alGeimporteerd.op).toLocaleDateString('nl-NL')} door {analyse.alGeimporteerd.door}. Bevestigen kan niet.</p>
+            <p className="ptd-fout" role="alert">Dit bestand is al geïmporteerd op {new Date(analyse.alGeimporteerd.op).toLocaleDateString('nl-NL')} door {analyse.alGeimporteerd.door}. Bevestigen kan niet.</p>
           ) : null}
           {analyse.waarschuwing ? <p className="ptd-fout" role="alert">{analyse.waarschuwing}</p> : null}
           <h3 className="finx-sub">Kolommen controleren</h3>
@@ -131,7 +131,7 @@ export function ImportWizard({ code, vestigingen }: { code: string; vestigingen:
               </label>
             ))}
           </div>
-          <p className="ptd-hint">Alleen regels met een geincasseerd bedrag tellen als omzet. Staat er een statuskolom, dan tellen alleen statussen als &quot;betaald&quot; of &quot;geincasseerd&quot;; gepauzeerd, opgezegd, open of mislukt telt niet.</p>
+          <p className="ptd-hint">Alleen regels met een geïncasseerd bedrag tellen als omzet. Staat er een statuskolom, dan tellen alleen statussen als &quot;betaald&quot; of &quot;geïncasseerd&quot;; gepauzeerd, opgezegd, open of mislukt telt niet.</p>
 
           <dl className="finx-rij3 finx-samenvatting">
             <div><dt>Nieuw</dt><dd>{analyse.totaal.nieuw}</dd></div>

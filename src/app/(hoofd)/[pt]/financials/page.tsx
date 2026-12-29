@@ -23,7 +23,7 @@ export default async function FinDashboard({ params, searchParams }: Props) {
   const [{ pt }, zoek] = await Promise.all([params, searchParams])
   const u = await finContext(pt, zoek)
   if (u.staat === 'uitgelogd') return null
-  if (u.staat === 'fout') return <Foutmelding bericht="De financiele gegevens konden niet geladen worden. Vernieuw de pagina." />
+  if (u.staat === 'fout') return <Foutmelding bericht="De financiële gegevens konden niet geladen worden. Vernieuw de pagina." />
   const { meta, filters: f, invoer, reeks, link, admin } = u.ctx
 
   const basisFilter = { vestiging: f.vestiging, persoonId: f.pt, categorieId: f.categorie }
@@ -62,7 +62,7 @@ export default async function FinDashboard({ params, searchParams }: Props) {
       {geenData ? (
         <section className="ptd-sectie">
           <p className="ptd-leeg">
-            Er zijn in deze periode nog geen geincasseerde bedragen of kosten. Begin met een <Link className="ptd-link" href={`/${link.code}/financials/import`}>Sportivity-import</Link> en stel het <Link className="ptd-link" href={`/${link.code}/financials/instellingen`}>loon per PT&apos;er</Link> in.
+            Er zijn in deze periode nog geen geïncasseerde bedragen of kosten. Begin met een <Link className="ptd-link" href={`/${link.code}/financials/import`}>Sportivity-import</Link> en stel het <Link className="ptd-link" href={`/${link.code}/financials/instellingen`}>loon per PT&apos;er</Link> in.
           </p>
         </section>
       ) : null}
@@ -70,7 +70,7 @@ export default async function FinDashboard({ params, searchParams }: Props) {
       <Ontbreekt r={r} code={link.code} />
 
       <section className="finx-kpis" aria-label="Kerncijfers">
-        <Kpi label={`Geincasseerde omzet (${f.btw === 'incl' ? 'incl.' : 'excl.'} btw)`} waarde={euro(omzetTonen)} sub={`${r.omzet.transacties} incasso's`} accent />
+        <Kpi label={`Geïncasseerde omzet (${f.btw === 'incl' ? 'incl.' : 'excl.'} btw)`} waarde={euro(omzetTonen)} sub={`${r.omzet.transacties} incasso's`} accent />
         <Kpi label="Personeelskosten" waarde={euro(r.personeel.totaal)} sub={`${Math.round(((r.personeel.minutenBinnen + r.personeel.minutenBuiten) / 60) * 10) / 10} PT-uur`} />
         <Kpi label="Bonuskosten" waarde={euro(r.personeel.bonus)} />
         <Kpi label="Overige kosten" waarde={euro(overig)} sub="exclusief btw" />

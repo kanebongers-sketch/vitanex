@@ -170,7 +170,7 @@ export function kort(item: KennisItem): KennisItemKort {
   return { ...rest, aantalSecties: secties.length }
 }
 
-/** Per categorie in vaste volgorde; lege categorieen vallen weg. Volgorde binnen blijft. */
+/** Per categorie in vaste volgorde; lege categorieën vallen weg. Volgorde binnen blijft. */
 export function perCategorie<T extends { categorie: KennisCategorie }>(items: readonly T[]): { categorie: KennisCategorie; label: string; items: T[] }[] {
   return KENNIS_CATEGORIEEN.map((categorie) => ({ categorie, label: CATEGORIE_LABEL[categorie], items: items.filter((i) => i.categorie === categorie) })).filter(
     (g) => g.items.length > 0,
@@ -221,7 +221,7 @@ export interface ZoekTreffer {
   score: number
 }
 
-/** Kleine letters, zonder accenten ("Caseine" → "caseine"), met per teken de oorspronkelijke index. */
+/** Kleine letters, zonder accenten ("Caseïne" → "caseine"), met per teken de oorspronkelijke index. */
 export function normaliseer(s: string): { norm: string; bron: number[] } {
   let norm = ''
   const bron: number[] = []

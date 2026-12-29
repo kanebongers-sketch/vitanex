@@ -3,8 +3,8 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 // Besluit Kane 29-12-2026: "Geen accent nergens" in de Fit Factory-app (PT-app
-// en personeelsapp): geen klemtoon-accenten en geen trema's, ook niet op "een".
-// Tests die juist accenten in invoer controleren (namen, bestandsnamen) mogen.
+// en personeelsapp): geen klemtoon-accenten, ook niet op "een". Trema's blijven
+// wel (kopiëren, financiële). Tests die accenten in invoer controleren mogen.
 
 const MAPPEN = [
   'src/lib/personeel', 'src/components/personeel', 'src/app/(hoofd)/testomgeving', 'src/app/(hoofd)/[pt]',
@@ -15,7 +15,7 @@ const MAPPEN = [
   'src/components/lifeos/pt-eigenaar', 'src/components/lifeos/pt-financials', 'src/components/lifeos/pt-groei',
   'src/components/lifeos/pt-kleding', 'src/components/lifeos/pt-team', 'src/components/lifeos/pt-uren',
 ]
-const ACCENT = /[éëèêáäàâóöôúüûíïîÉËÈÊÁÄÀÓÖÚÜÍÏ]/
+const ACCENT = /[éèêáàâóòôúùûíìîÉÈÊÁÀÂÓÒÔÚÙÛÍÌÎ]/
 
 function bestanden(map: string): string[] {
   return readdirSync(map).flatMap((naam) => {
@@ -26,7 +26,7 @@ function bestanden(map: string): string[] {
 }
 
 describe('geen accenten in de Fit Factory-app', () => {
-  it('geen klemtoon-accenten of trema\'s in code en teksten', () => {
+  it('geen klemtoon-accenten in code en teksten', () => {
     const fout = MAPPEN.flatMap(bestanden).flatMap((pad) =>
       readFileSync(pad, 'utf8').split('\n').flatMap((regel, i) => (ACCENT.test(regel) ? [`${pad}:${i + 1}: ${regel.trim().slice(0, 80)}`] : [])))
     expect(fout).toEqual([])

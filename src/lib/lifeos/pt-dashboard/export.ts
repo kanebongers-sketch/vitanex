@@ -1,7 +1,7 @@
 // ─── PT-team — CSV-export voor Kane (PUUR) ──────────────────────────────────
 // Leads en PT-klanten van het hele team als CSV, met dezelfde kolommen als de
 // oude Excel-tracker. Geschreven voor Excel NL: UTF-8 met BOM (anders worden
-// e/e rommel), puntkomma als scheidingsteken, CRLF-regeleinden, datums als
+// e/ë rommel), puntkomma als scheidingsteken, CRLF-regeleinden, datums als
 // dd-mm-jjjj.
 //
 // Veiligheid: PT'ers vullen de velden zelf in. Een cel die met = + - @ (of een
