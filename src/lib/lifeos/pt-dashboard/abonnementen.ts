@@ -1,6 +1,7 @@
 // ─── Fit Factory PT — abonnementen en klanten (PUUR) ────────────────────────
-// Bron: "Fit Factory Personal Training Abonnementen 2026" (pdf). Prijzen per maand,
-// incl. btw; Eersel wijkt af. Elk abonnement: 3 maanden vast, daarna maandelijks
+// Prijzen per maand, incl. btw; Eersel 19 euro hoger. Tarieven 2027 (besluit
+// Kane 29-12-2026: 1x 310, 2x 510, duo 1x 410, duo 2x 610), per direct voor
+// iedereen, ook in eerdere maanden. Elk abonnement: 3 maanden vast, daarna maandelijks
 // opzegbaar met een opzegtermijn van één volledige kalendermaand.
 // Prijswijziging? Alleen hier aanpassen.
 
@@ -22,10 +23,10 @@ interface AbonnementInfo {
 }
 
 export const ABONNEMENT: Record<Abonnement, AbonnementInfo> = {
-  '1x': { label: '1x per week', kort: '1x p/w', prijs: 299, prijsEersel: 319, duo: false, sessiesPerWeek: 1 },
-  '2x': { label: '2x per week', kort: '2x p/w', prijs: 499, prijsEersel: 519, duo: false, sessiesPerWeek: 2 },
-  duo_1x: { label: 'Duo · 1x per week', kort: 'Duo 1x', prijs: 399, prijsEersel: 419, duo: true, sessiesPerWeek: 1 },
-  duo_2x: { label: 'Duo · 2x per week', kort: 'Duo 2x', prijs: 599, prijsEersel: 619, duo: true, sessiesPerWeek: 2 },
+  '1x': { label: '1x per week', kort: '1x p/w', prijs: 310, prijsEersel: 329, duo: false, sessiesPerWeek: 1 },
+  '2x': { label: '2x per week', kort: '2x p/w', prijs: 510, prijsEersel: 529, duo: false, sessiesPerWeek: 2 },
+  duo_1x: { label: 'Duo · 1x per week', kort: 'Duo 1x', prijs: 410, prijsEersel: 429, duo: true, sessiesPerWeek: 1 },
+  duo_2x: { label: 'Duo · 2x per week', kort: 'Duo 2x', prijs: 610, prijsEersel: 629, duo: true, sessiesPerWeek: 2 },
   // De volgende staan niet in de abonnementen-pdf, wel in het PT-dashboard (Excel)
   // van Fit Factory. Bij challenge en coaching is het aantal sessies per week
   // niet bekend: ze tellen niet mee in "sessies per week".
@@ -315,7 +316,7 @@ export function euro(n: number): string {
   return new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n)
 }
 
-/** "2x per week · Eersel · €519 p/m". Zonder `toonPrijs` (PT'ers zien geen bedragen) valt de prijs weg. */
+/** "2x per week · Eersel · €529 p/m". Zonder `toonPrijs` (PT'ers zien geen bedragen) valt de prijs weg. */
 export function abonnementRegel(k: Pick<PtKlant, 'abonnement' | 'club'> & { prijsAfwijkend?: number | null }, toonPrijs = true): string {
   const basis = `${ABONNEMENT[k.abonnement].label} · ${CLUB_LABEL[k.club]}`
   if (!toonPrijs) return basis

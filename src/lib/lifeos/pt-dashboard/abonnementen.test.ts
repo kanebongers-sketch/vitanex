@@ -8,14 +8,14 @@ const klant = (over: Partial<PtKlant> = {}): PtKlant => ({
   startdatum: '2026-09-01', status: 'actief', opgezegdOp: null, notitie: null, leadId: null, prijsAfwijkend: null, stopReden: null, referralGevraagdOp: null, bevrorenVan: null, bevrorenTot: null, ...over,
 })
 
-describe('prijzen (Fit Factory PT 2026)', () => {
+describe('prijzen (Fit Factory PT 2027)', () => {
   test('standaard en Eersel', () => {
-    expect(maandprijs('1x', 'budel')).toBe(299)
-    expect(maandprijs('1x', 'eersel')).toBe(319)
-    expect(maandprijs('2x', 'oisterwijk')).toBe(499)
-    expect(maandprijs('2x', 'eersel')).toBe(519)
-    expect(maandprijs('duo_1x', 'bladel')).toBe(399)
-    expect(maandprijs('duo_2x', 'eersel')).toBe(619)
+    expect(maandprijs('1x', 'budel')).toBe(310)
+    expect(maandprijs('1x', 'eersel')).toBe(329)
+    expect(maandprijs('2x', 'oisterwijk')).toBe(510)
+    expect(maandprijs('2x', 'eersel')).toBe(529)
+    expect(maandprijs('duo_1x', 'bladel')).toBe(410)
+    expect(maandprijs('duo_2x', 'eersel')).toBe(629)
   })
 })
 
@@ -53,7 +53,7 @@ describe('samenvatting', () => {
     )
     expect(s.lopend).toBe(3)
     expect(s.bevroren).toBe(1)
-    expect(s.maandwaarde).toBe(519 + 399)
+    expect(s.maandwaarde).toBe(529 + 410)
     expect(s.personen).toBe(4)
     expect(s.sessiesPerWeek).toBe(3)
     expect(s.vastBijnaKlaar.map((k) => k.id)).toEqual(['a'])
@@ -90,9 +90,9 @@ describe('afwijkende prijs en reden van stoppen', () => {
   const basis = { naam: 'Stefanie', club: 'eindhoven', abonnement: '1x', startdatum: '2026-09-01', status: 'actief' }
 
   test('klantPrijs: afwijkend gaat voor de standaard; de maandwaarde telt ermee', () => {
-    expect(klantPrijs(klant({ abonnement: '1x', club: 'budel' }))).toBe(299)
+    expect(klantPrijs(klant({ abonnement: '1x', club: 'budel' }))).toBe(310)
     expect(klantPrijs(klant({ abonnement: '1x', club: 'budel', prijsAfwijkend: 249 }))).toBe(249)
-    expect(vatKlantenSamen([klant({ prijsAfwijkend: 249 }), klant({ id: 'b' })], '2026-10-08').maandwaarde).toBe(249 + 299)
+    expect(vatKlantenSamen([klant({ prijsAfwijkend: 249 }), klant({ id: 'b' })], '2026-10-08').maandwaarde).toBe(249 + 310)
   })
 
   test('zonderPrijs: een PT\'er krijgt de afwijkende prijs nooit mee', () => {

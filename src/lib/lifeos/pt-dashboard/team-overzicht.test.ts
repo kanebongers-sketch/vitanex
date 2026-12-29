@@ -22,7 +22,7 @@ describe('team-overzicht', () => {
       '2026-10-08',
       new Map([['joey', { leadsPerWeek: 5, klantenPerMaand: null, abonnementen: 8, notitie: 'Referrals vragen' }]]),
     )
-    expect(t.rijen[0]).toMatchObject({ naam: 'Joey', teLaat: 1, klantenLopend: 1, maandwaarde: 519, laatsteLead: '2026-10-07' })
+    expect(t.rijen[0]).toMatchObject({ naam: 'Joey', teLaat: 1, klantenLopend: 1, maandwaarde: 529, laatsteLead: '2026-10-07' })
     expect(t.rijen[0].doelen).toEqual({ leadsPerWeek: 5, klantenPerMaand: null, abonnementen: 8, notitie: 'Referrals vragen' })
     expect(t.rijen[0].leads.conversie).toBe(50)
     expect(t.rijen[1]).toMatchObject({ naam: 'Luna', klantenLopend: 0, laatsteLead: null, doelen: null })
@@ -69,8 +69,8 @@ describe('perVestiging', () => {
       '2026-10-08',
     )
     expect(rijen).toEqual([
-      { club: 'budel', lopend: 2, personen: 3, bevroren: 0, maandwaarde: 299 + 299 },
-      { club: 'eersel', lopend: 1, personen: 1, bevroren: 0, maandwaarde: 519 },
+      { club: 'budel', lopend: 2, personen: 3, bevroren: 0, maandwaarde: 310 + 299 },
+      { club: 'eersel', lopend: 1, personen: 1, bevroren: 0, maandwaarde: 529 },
     ])
   })
 })
