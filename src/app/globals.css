@@ -4990,3 +4990,24 @@ body {
 .lifeos-root.ff .pa-plan-dienst small { color: var(--text-3); }
 .lifeos-root.ff .pa-plan-dienst .ptd-knop { justify-self: start; }
 .lifeos-root.ff .pa-plan-leeg { font-size: 13px; padding: 4px 0; }
+/* Personeelsapp: uren */
+.lifeos-root.ff .pa-uren-dienst { display: grid; gap: 10px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); }
+.lifeos-root.ff .pa-uren-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.lifeos-root.ff .pa-uren-form .ptd-veld { flex: 0 1 120px; }
+.lifeos-root.ff .pa-uren-form .pa-uren-opm { flex: 1 1 200px; }
+.lifeos-root.ff .pa-tabel-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-card); padding: 4px 12px; }
+.lifeos-root.ff .pa-rechten td, .lifeos-root.ff .pa-rechten thead th { text-align: center; }
+.lifeos-root.ff .pa-rechten thead th:first-child, .lifeos-root.ff .pa-rechten tbody th { text-align: left; }
+.lifeos-root.ff .pa-rechten thead a { color: var(--brand); text-decoration: none; }
+.lifeos-root.ff .pa-beheer-groep { display: grid; gap: 8px; margin-top: 14px; }
+.lifeos-root.ff .pa-beheer-groep h3 { margin: 0; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
+/* Personeelsapp: vandaag */
+.lifeos-root.ff .pa-voortgang { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--text-3) 25%, transparent); overflow: hidden; }
+.lifeos-root.ff .pa-voortgang span { display: block; height: 100%; background: var(--brand); transform-origin: left; transition: transform .4s cubic-bezier(.16,1,.3,1); }
+.lifeos-root.ff .pa-vandaag-twee { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.lifeos-root.ff .pa-vandaag-twee .ptd-knop { justify-self: start; display: inline-flex; align-items: center; gap: 8px; }
+.lifeos-root.ff .pa-groot { margin: 0; font-family: var(--ff-barlow); font-size: 48px; line-height: 1; }
+.lifeos-root.ff .pa-groot small { font-family: inherit; font-size: 18px; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; }
+.lifeos-root.ff .pa-mededelingen { display: grid; gap: 6px; padding: 14px 18px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--brand) 50%, transparent); background: color-mix(in srgb, var(--brand) 8%, var(--bg-card)); }
+.lifeos-root.ff .pa-mededelingen p { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .lifeos-root.ff .pa-voortgang span { transition: none; } }

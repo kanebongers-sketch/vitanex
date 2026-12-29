@@ -48,7 +48,7 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
   rooster: {
     titel: 'Rooster',
     kort: 'Diensten per vestiging, ruilen en open diensten.',
-    bron: 'Personeelsrooster uit AI Your Gym',
+    bron: 'Rooster van de personeelsapp',
     perLaag: {
       regio: 'Alle roosters, bezetting per vestiging, gaten in de week.',
       clubmanager: 'Rooster van de eigen vestiging maken en publiceren, ruilen goedkeuren.',
@@ -59,9 +59,9 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
   uren: {
     titel: 'Uren',
     kort: 'Gewerkte uren doorgeven en goedkeuren.',
-    bron: 'PT-uren uit de PT-app plus urenadministratie uit AI Your Gym',
+    bron: 'Uren uit het rooster, per periode van de 21e tot en met de 20e',
     perLaag: {
-      regio: 'Uren van iedereen per periode, goedgekeurd of open, export voor de administratie.',
+      regio: 'Uren van iedereen per periode, goedkeuren, exporteren voor de administratie en als verwerkt markeren.',
       clubmanager: 'Uren van de eigen vestiging controleren en goedkeuren.',
       trainer: 'Eigen uren doorgeven per periode (21e tot en met de 20e).',
     },
@@ -69,7 +69,7 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
   taken: {
     titel: 'Taken en poetsrooster',
     kort: 'Dagelijkse taken, afsluitronde en poetsrooster.',
-    bron: 'Taken en poetslijsten uit AI Your Gym (Excel van Budel)',
+    bron: 'De takenlijst van Budel, bij alle vestigingen',
     perLaag: {
       regio: 'Per vestiging hoeveel taken af zijn, week en maand.',
       clubmanager: 'Takenlijsten en poetsrooster van de eigen vestiging instellen.',
@@ -111,7 +111,7 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
   team: {
     titel: 'Team',
     kort: 'Medewerkers, functies en contactgegevens.',
-    bron: 'Medewerkers en rollen uit AI Your Gym',
+    bron: 'Medewerkers uit de PT-app en zelf toegevoegd',
     perLaag: {
       regio: 'Iedereen van alle vestigingen, accounts aanmaken.',
       clubmanager: 'Het team van de eigen vestiging.',
@@ -120,7 +120,7 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
   vestigingen: {
     titel: 'Vestigingen',
     kort: 'De 8 clubs met adres, openingstijden en bemande uren.',
-    bron: 'Vestigingen van Fit Factory uit AI Your Gym',
+    bron: 'De 8 vestigingen van Fit Factory',
     perLaag: {
       regio: 'Alle 8 vestigingen, club check per vestiging.',
       clubmanager: 'De eigen vestiging.',
@@ -129,9 +129,9 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
   beheer: {
     titel: 'Beheer',
     kort: 'Accounts, lagen, clubcomputers en rechten.',
-    bron: 'Rollenmodel uit AI Your Gym',
+    bron: 'Lagen en rechten van de personeelsapp',
     perLaag: {
-      regio: 'Accounts en lagen toekennen, een clubcomputer per vestiging koppelen.',
+      regio: 'Wie welke laag heeft, wat elke laag ziet en wie klaar is om in te loggen.',
     },
   },
 }
