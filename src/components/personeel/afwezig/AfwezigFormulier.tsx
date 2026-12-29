@@ -3,17 +3,20 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { useActie } from '../useActie'
 
-// Ziek melden of verlof aanvragen. Ziek: einddatum mag leeg (loopt door tot
-// beter gemeld); de diensten in die periode komen open in het rooster.
+// Ziek melden of verlof aanvragen. Ziek melden gaat altijd eerst telefonisch
+// bij de clubmanager (besluit Kane 29-12-2026); die zet het daarna hier in.
+// Trainers zien daarom alleen verlof (`alleenVerlof`). Ziek: einddatum mag
+// leeg (loopt door tot beter gemeld); de diensten komen open in het rooster.
 
 interface Props {
   mensen: readonly { id: string; naam: string }[]
   vandaag: string
+  alleenVerlof?: boolean
 }
 
-export function AfwezigFormulier({ mensen, vandaag }: Props) {
+export function AfwezigFormulier({ mensen, vandaag, alleenVerlof = false }: Props) {
   const { doe, bezig, fout } = useActie('afwezig')
-  const [soort, setSoort] = useState<'ziek' | 'verlof'>('ziek')
+  const [soort, setSoort] = useState<'ziek' | 'verlof'>(alleenVerlof ? 'verlof' : 'ziek')
   const [klaar, setKlaar] = useState<string | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
 
@@ -30,11 +33,12 @@ export function AfwezigFormulier({ mensen, vandaag }: Props) {
 
   return (
     <form ref={formRef} className="pa-paneel ptd-form" onSubmit={opslaan} aria-labelledby="pa-afw-kop">
-      <h2 id="pa-afw-kop">{soort === 'ziek' ? 'Ziek melden' : 'Verlof aanvragen'}</h2>
-      <div className="ptd-keuzes" role="group" aria-label="Soort">
+      <h2 id="pa-afw-kop">{soort === 'ziek' ? 'Ziekmelding invoeren' : 'Verlof aanvragen'}</h2>
+      {alleenVerlof ? null : <div className="ptd-keuzes" role="group" aria-label="Soort">
         <button type="button" className="ptd-chip" aria-pressed={soort === 'ziek'} onClick={() => setSoort('ziek')}>Ziek</button>
         <button type="button" className="ptd-chip" aria-pressed={soort === 'verlof'} onClick={() => setSoort('verlof')}>Verlof</button>
-      </div>
+      </div>}
+      {soort === 'ziek' ? <p className="ptd-hint">Vul dit in nadat de medewerker je gebeld heeft. Ziek melden gaat nooit via de app.</p> : null}
       <div className="pa-velden">
         <label className="ptd-veld pa-veld-breed">
           <span>Wie</span>
@@ -59,7 +63,7 @@ export function AfwezigFormulier({ mensen, vandaag }: Props) {
       {fout ? <p className="ptd-fout" role="alert">{fout}</p> : null}
       {klaar ? <p className="ptd-hint" role="status">{klaar}</p> : null}
       <div className="ptd-acties">
-        <button type="submit" className="ptd-knop ptd-knop--primair" disabled={bezig}>{bezig ? 'Bezig…' : soort === 'ziek' ? 'Ziek melden' : 'Aanvragen'}</button>
+        <button type="submit" className="ptd-knop ptd-knop--primair" disabled={bezig}>{bezig ? 'Bezig…' : soort === 'ziek' ? 'Ziekmelding opslaan' : 'Aanvragen'}</button>
       </div>
     </form>
   )

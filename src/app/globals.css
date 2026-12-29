@@ -5024,3 +5024,34 @@ body {
 .lifeos-root.ff .pa-feestlijst { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .lifeos-root.ff .pa-feestlijst li { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-card); }
 .lifeos-root.ff .pa-feestlijst span { color: var(--text-3); font-size: 13.5px; }
+/* Personeelsapp: notities, clubzaken, bellen bij ziek */
+.lifeos-root.ff .pa-notitie-balk { justify-content: space-between; align-items: center; }
+.lifeos-root.ff .pa-zoek { flex: 1 1 260px; max-width: 520px; }
+.lifeos-root.ff .pa-zoek .ptd-invoer { width: 100%; }
+.lifeos-root.ff .pa-notities { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.lifeos-root.ff .pa-notitie { display: grid; gap: 8px; height: 100%; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); color: inherit; text-decoration: none; transition: border-color .15s ease, transform .15s ease; }
+.lifeos-root.ff .pa-notitie:hover { border-color: var(--brand); transform: translateY(-1px); }
+.lifeos-root.ff .pa-notitie:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.lifeos-root.ff .pa-notitie-kop { display: flex; gap: 8px; align-items: center; }
+.lifeos-root.ff .pa-notitie-tekst { color: var(--text-2); font-size: 14px; line-height: 1.5; }
+.lifeos-root.ff .pa-notitie small { color: var(--text-3); font-size: 12.5px; }
+.lifeos-root.ff .pa-bel { display: grid; gap: 10px; border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); }
+.lifeos-root.ff .pa-bel h2 { margin: 0; }
+.lifeos-root.ff .pa-bel p { margin: 0; color: var(--text-2); }
+.lifeos-root.ff .pa-bel .ptd-knop { display: inline-flex; gap: 8px; align-items: center; }
+.lifeos-root.ff .pa-cz-lijst { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.lifeos-root.ff .pa-cz { display: grid; gap: 8px; }
+.lifeos-root.ff .pa-cz--spoed { border-color: var(--status-warning); }
+.lifeos-root.ff .pa-cz-kop { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.lifeos-root.ff .pa-cz-kop strong { flex: 1 1 200px; }
+.lifeos-root.ff .pa-cz-tekst { margin: 0; white-space: pre-line; color: var(--text-2); }
+.lifeos-root.ff .pa-cz-reactie { margin: 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--brand) 8%, transparent); }
+.lifeos-root.ff .pa-cz-acties { display: grid; gap: 8px; }
+.lifeos-root.ff .pa-tegel-link { color: inherit; text-decoration: none; border-radius: 16px; }
+.lifeos-root.ff .pa-tegel-link[aria-current="true"] .ptd-tegel { border-color: var(--brand); }
+.lifeos-root.ff .pa-tegel-link:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.lifeos-root.ff .pa-routes { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.lifeos-root.ff .pa-route h3 { margin: 0; }
+.lifeos-root.ff .pa-route-mensen { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 220px; overflow-y: auto; }
+.lifeos-root.ff .pa-route-mensen legend { font-size: 13px; color: var(--text-3); margin-bottom: 6px; }
+.lifeos-root.ff .pa-route-mensen small { color: var(--text-3); }

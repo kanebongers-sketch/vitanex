@@ -15,6 +15,7 @@ import { deelIn, vanVestiging } from '@/lib/personeel/afwezig'
 import { dagenVanWeek, maandagVan, plusDagen } from '@/lib/personeel/tijd'
 import { dagLang } from '@/lib/personeel/taken-weergave'
 import { feestdagOp, komendeFeestdagen } from '@/lib/personeel/feestdagen'
+import { BelClubmanager } from '@/components/personeel/afwezig/BelClubmanager'
 import { TestSchil } from '@/components/personeel/TestSchil'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
@@ -84,6 +85,11 @@ export default async function TestVandaag({ searchParams }: Props) {
       <FfHero beeld="team" boventitel={`${dagLang(vandaag)}${feestdagOp(vandaag) ? ` · ${feestdagOp(vandaag)}` : ''} · ${vestiging ? VESTIGING_LABEL[vestiging] : 'Alle vestigingen'}`} titel="Vandaag">
         <p className="ff-hero-sub">{LAAG_UITLEG[laag]}</p>
       </FfHero>
+
+      {vestiging && (laag === 'trainer' || laag === 'clubcomputer') ? (
+        <BelClubmanager vestiging={VESTIGING_LABEL[vestiging]}
+          managers={rooster.medewerkers.filter((m) => m.actief && m.laag === 'clubmanager' && m.vestigingen.includes(vestiging)).map((m) => ({ id: m.id, naam: m.naam, telefoon: m.telefoon }))} />
+      ) : null}
 
       <div className="ptd-tegels">
         <Tegel getal={String(totaal.werk.length)} label="Werken vandaag" uitleg="ingeplande diensten" />

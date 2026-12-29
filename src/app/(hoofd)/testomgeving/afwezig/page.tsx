@@ -14,6 +14,7 @@ import { GeenToegang } from '@/components/personeel/GeenToegang'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
+import { BelClubmanager } from '@/components/personeel/afwezig/BelClubmanager'
 import { AfwezigFormulier } from '@/components/personeel/afwezig/AfwezigFormulier'
 import { BesluitKnoppen, BeterKnop } from '@/components/personeel/afwezig/AfwezigActies'
 
@@ -86,7 +87,10 @@ export default async function TestAfwezig({ searchParams }: Props) {
         <Tegel getal={String(d.verlof.length)} label="Verlof gepland" uitleg="loopt of komt nog" />
       </div>
 
-      <AfwezigFormulier mensen={mensen.map((m) => ({ id: m.id, naam: m.naam }))} vandaag={vandaag} />
+      {laag === 'trainer' && vestiging ? (
+        <BelClubmanager vestiging={VESTIGING_LABEL[vestiging]} managers={mensen.filter((m) => m.laag === 'clubmanager').map((m) => ({ id: m.id, naam: m.naam, telefoon: m.telefoon }))} />
+      ) : null}
+      <AfwezigFormulier mensen={mensen.map((m) => ({ id: m.id, naam: m.naam }))} vandaag={vandaag} alleenVerlof={laag === 'trainer'} />
 
       <Lijst titel="Nu ziek" uitleg="tot iemand beter is gemeld" items={d.ziek} leeg="Niemand ziek gemeld."
         render={(a) => <Rij key={a.id} a={a} wie={wie.get(a.medewerkerId)} vandaag={vandaag} acties={magBeslissen ? <BeterKnop id={a.id} vandaag={vandaag} /> : undefined} />} />

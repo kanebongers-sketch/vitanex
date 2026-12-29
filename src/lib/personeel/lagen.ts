@@ -28,7 +28,7 @@ export function isLaag(v: unknown): v is Laag {
   return typeof v === 'string' && (LAGEN as readonly string[]).includes(v)
 }
 
-export const ONDERDELEN = ['rooster', 'uren', 'taken', 'smartcom', 'pt', 'afwezig', 'team', 'vestigingen', 'beheer'] as const
+export const ONDERDELEN = ['rooster', 'uren', 'taken', 'notities', 'smartcom', 'pt', 'afwezig', 'clubzaken', 'team', 'vestigingen', 'beheer'] as const
 export type Onderdeel = (typeof ONDERDELEN)[number]
 
 export function isOnderdeel(v: unknown): v is Onderdeel {
@@ -77,6 +77,17 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
       clubcomputer: 'Taken van vandaag afvinken met je naam.',
     },
   },
+  notities: {
+    titel: 'Notities',
+    kort: 'Een notitieboek per club, plus een voor personal training.',
+    bron: 'Nieuw',
+    perLaag: {
+      regio: 'Alle notitieboeken: 8 vestigingen en PT.',
+      clubmanager: 'Notitieboek van de eigen vestiging: schrijven, vastzetten, opruimen.',
+      trainer: 'Notitieboek van de eigen vestiging en van PT lezen en aanvullen.',
+      clubcomputer: 'Notitieboek van de club lezen en aanvullen.',
+    },
+  },
   smartcom: {
     titel: 'Smartcom',
     kort: 'Alle protocollen van Fit Factory: abonnementen, ziek melden, openen en sluiten.',
@@ -100,12 +111,21 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
   },
   afwezig: {
     titel: 'Ziek en verlof',
-    kort: 'Ziek melden, beter melden en verlof aanvragen.',
+    kort: 'Ziekmeldingen (na het telefoontje) en verlof.',
     bron: 'Nieuw',
     perLaag: {
       regio: 'Overzicht van ziekte en verlof over alle vestigingen.',
-      clubmanager: 'Meldingen van de eigen vestiging, verlof goedkeuren, vervanging regelen.',
-      trainer: 'Zelf ziek of beter melden, verlof aanvragen.',
+      clubmanager: 'Ziekmelding invoeren na het telefoontje, verlof goedkeuren, vervanging regelen.',
+      trainer: 'Ziek? Altijd bellen met je clubmanager. Verlof vraag je hier aan.',
+    },
+  },
+  clubzaken: {
+    titel: 'Clubzaken',
+    kort: 'Facilitair, inkopen, declaraties en klachten.',
+    bron: 'Nieuw',
+    perLaag: {
+      regio: 'Alle zaken van alle vestigingen oppakken en afhandelen.',
+      clubmanager: 'Storingen, bestellingen, declaraties en klachten van de eigen vestiging melden en volgen.',
     },
   },
   team: {
