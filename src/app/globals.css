@@ -4933,3 +4933,14 @@ body {
 .lifeos-root.ff .pa-afsluit[data-klaar] { border-color: color-mix(in srgb, var(--brand) 55%, var(--line)); }
 .lifeos-root.ff .pa-afsluit .ptd-knop svg { vertical-align: -3px; }
 @media (prefers-reduced-motion: reduce) { .lifeos-root.ff .pa-vak { transition: none; } .lifeos-root.ff .pa-vak:active:not(:disabled) { transform: none; } }
+/* Personeelsapp: team */
+.lifeos-root.ff .pa-mensen { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lifeos-root.ff .pa-mens { --pa-kleur: var(--text-3); display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); }
+.lifeos-root.ff .pa-mens-stip { width: 12px; height: 12px; border-radius: 999px; background: var(--pa-kleur); flex-shrink: 0; }
+.lifeos-root.ff .pa-mens-tekst { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.lifeos-root.ff .pa-mens-tekst strong { font-size: 15.5px; }
+.lifeos-root.ff .pa-mens-tekst > span { color: var(--text-2); font-size: 14px; }
+.lifeos-root.ff .pa-mens-tekst small { color: var(--text-3); font-size: 13px; overflow-wrap: anywhere; }
+.lifeos-root.ff .pa-mens-acties { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.lifeos-root.ff .pa-label { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--brand) 55%, transparent); color: var(--brand); font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; }
+@media (max-width: 599px) { .lifeos-root.ff .pa-mens { flex-wrap: wrap; } .lifeos-root.ff .pa-mens-acties { width: 100%; justify-content: flex-start; } }

@@ -29,6 +29,8 @@ export interface Medewerker extends RoosterMedewerker {
   vestigingen: Vestiging[]
   contracturen: number | null
   actief: boolean
+  /** Heeft een account in de PT-app (overgenomen in migratie 523). */
+  ptApp: boolean
 }
 
 export function medewerkerUit(r: Rij, i: number): Medewerker | null {
@@ -45,6 +47,7 @@ export function medewerkerUit(r: Rij, i: number): Medewerker | null {
     vestigingen: Array.isArray(r.vestigingen) ? r.vestigingen.filter(isVestiging) : [],
     contracturen: r.contracturen === null || r.contracturen === undefined ? null : Number(r.contracturen),
     actief: r.actief !== false,
+    ptApp: typeof r.pt_link_id === 'string',
   }
 }
 
@@ -102,7 +105,7 @@ const DIENST_KOLOMMEN = 'id, vestiging, datum, begin, eind, medewerker_id, soort
 
 /** Het hele team (ook uit dienst als `ookOud`), op naam. Null = lezen mislukt. */
 export async function haalTeam(admin: SupabaseClient, userId: string, ookOud = false): Promise<Medewerker[] | null> {
-  let q = admin.from('pa_medewerkers').select('id, naam, email, telefoon, laag, vestigingen, kleur, contracturen, actief').eq('user_id', userId)
+  let q = admin.from('pa_medewerkers').select('id, naam, email, telefoon, laag, vestigingen, kleur, contracturen, actief, pt_link_id').eq('user_id', userId)
   if (!ookOud) q = q.eq('actief', true)
   const { data, error } = await q.order('naam').limit(MAX)
   if (error) return null

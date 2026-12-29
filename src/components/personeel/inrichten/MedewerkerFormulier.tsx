@@ -2,6 +2,8 @@
 
 import { useRef, useState, type FormEvent } from 'react'
 import { MEDEWERKER_LAGEN, MEDEWERKER_LAAG_LABEL, type MedewerkerLaag } from '@/lib/personeel/invoer'
+import { KLEUREN, KLEUR_LABEL, type Kleur } from '@/lib/personeel/kleuren'
+import type { Medewerker } from '@/lib/personeel/rooster-opslag'
 import { VESTIGINGEN, VESTIGING_LABEL, type Vestiging } from '@/lib/personeel/vestigingen'
 import { useActie } from '../useActie'
 
@@ -11,11 +13,15 @@ import { useActie } from '../useActie'
 interface Props {
   /** De vestiging die al aangevinkt staat (de gekozen vestiging in de intake). */
   vestiging: Vestiging | null
+  /** Bestaande medewerker: dan wijzigen in plaats van toevoegen. */
+  bestaand?: Medewerker
+  /** Na opslaan bij wijzigen (bijvoorbeeld het formulier sluiten). */
+  klaarMet?: () => void
 }
 
-export function MedewerkerFormulier({ vestiging }: Props) {
+export function MedewerkerFormulier({ vestiging, bestaand, klaarMet }: Props) {
   const { doe, bezig, fout } = useActie('team')
-  const [laag, setLaag] = useState<MedewerkerLaag>('trainer')
+  const [laag, setLaag] = useState<MedewerkerLaag>(bestaand?.laag ?? 'trainer')
   const [klaar, setKlaar] = useState<string | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
 
@@ -24,11 +30,12 @@ export function MedewerkerFormulier({ vestiging }: Props) {
     setKlaar(null)
     const f = new FormData(e.currentTarget)
     const naam = String(f.get('naam') ?? '').trim()
-    const ok = await doe('nieuw', {
-      naam, email: f.get('email'), telefoon: f.get('telefoon'), laag,
+    const ok = await doe(bestaand ? 'wijzig' : 'nieuw', {
+      id: bestaand?.id, naam, email: f.get('email'), telefoon: f.get('telefoon'), laag, kleur: f.get('kleur'),
       vestigingen: laag === 'eigenaar' ? [] : f.getAll('vestigingen'), contracturen: f.get('contracturen'),
     })
-    if (ok) {
+    if (ok && bestaand) klaarMet?.()
+    else if (ok) {
       formRef.current?.reset()
       setKlaar(`${naam} staat in het team.`)
     }
@@ -36,7 +43,7 @@ export function MedewerkerFormulier({ vestiging }: Props) {
 
   return (
     <form ref={formRef} className="ptd-form pa-paneel" onSubmit={(e) => void opslaan(e)} aria-labelledby="pa-mw-kop">
-      <h2 id="pa-mw-kop">Iemand toevoegen</h2>
+      <h2 id="pa-mw-kop">{bestaand ? `${bestaand.naam} wijzigen` : 'Iemand toevoegen'}</h2>
       <div className="ptd-keuzes" role="radiogroup" aria-label="Functie">
         {MEDEWERKER_LAGEN.map((l) => (
           <button key={l} type="button" className="ptd-chip" aria-pressed={laag === l} onClick={() => setLaag(l)}>
@@ -47,19 +54,25 @@ export function MedewerkerFormulier({ vestiging }: Props) {
       <div className="pa-velden">
         <label className="ptd-veld">
           <span>Naam</span>
-          <input className="ptd-invoer" name="naam" required maxLength={80} autoComplete="off" />
+          <input className="ptd-invoer" name="naam" required maxLength={80} autoComplete="off" defaultValue={bestaand?.naam} />
         </label>
         <label className="ptd-veld">
           <span>E-mail (optioneel)</span>
-          <input className="ptd-invoer" name="email" type="email" maxLength={120} autoComplete="off" />
+          <input className="ptd-invoer" name="email" type="email" maxLength={120} autoComplete="off" defaultValue={bestaand?.email ?? ''} />
         </label>
         <label className="ptd-veld">
           <span>Telefoon (optioneel)</span>
-          <input className="ptd-invoer" name="telefoon" type="tel" maxLength={30} autoComplete="off" />
+          <input className="ptd-invoer" name="telefoon" type="tel" maxLength={30} autoComplete="off" defaultValue={bestaand?.telefoon ?? ''} />
         </label>
         <label className="ptd-veld">
           <span>Contracturen per week</span>
-          <input className="ptd-invoer" name="contracturen" type="number" min={0} max={60} step={0.5} inputMode="decimal" />
+          <input className="ptd-invoer" name="contracturen" type="number" min={0} max={60} step={0.5} inputMode="decimal" defaultValue={bestaand?.contracturen ?? ''} />
+        </label>
+        <label className="ptd-veld">
+          <span>Kleur in het rooster</span>
+          <select className="ptd-invoer" name="kleur" defaultValue={bestaand?.kleur ?? 'zand'}>
+            {KLEUREN.map((k: Kleur) => <option key={k} value={k}>{KLEUR_LABEL[k]}</option>)}
+          </select>
         </label>
       </div>
       {laag === 'eigenaar' ? (
@@ -69,7 +82,7 @@ export function MedewerkerFormulier({ vestiging }: Props) {
           <legend className="ptd-label">Vestiging</legend>
           {VESTIGINGEN.map((v) => (
             <label key={v} className="ptd-vink">
-              <input type="checkbox" name="vestigingen" value={v} defaultChecked={v === vestiging} /> {VESTIGING_LABEL[v]}
+              <input type="checkbox" name="vestigingen" value={v} defaultChecked={bestaand ? bestaand.vestigingen.includes(v) : v === vestiging} /> {VESTIGING_LABEL[v]}
             </label>
           ))}
         </fieldset>
@@ -77,7 +90,8 @@ export function MedewerkerFormulier({ vestiging }: Props) {
       {fout ? <p className="ptd-fout" role="alert">{fout}</p> : null}
       {klaar ? <p className="ptd-hint pa-status-af" role="status">{klaar}</p> : null}
       <div className="ptd-acties">
-        <button type="submit" className="ptd-knop ptd-knop--primair" disabled={bezig}>{bezig ? 'Bezig…' : 'Toevoegen'}</button>
+        <button type="submit" className="ptd-knop ptd-knop--primair" disabled={bezig}>{bezig ? 'Bezig…' : bestaand ? 'Opslaan' : 'Toevoegen'}</button>
+        {bestaand && klaarMet ? <button type="button" className="ptd-knop" onClick={klaarMet}>Annuleren</button> : null}
       </div>
     </form>
   )
