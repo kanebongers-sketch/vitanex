@@ -5,6 +5,7 @@ import { isAfwezig, isOpen, type DagNotitie, type RoosterMedewerker, type WeekDi
 import { plaats, positie, uurBereik } from '@/lib/personeel/tijdlijn'
 import { dagLabel } from './WeekRaster'
 import { AgendaKlik } from './AgendaKlik'
+import { feestdagOp } from '@/lib/personeel/feestdagen'
 
 // De week als agenda (pc), zoals het rooster van Someren in Google Agenda:
 // per dag een kolom, de uren van boven naar beneden, elke dienst een blok in
@@ -73,7 +74,10 @@ export function WeekAgenda(p: Props) {
       <div className="pa-agenda-rij pa-agenda-kop">
         <span />
         {p.dagen.map((dag) => (
-          <strong key={dag} className={dag === p.vandaag ? 'pa-nu-tekst' : undefined}>{dagLabel(dag)}</strong>
+          <strong key={dag} className={dag === p.vandaag ? 'pa-nu-tekst' : undefined}>
+            {dagLabel(dag)}
+            {feestdagOp(dag) ? <span className="pa-feestdag">{feestdagOp(dag)}</span> : null}
+          </strong>
         ))}
       </div>
       {heleDag.length > 0 ? (
@@ -96,7 +100,7 @@ export function WeekAgenda(p: Props) {
           const blokken = perDag.get(dag) ?? []
           const plekken = plaats(blokken)
           return (
-            <ul key={dag} className={dag === p.vandaag ? 'pa-agenda-dag pa-agenda-dag--nu' : 'pa-agenda-dag'} aria-label={dagLabel(dag)}>
+            <ul key={dag} className={`pa-agenda-dag${dag === p.vandaag ? ' pa-agenda-dag--nu' : ''}${feestdagOp(dag) ? ' pa-agenda-dag--feest' : ''}`} aria-label={dagLabel(dag)}>
               {p.nieuwHref ? <li className="pa-agenda-kliklaag" aria-hidden><AgendaKlik href={p.nieuwHref(dag)} van={bereik.van} tot={bereik.tot} /></li> : null}
               {blokken.map((b) => {
                 const plek = plekken.get(b.id) ?? { kolom: 0, kolommen: 1 }

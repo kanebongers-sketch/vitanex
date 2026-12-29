@@ -1,3 +1,4 @@
+import { feestdagOp } from '@/lib/personeel/feestdagen'
 import { VESTIGING_LABEL } from '@/lib/personeel/vestigingen'
 import { isAfwezig, isOpen, type DagNotitie, type RoosterMedewerker, type WeekDienst } from '@/lib/personeel/rooster'
 
@@ -28,7 +29,10 @@ export function WeekRaster({ dagen, perDag, notities = [], medewerkers, vandaag,
         const lijst = perDag.get(dag) ?? []
         return (
           <li key={dag} className={dag === vandaag ? 'pa-dag pa-dag--vandaag' : 'pa-dag'}>
-            <h3>{dag === vandaag ? `Vandaag, ${dagLabel(dag)}` : dagLabel(dag)}</h3>
+            <h3>
+              {dag === vandaag ? `Vandaag, ${dagLabel(dag)}` : dagLabel(dag)}
+              {feestdagOp(dag) ? <span className="pa-feestdag">{feestdagOp(dag)}</span> : null}
+            </h3>
             {notities.filter((n) => n.datum === dag).map((n) => (
               <p key={n.id} className={n.soort === 'geen_afspraken' ? 'pa-notitie pa-notitie--geen' : 'pa-notitie'}>
                 {n.van && n.tot ? `${n.van} tot ${n.tot}: ` : ''}{n.soort === 'geen_afspraken' ? 'Geen afspraken' : n.tekst}

@@ -1,5 +1,7 @@
 'use client'
 
+import { feestdagOp } from '@/lib/personeel/feestdagen'
+
 import { Check } from 'lucide-react'
 import { MOMENT_LABEL, aanDeBeurt, kortWie, ritme, telGedaan, weekTeller, type Taak, type WeekTeller } from '@/lib/personeel/taken'
 import { dagKort, dagLang, klok } from '@/lib/personeel/taken-weergave'
@@ -91,6 +93,7 @@ export function TakenRaster({ titel, taken, dagen }: { titel: string; taken: Taa
               {dagen.map((d) => (
                 <th key={d} scope="col" className="pa-dagkop" data-vandaag={d === vandaag ? '' : undefined} aria-current={d === vandaag ? 'date' : undefined}>
                   <span>{dagKort(d)}</span> <b>{Number(d.slice(8, 10))}</b>
+                  {feestdagOp(d) ? <small className="pa-feestdag" title={feestdagOp(d) ?? undefined}>{feestdagOp(d)}</small> : null}
                 </th>
               ))}
               <th scope="col" className="pa-weekkolom">Week</th>

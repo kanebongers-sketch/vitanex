@@ -14,6 +14,7 @@ import { haalAfwezigheid } from '@/lib/personeel/afwezig-opslag'
 import { deelIn, vanVestiging } from '@/lib/personeel/afwezig'
 import { dagenVanWeek, maandagVan, plusDagen } from '@/lib/personeel/tijd'
 import { dagLang } from '@/lib/personeel/taken-weergave'
+import { feestdagOp, komendeFeestdagen } from '@/lib/personeel/feestdagen'
 import { TestSchil } from '@/components/personeel/TestSchil'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
@@ -80,7 +81,7 @@ export default async function TestVandaag({ searchParams }: Props) {
 
   return (
     <TestSchil laag={laag} actief={null}>
-      <FfHero beeld="team" boventitel={`${dagLang(vandaag)} · ${vestiging ? VESTIGING_LABEL[vestiging] : 'Alle vestigingen'}`} titel="Vandaag">
+      <FfHero beeld="team" boventitel={`${dagLang(vandaag)}${feestdagOp(vandaag) ? ` · ${feestdagOp(vandaag)}` : ''} · ${vestiging ? VESTIGING_LABEL[vestiging] : 'Alle vestigingen'}`} titel="Vandaag">
         <p className="ff-hero-sub">{LAAG_UITLEG[laag]}</p>
       </FfHero>
 
@@ -151,6 +152,15 @@ export default async function TestVandaag({ searchParams }: Props) {
           </section>
         </div>
       )}
+
+      <section className="ptd-sectie" aria-labelledby="pa-feest-kop">
+        <div className="ptd-sectiekop"><h2 id="pa-feest-kop">Komende feestdagen</h2><span>openingstijden kunnen afwijken</span></div>
+        <ul className="pa-feestlijst">
+          {komendeFeestdagen(vandaag, 4).map((f) => (
+            <li key={f.datum}><strong>{f.naam}</strong><span>{dagLang(f.datum)}</span></li>
+          ))}
+        </ul>
+      </section>
 
       <section className="ptd-sectie" aria-labelledby="pa-onderdelen-kop">
         <div className="ptd-sectiekop"><h2 id="pa-onderdelen-kop">Snel naar</h2><span>{LAAG_LABEL[laag]}</span></div>
