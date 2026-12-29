@@ -1,7 +1,7 @@
 // ─── PT-app — de checkup: wat bespreken we, en is de afspraak gehaald? (PUUR)
 // Het groeiplan concreet per PT'er. Alles volgt uit wat de PT'er in de app
 // invulde, steeds "sinds de vorige checkup" (de datum van de laatste afspraak).
-// Vier onderdelen, elk met namen zodat je er één voor één doorheen kunt:
+// Vier onderdelen, elk met namen zodat je er een voor een doorheen kunt:
 //   1. Leads & opvolging — nieuwe gesprekken; wie te laat of zonder plan staat.
 //   2. Pijplijn & conversie — wie staat ingepland; wie werd klant.
 //   3. Referrals — bij welke lopende klanten nog niet gevraagd.
@@ -58,7 +58,7 @@ function leesAantal(v: unknown, soort: AfspraakSoort): Lees<number | null> {
   return { ok: true, waarde: n }
 }
 
-/** Het formulier → een afspraak, of een leesbare fout. Minstens één afspraak. */
+/** Het formulier → een afspraak, of een leesbare fout. Minstens een afspraak. */
 export function leesAfspraakInvoer(body: unknown): Lees<AfspraakInvoer> {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) return { ok: false, fout: 'Ongeldige invoer.' }
   const o = body as Record<string, unknown>
@@ -71,7 +71,7 @@ export function leesAfspraakInvoer(body: unknown): Lees<AfspraakInvoer> {
   const nietsTeLaat = o.nietsTeLaat === true
   const notitie = typeof o.notitie === 'string' && o.notitie.trim() ? o.notitie.replace(/\s+/g, ' ').trim().slice(0, 300) : null
   if (gesprekken.waarde === null && nieuweKlanten.waarde === null && referrals.waarde === null && !nietsTeLaat) {
-    return { ok: false, fout: 'Maak minstens één meetbare afspraak.' }
+    return { ok: false, fout: 'Maak minstens een meetbare afspraak.' }
   }
   return { ok: true, waarde: { gesprekken: gesprekken.waarde, nieuweKlanten: nieuweKlanten.waarde, referrals: referrals.waarde, nietsTeLaat, notitie } }
 }

@@ -5,7 +5,7 @@ import { FASES, MOMENTEN, TRAJECT_WEKEN, dezeWeek, faseVan, trajectStand, trajec
 const START = '2026-09-07'
 
 describe('trajectWeek', () => {
-  test('vóór de start = week 0; startdag = week 1; dag 7 = week 2', () => {
+  test('voor de start = week 0; startdag = week 1; dag 7 = week 2', () => {
     expect(trajectWeek(START, '2026-09-06')).toBe(0)
     expect(trajectWeek(START, START)).toBe(1)
     expect(trajectWeek(START, '2026-09-13')).toBe(1)
@@ -60,7 +60,7 @@ describe('trajectStand', () => {
     expect(s.fase?.nr).toBe(2)
     expect(s.volgende).toMatchObject({ moment: { week: 5, soort: 'test' }, van: '2026-10-05' })
   })
-  test('vóór de start: week 0, geen bereik, volgende = week 1', () => {
+  test('voor de start: week 0, geen bereik, volgende = week 1', () => {
     const s = trajectStand(START, '2026-09-01')
     expect(s).toMatchObject({ week: 0, bereik: null, volgende: { moment: { week: 1 }, van: START } })
   })

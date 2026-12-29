@@ -150,7 +150,7 @@ const GROEP_VOOR_ROL: Record<LinkRol, string> = { pt: 'pt_team', eigenaar: 'mana
  */
 export async function vindLink(admin: SupabaseClient, code: string): Promise<LeadLink | null> {
   if (!CODE_PATROON.test(code)) return null
-  // Link + persoon in één vraag (via de foreign key persoon_id → crm_personen):
+  // Link + persoon in een vraag (via de foreign key persoon_id → crm_personen):
   // elke PT-pagina begint hiermee, dus elk rondje naar de database telt.
   const samen = await admin
     .from('pt_lead_links')
@@ -188,7 +188,7 @@ export async function vindLink(admin: SupabaseClient, code: string): Promise<Lea
   }
 }
 
-/** De ingebedde persoon uit een `persoon:crm_personen(...)`-select (object, of soms een lijst van één). */
+/** De ingebedde persoon uit een `persoon:crm_personen(...)`-select (object, of soms een lijst van een). */
 function persoonUit(rij: unknown): unknown {
   const p = typeof rij === 'object' && rij !== null ? (rij as { persoon?: unknown }).persoon : null
   return Array.isArray(p) ? p[0] : p
@@ -365,7 +365,7 @@ interface NieuweSessie {
 }
 
 /**
- * Eén nieuwe sessie voor een toestel: alleen de hash gaat de database in. Ruimt
+ * Een nieuwe sessie voor een toestel: alleen de hash gaat de database in. Ruimt
  * meteen op wat deze persoon niet meer nodig heeft (verlopen rijen, te veel
  * toestellen), zodat de tabel niet eindeloos groeit en een gelekte pin niet
  * onbeperkt toestellen kan aanmelden.
@@ -416,7 +416,7 @@ export interface SessieRij {
 
 /**
  * De sessie achter een token, zonder te weten bij welke link — zodat een pagina
- * die tegelijk met de link kan opzoeken (één rondje minder). Null = geen sessie.
+ * die tegelijk met de link kan opzoeken (een rondje minder). Null = geen sessie.
  */
 export async function leesSessie(admin: SupabaseClient, token: string | undefined): Promise<SessieRij | null> {
   if (!token || token.length > 100) return null
@@ -429,9 +429,9 @@ export async function leesSessie(admin: SupabaseClient, token: string | undefine
 }
 
 /**
- * Is dit toestel ingelogd op déze link (en is de pin nog actief)? Een sessie
+ * Is dit toestel ingelogd op deze link (en is de pin nog actief)? Een sessie
  * verloopt hard na SESSIE_DAGEN en zacht na SESSIE_INACTIEF_DAGEN zonder gebruik;
- * "laatst gebruikt" wordt hooguit één keer per uur bijgewerkt.
+ * "laatst gebruikt" wordt hooguit een keer per uur bijgewerkt.
  */
 export async function sessieGeldig(admin: SupabaseClient, link: LeadLink, token: string | undefined, nu: Date): Promise<boolean> {
   if (!token || link.pinStatus !== 'actief' || token.length > 100) return false
@@ -440,7 +440,7 @@ export async function sessieGeldig(admin: SupabaseClient, link: LeadLink, token:
 
 /**
  * De regels van `sessieGeldig` op een al opgehaalde sessie: hoort hij bij deze
- * link, is hij niet verlopen of te lang stil? Verlopen → weg; anders hooguit één
+ * link, is hij niet verlopen of te lang stil? Verlopen → weg; anders hooguit een
  * keer per uur "laatst gebruikt" bijwerken.
  */
 export async function beoordeelSessie(admin: SupabaseClient, link: LeadLink, token: string | undefined, data: SessieRij | null, nu: Date): Promise<boolean> {

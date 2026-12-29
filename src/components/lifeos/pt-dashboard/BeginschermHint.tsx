@@ -43,8 +43,8 @@ function luister(opnieuw: () => void): () => void {
 }
 
 const UITLEG: Record<Exclude<Toestel, 'verborgen'>, string> = {
-  ios: 'Tik in Safari op het deel-icoon en kies “Zet op beginscherm”. Dan open je je dashboard voortaan met één tik.',
-  android: 'Open het menu van je browser (⋮) en kies “Toevoegen aan startscherm”. Dan open je je dashboard voortaan met één tik.',
+  ios: 'Tik in Safari op het deel-icoon en kies “Zet op beginscherm”. Dan open je je dashboard voortaan met een tik.',
+  android: 'Open het menu van je browser (⋮) en kies “Toevoegen aan startscherm”. Dan open je je dashboard voortaan met een tik.',
 }
 
 export function BeginschermHint() {
@@ -57,7 +57,7 @@ export function BeginschermHint() {
     try {
       window.localStorage.setItem(SLEUTEL, '1')
     } catch {
-      // Opslag geblokkeerd (privévenster): dan alleen voor nu weg.
+      // Opslag geblokkeerd (privevenster): dan alleen voor nu weg.
     }
   }
 

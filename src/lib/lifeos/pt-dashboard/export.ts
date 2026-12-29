@@ -1,7 +1,7 @@
 // ─── PT-team — CSV-export voor Kane (PUUR) ──────────────────────────────────
 // Leads en PT-klanten van het hele team als CSV, met dezelfde kolommen als de
 // oude Excel-tracker. Geschreven voor Excel NL: UTF-8 met BOM (anders worden
-// é/ë rommel), puntkomma als scheidingsteken, CRLF-regeleinden, datums als
+// e/e rommel), puntkomma als scheidingsteken, CRLF-regeleinden, datums als
 // dd-mm-jjjj.
 //
 // Veiligheid: PT'ers vullen de velden zelf in. Een cel die met = + - @ (of een
@@ -18,7 +18,7 @@ export function isExportSoort(v: unknown): v is ExportSoort {
   return v === 'leads' || v === 'klanten'
 }
 
-/** Eén PT'er met zijn leads/klanten, in de volgorde waarin hij in de export komt. */
+/** Een PT'er met zijn leads/klanten, in de volgorde waarin hij in de export komt. */
 export interface ExportTrainer<T> {
   naam: string
   items: readonly T[]
@@ -38,7 +38,7 @@ const KLANT_KOLOMMEN = [
   'Bevroren van', 'Bevroren t/m', 'Opgezegd op', 'Loopt t/m', 'Notities',
 ] as const
 
-/** Maakt één cel veilig: formule-prefix, en quotes waar nodig. */
+/** Maakt een cel veilig: formule-prefix, en quotes waar nodig. */
 export function csvCel(waarde: string): string {
   const veilig = /^[=+\-@\t\r]/.test(waarde) ? `'${waarde}` : waarde
   return /[;"\r\n]|^\s|\s$/.test(veilig) ? `"${veilig.replace(/"/g, '""')}"` : veilig
@@ -94,7 +94,7 @@ function klantRij(trainer: string, k: PtKlant): string[] {
     k.contact ?? '',
     CLUB_LABEL[k.club],
     ABONNEMENT[k.abonnement].label,
-    // Wat de klant écht betaalt: de afwijkende prijs (korting, actie) als die er is.
+    // Wat de klant echt betaalt: de afwijkende prijs (korting, actie) als die er is.
     // Decimale komma: Excel met Nederlandse instellingen leest "299.5" niet als getal.
     bedragNl(klantPrijs(k)),
     datumNl(k.startdatum),

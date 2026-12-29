@@ -22,7 +22,7 @@ import {
 } from '@/lib/lifeos/pt-klant/pt-klant'
 
 // Container: de wekelijkse PT-sessies. Per klant of er deze week genoeg gepland
-// staat (1× of 2×), wie er nog moet, wie op vakantie is. Eén knop plant een
+// staat (1× of 2×), wie er nog moet, wie op vakantie is. Een knop plant een
 // sessie in (op de juiste locatie). Zo vergeet je nooit iemand.
 
 type Staat =
@@ -65,7 +65,7 @@ export function PtKlantenKaart() {
       {staat.fase === 'ok' && !staat.data.gekoppeld ? (
         <NogNiets
           wat="Agenda niet gekoppeld"
-          waarom="Koppel je Google Agenda, dan zie je hier per PT-klant of er deze week genoeg sessies gepland staan — en plan je ze met één knop in."
+          waarom="Koppel je Google Agenda, dan zie je hier per PT-klant of er deze week genoeg sessies gepland staan — en plan je ze met een knop in."
         />
       ) : null}
       {staat.fase === 'ok' && staat.data.gekoppeld ? (
@@ -247,7 +247,7 @@ function InstelForm({ klant, onKlaar, onAnnuleer }: { klant: PtWeekStatus; onKla
 
       <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text-2)' }}>
         <input type="checkbox" checked={duo} onChange={(e) => setDuo(e.target.checked)} />
-        Duo (twee personen, één sessie)
+        Duo (twee personen, een sessie)
       </label>
 
       <label style={{ display: 'grid', gap: 4 }}>

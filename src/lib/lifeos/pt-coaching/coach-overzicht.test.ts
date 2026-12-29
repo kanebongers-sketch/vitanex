@@ -46,7 +46,7 @@ describe('verslag open & fase', () => {
     expect(verslagOpen(r, NU)).toBe(true)
     expect(coachFase(r, NU)).toBe('verslag')
   })
-  test('verslag ná het gesprek → geen verslag open; zonder volgende afspraak → inplannen', () => {
+  test('verslag na het gesprek → geen verslag open; zonder volgende afspraak → inplannen', () => {
     const r = rij({ naam: 'A', laatsteGesprekOp: '2026-10-08T09:00:00Z', verslagen: [verslag('2026-10-08T10:00:00Z')] })
     expect(verslagOpen(r, NU)).toBe(false)
     // 8 okt (do) en NU 9 okt (vr) zitten in dezelfde week: meteen doorplannen.

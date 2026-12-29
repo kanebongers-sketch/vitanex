@@ -31,7 +31,7 @@ export interface VorigeEvaluatie {
   aandachtspunt: string | null
 }
 
-/** Eén punt in het scoreverloop van een PT'er (oudste eerst in de lijst). */
+/** Een punt in het scoreverloop van een PT'er (oudste eerst in de lijst). */
 export interface VerloopPunt {
   op: string
   scores: { algemeen: number; energie: number; voortgang: number }
@@ -51,7 +51,7 @@ export interface TeamExtra {
   leadLink?: LeadLinkInfo | null
   /** Leads sinds het vorige gesprek (of de afgelopen week). */
   leads?: LeadSamenvatting | null
-  /** Eén regel over de lopende PT-abonnementen van deze PT'er (zie `klantRegel`). */
+  /** Een regel over de lopende PT-abonnementen van deze PT'er (zie `klantRegel`). */
   klanten?: string | null
 }
 
@@ -86,7 +86,7 @@ function plusDagen(ms: number, dagen: number): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + dagen, d.getHours(), d.getMinutes()).getTime()
 }
 
-/** Eén ritme (een week) na `basis`, op hetzelfde tijdstip; bij een botsing de dichtstbijzijnde vrije dag. */
+/** Een ritme (een week) na `basis`, op hetzelfde tijdstip; bij een botsing de dichtstbijzijnde vrije dag. */
 export function voorstelNa(basis: Date, agenda: readonly AgendaBlok[], nu: Date): Date {
   const vroegst = nu.getTime() + 60 * MIN
   let doel = plusDagen(basis.getTime(), RITME_DAGEN)
@@ -114,7 +114,7 @@ export function teamExtra(
   const laatste = verleden[verleden.length - 1] ?? null
   const komend = gesprekken.some((b) => b.startOp.getTime() > nuMs)
 
-  // Een verslag telt voor het gesprek als het ná de start van dat gesprek werd opgeslagen.
+  // Een verslag telt voor het gesprek als het na de start van dat gesprek werd opgeslagen.
   const verslagen = (b: AgendaBlok) => vorige !== null && new Date(vorige.op).getTime() >= b.startOp.getTime()
 
   const teVerslaan = laatste !== null && nuMs - laatste.startOp.getTime() <= VERSLAG_VENSTER_MS && !verslagen(laatste)

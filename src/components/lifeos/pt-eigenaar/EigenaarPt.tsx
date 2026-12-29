@@ -26,7 +26,7 @@ import { dagKort } from '@/lib/lifeos/pt-dashboard/datum'
 import { AfspraakStand, CheckupKaart } from '@/components/lifeos/pt-groei/CheckupKaart'
 import { AfsprakenFormulier } from '@/components/lifeos/pt-groei/AfsprakenFormulier'
 
-// /<eigenaar>/team/<id> — alles van één PT'er, zoals die het in zijn eigen app
+// /<eigenaar>/team/<id> — alles van een PT'er, zoals die het in zijn eigen app
 // ziet: cijfers, doelen, opvolging, klanten en trend.
 // Alleen lezen. Volledige lijsten via Leads/Klanten met ?pt=<id>.
 

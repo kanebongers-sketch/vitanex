@@ -57,7 +57,7 @@ export async function POST(req: NextRequest, ctx: Context) {
   const a = await analyseer(t.admin, t.link.userId, bytes, gelezen.tabel, kolommen, { standaardDatum, standaardBtw }, meta.vestigingen, meta.afgesloten)
   if (!a) return foutAntwoord('Het voorbeeld kon niet worden gemaakt.', 502)
   if (a.kolommen.klant === null && a.kolommen.klantnummer === null) return NextResponse.json({ ...a, waarschuwing: 'Kies welke kolom de klant is.' }, { headers: GEEN_CACHE })
-  if (a.kolommen.bedrag === null) return NextResponse.json({ ...a, waarschuwing: 'Kies welke kolom het geïncasseerde bedrag is.' }, { headers: GEEN_CACHE })
+  if (a.kolommen.bedrag === null) return NextResponse.json({ ...a, waarschuwing: 'Kies welke kolom het geincasseerde bedrag is.' }, { headers: GEEN_CACHE })
 
   if (form.get('bevestig') !== '1') {
     await logAudit(t.admin, t.link, 'import_geupload', `Voorbeeld ${bestand.name}`, null, { regels: a.totaal.regels, nieuw: a.totaal.nieuw })

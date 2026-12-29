@@ -7,9 +7,9 @@
 // Stap 2 doet hetzelfde als `uploadToSignedUrl` uit @supabase/storage-js
 // (v2.105, de tak voor een niet-Blob body): PUT naar
 // `<storage>/object/upload/sign/<bucket>/<pad>?token=…` met `content-type`,
-// `x-upsert: false` en `cache-control`. Bewust géén supabase-js-client: die zou
+// `x-upsert: false` en `cache-control`. Bewust geen supabase-js-client: die zou
 // een sleutel van het LifeOS-project in de browser nodig hebben, en het token in
-// de URL is precies de autorisatie. Wél XMLHttpRequest i.p.v. fetch: alleen die
+// de URL is precies de autorisatie. Wel XMLHttpRequest i.p.v. fetch: alleen die
 // meldt de uploadvoortgang (fetch kan dat niet in Safari/Firefox).
 // De body is het bestand zelf (geen FormData), zodat de opslag de mime krijgt die
 // de server afleidde — niet het soms lege `File.type` van de browser.
@@ -60,7 +60,7 @@ function zetNaarOpslag(url: string, bestand: File, mime: string, opVoortgang: (f
 
 const JSON_POST = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) })
 
-/** Upload één bestand + metadata. `opVoortgang` krijgt 0…1 tijdens stap 2. */
+/** Upload een bestand + metadata. `opVoortgang` krijgt 0…1 tijdens stap 2. */
 export async function uploadDocument(
   bestand: File,
   meta: Omit<DocumentInvoer, 'pad'>,

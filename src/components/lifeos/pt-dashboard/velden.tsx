@@ -17,7 +17,7 @@ export function Veld({ label, id, children, hint }: { label: string; id: string;
   )
 }
 
-/** Eén keuze uit een rijtje chips (radio-gedrag, toetsenbord-vriendelijk). */
+/** Een keuze uit een rijtje chips (radio-gedrag, toetsenbord-vriendelijk). */
 export function Keuzes<T extends string>({
   label,
   opties,

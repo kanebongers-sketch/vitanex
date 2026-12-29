@@ -9,7 +9,7 @@ import { KOP, LIJST, RIJ, SECTIE, TOELICHTING } from './lijstStijl'
 
 // Klanten die al trainen maar in je CRM nog als prospect staan (zie
 // `pt-klant/klantstatus`). Zolang de status niet klopt, tellen ze niet mee in je
-// weekplanning. LifeOS stelt voor; één tik zet ze op Actieve klant. Niemand → niets.
+// weekplanning. LifeOS stelt voor; een tik zet ze op Actieve klant. Niemand → niets.
 
 const LIMIET = 5
 

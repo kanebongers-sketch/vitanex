@@ -13,7 +13,7 @@ const TOT = new Date(2026, 9, 5) // ma 5 okt 00:00
 const HISTORIE = [
   op(2026, 9, 15, 19, 30, 'Kevin PT'), // di
   op(2026, 9, 22, 19, 30, 'Kevin PT'), // di
-  op(2026, 9, 17, 20, 0, 'Kevin PT'), // do, één keer
+  op(2026, 9, 17, 20, 0, 'Kevin PT'), // do, een keer
 ]
 
 describe('gewoonteMomenten', () => {
@@ -40,7 +40,7 @@ describe('inplanVoorstellen', () => {
     }
   })
 
-  test('niet in het verleden of binnen het uur, niet op zondag, één per dag', () => {
+  test('niet in het verleden of binnen het uur, niet op zondag, een per dag', () => {
     const uit = inplanVoorstellen('Sanne', [], NU, TOT)
     const dagen = uit.map((v) => new Date(v.startOp))
     expect(dagen.every((d) => d.getTime() >= NU.getTime() + 3_600_000)).toBe(true)

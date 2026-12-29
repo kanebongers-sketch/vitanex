@@ -18,7 +18,7 @@ import { barlow, inter } from '@/app/fonts/fit-factory'
 import { PAD_HEADER, PT_FAVICON, ptDoorsturen, ptUrl } from '@/lib/fit-factory/domein'
 import { FfMaker } from '@/components/lifeos/pt-dashboard/FfMaker'
 
-// fitfactorypt.nl/<naam> — de app van één Fit Factory PT'er (bv. /joey): overzicht,
+// fitfactorypt.nl/<naam> — de app van een Fit Factory PT'er (bv. /joey): overzicht,
 // leads, klanten, coachgesprek en de kennisbank met de Fit Factory PT-documenten.
 // Een eigenaar (rol `eigenaar`, bv. /ruben) krijgt dezelfde app over het hele team,
 // alleen lezen — de pagina's kiezen zelf welke weergave. De beheerder (Kane) ziet
@@ -57,7 +57,7 @@ export const viewport: Viewport = { themeColor: FIT_FACTORY.zwart }
 
 export default async function PtLayout({ children, params }: Props) {
   const { pt } = await params
-  // /fitfactorypt, /FITFACTORYPT, … → de echte ingang (pagina-routes zijn wél hoofdlettergevoelig).
+  // /fitfactorypt, /FITFACTORYPT, … → de echte ingang (pagina-routes zijn wel hoofdlettergevoelig).
   if (pt.toLowerCase() === 'fitfactorypt') redirect('/FitFactoryPT')
   const s = await ptSessie(pt)
   if (!s) notFound()

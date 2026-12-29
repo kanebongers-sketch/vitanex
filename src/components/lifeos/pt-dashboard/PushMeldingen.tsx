@@ -135,7 +135,7 @@ export function PushMeldingen({ code, sleutel }: Props) {
         </div>
       ) : (
         <div className="ptd-push-rij">
-          <p className="ptd-hint">Krijg op werkdagen &apos;s ochtends één melding als er iets openstaat. Nooit met namen van klanten of leads.</p>
+          <p className="ptd-hint">Krijg op werkdagen &apos;s ochtends een melding als er iets openstaat. Nooit met namen van klanten of leads.</p>
           <button type="button" className="ptd-knop ptd-knop--primair" onClick={() => void aanzetten()} disabled={bezig}>
             <Bell size={15} strokeWidth={2.2} aria-hidden /> {bezig ? 'Bezig' : 'Meldingen aanzetten'}
           </button>

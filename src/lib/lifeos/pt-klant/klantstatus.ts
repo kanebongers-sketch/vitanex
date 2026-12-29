@@ -50,7 +50,7 @@ export function ptKlantenUit(personen: readonly Persoon[]): PtKlant[] {
     }))
 }
 
-/** Eén voorstel: deze persoon traint al, maar staat nog op een pipeline-status. */
+/** Een voorstel: deze persoon traint al, maar staat nog op een pipeline-status. */
 export interface PtStatusHint {
   id: string
   naam: string
@@ -73,7 +73,7 @@ export function bepaalStatusHints(
   nu: Date,
 ): PtStatusHint[] {
   const nuMs = nu.getTime()
-  // Álle CRM-namen: een duo-titel hoort bij het duo (wie de status ook heeft), en
+  // Alle CRM-namen: een duo-titel hoort bij het duo (wie de status ook heeft), en
   // een voornaam telt alleen als niemand anders in je CRM zo heet.
   const namen = personen.map((p) => p.naam)
   const uit: PtStatusHint[] = []
@@ -99,7 +99,7 @@ export function bepaalStatusHints(
 
 // ─── PT-sessies met iemand die niet in je CRM staat ─────────────────────────
 // "Darren PT" in je agenda, maar geen Darren in je CRM: die klant is onzichtbaar
-// voor je weekplanning, het afhaak-signaal en de categorieën. We melden het, zodat
+// voor je weekplanning, het afhaak-signaal en de categorieen. We melden het, zodat
 // je 'm kunt toevoegen. Alleen als er na het wegstrepen van vaste woorden (PT,
 // jouw naam, locaties, "sessie"…) nog iets naam-achtigs overblijft — een kale
 // "PT Budel" is geen onbekende persoon.
@@ -119,12 +119,12 @@ export interface OnbekendePtSessie {
   naam: string
 }
 
-/** Verbindingswoorden die bínnen een naam horen ("Rens en Natasha", "John van der Sanden"). */
+/** Verbindingswoorden die binnen een naam horen ("Rens en Natasha", "John van der Sanden"). */
 const IN_NAAM = new Set(['en', 'van', 'de', 'der', 'den', 'het'])
 
 /**
  * De naam uit een titel, in de oorspronkelijke schrijfwijze: zonder "PT", locatie en
- * vaste woorden, maar mét verbindingswoorden binnen de naam. "Darren PT" → "Darren",
+ * vaste woorden, maar met verbindingswoorden binnen de naam. "Darren PT" → "Darren",
  * "Rens en Natasha PT" → "Rens en Natasha".
  */
 export function naamUitTitel(titel: string): string {
@@ -180,11 +180,11 @@ export function bepaalOnbekendePtSessies(
 // "Kevnin" in je agenda telt niet als Kevins sessie — zijn weekstatus zegt dan
 // "moet nog ingepland" terwijl hij gewoon komt. We vragen "bedoel je Kevin?"; we
 // passen niets zelf aan. Streng om vals alarm te voorkomen: alleen een kale naam
-// (na wegstrepen van PT/locatie/vaste woorden precies één woord van ≥ 4 letters),
-// die géén CRM-naam is, en die op precies één letter na (ontbrekend, extra, anders
-// of omgewisseld) de voornaam van precies één PT-klant is.
+// (na wegstrepen van PT/locatie/vaste woorden precies een woord van ≥ 4 letters),
+// die geen CRM-naam is, en die op precies een letter na (ontbrekend, extra, anders
+// of omgewisseld) de voornaam van precies een PT-klant is.
 
-/** Damerau-Levenshtein ≤ 1: één invoeging, weglating, vervanging of omwisseling. */
+/** Damerau-Levenshtein ≤ 1: een invoeging, weglating, vervanging of omwisseling. */
 export function scheeltEenLetter(a: string, b: string): boolean {
   if (a === b) return false
   if (Math.abs(a.length - b.length) > 1) return false

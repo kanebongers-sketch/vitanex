@@ -57,7 +57,7 @@ describe('leesEvaluaties', () => {
     expect(lijst?.[0].scores.voortgang).toBe(5)
   })
 
-  test('één kapot item maakt het geheel kapot (geen stille verdwijning)', () => {
+  test('een kapot item maakt het geheel kapot (geen stille verdwijning)', () => {
     expect(leesEvaluaties({ evaluaties: [{ id: 'e1' }] })).toBeNull()
   })
 

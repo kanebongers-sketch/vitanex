@@ -3,7 +3,7 @@
 import { MAX_KORT, MAX_LANG, MAX_TOELICHTING, toelichtingId, type Antwoord, type IntakeVeld as Veldschema } from '@/lib/lifeos/pt-dashboard/intake'
 import { Keuzes, Veld } from '../velden'
 
-// Eén intakevraag, naar type. Presentational: waarde in, onWijzig uit.
+// Een intakevraag, naar type. Presentational: waarde in, onWijzig uit.
 // Lege invoer → undefined (de vraag telt dan niet als beantwoord).
 
 interface Props {

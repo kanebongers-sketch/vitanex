@@ -10,7 +10,7 @@ import { geleden, relatief } from '@/lib/lifeos/pt-dashboard/datum'
 import { ContactActies } from './velden'
 import { LeadLogboek } from './LeadLogboek'
 
-// Eén lead in de lijst. Met `onBewerk`/`onStatus` is hij bewerkbaar (PT'er);
+// Een lead in de lijst. Met `onBewerk`/`onStatus` is hij bewerkbaar (PT'er);
 // zonder is hij alleen-lezen (Kane in LifeOS, de eigenaar in de PT-app).
 
 interface Props {

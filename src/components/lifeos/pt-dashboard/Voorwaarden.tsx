@@ -1,14 +1,14 @@
 import { ABONNEMENT, ABONNEMENTEN, euro } from '@/lib/lifeos/pt-dashboard/abonnementen'
 
-// De abonnementen en voorwaarden op één plek, voor het gesprek met een klant.
+// De abonnementen en voorwaarden op een plek, voor het gesprek met een klant.
 // Bron: "Fit Factory Personal Training Abonnementen 2026". Prijzen per maand, incl. btw.
 
 const VOORWAARDEN: [string, string][] = [
   ['Looptijd', '3 maanden vast.'],
   ['Verlenging', 'Daarna automatisch per maand.'],
-  ['Opzeggen', 'Maandelijks, met een opzegtermijn van één volledige kalendermaand — schriftelijk via WhatsApp of e-mail.'],
+  ['Opzeggen', 'Maandelijks, met een opzegtermijn van een volledige kalendermaand — schriftelijk via WhatsApp of e-mail.'],
   ['Betaling', 'Automatische incasso; een gemiste betaling binnen 7 dagen voldoen.'],
-  ['Annuleren', 'Kosteloos tot 24 uur vóór de sessie; daarbinnen wordt de sessie gerekend.'],
+  ['Annuleren', 'Kosteloos tot 24 uur voor de sessie; daarbinnen wordt de sessie gerekend.'],
   ['Niet-gebruikte sessies', 'Schuiven niet door naar de volgende maand, tenzij anders afgesproken.'],
   ['Bevriezen', 'Bij blessure, ziekte of uitzonderlijke omstandigheden, in overleg.'],
 ]

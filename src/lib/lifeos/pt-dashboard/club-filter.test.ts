@@ -45,7 +45,7 @@ describe('voorClub', () => {
     expect(voorClub(metPrijs, ['budel']).klanten.get('nieck')?.[0]?.prijsAfwijkend).toBeNull()
   })
 
-  test('meerdere clubs (bv. Someren én Boschdijk): beide, en verder niets', () => {
+  test('meerdere clubs (bv. Someren en Boschdijk): beide, en verder niets', () => {
     const b = voorClub(alles, ['bladel', 'budel'])
     expect(b.leads.get('amey')?.map((l) => l.id)).toEqual(['a1', 'a2'])
     expect([...b.klanten.values()].flat().map((k) => k.id).sort()).toEqual(['k1', 'k2', 'k3'])

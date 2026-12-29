@@ -36,7 +36,7 @@ interface Gesprekken {
   alle: string[]
 }
 
-/** Het laatste (geweest) en eerstvolgende coachgesprek van één PT'er uit de agenda-events. */
+/** Het laatste (geweest) en eerstvolgende coachgesprek van een PT'er uit de agenda-events. */
 function gesprekkenVan(naam: string, events: readonly GoogleAfspraak[], nu: Date): Gesprekken {
   const nuMs = nu.getTime()
   const eigen = events

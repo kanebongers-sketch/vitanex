@@ -20,12 +20,12 @@ describe('prijzen (Fit Factory PT 2027)', () => {
 })
 
 describe('looptijd', () => {
-  test('3 maanden vast: t/m de dag vóór dezelfde datum 3 maanden later', () => {
+  test('3 maanden vast: t/m de dag voor dezelfde datum 3 maanden later', () => {
     expect(eindeVastePeriode('2026-10-01')).toBe('2026-12-31')
     expect(eindeVastePeriode('2026-09-15')).toBe('2026-12-14')
     expect(eindeVastePeriode('2026-11-30')).toBe('2027-02-27')
   })
-  test('opzeggen: een volle kalendermaand, maar nooit vóór het einde van de vaste periode', () => {
+  test('opzeggen: een volle kalendermaand, maar nooit voor het einde van de vaste periode', () => {
     // Na de vaste periode: opgezegd 10 jan → loopt t/m 28 feb.
     expect(laatsteDag('2026-09-01', '2027-01-10')).toBe('2027-02-28')
     // Binnen de vaste periode: opgezegd 5 okt zou t/m 30 nov zijn, maar vast loopt t/m 31 dec.

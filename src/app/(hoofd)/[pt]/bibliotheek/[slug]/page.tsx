@@ -5,7 +5,7 @@ import { haalKennisItem } from '@/lib/lifeos/pt-dashboard/kennis-opslag'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 import { KennisLezer } from '@/components/lifeos/pt-dashboard/kennis/KennisLezer'
 
-// /<naam>/bibliotheek/<slug> — één kennisitem lezen. De layout regelt de
+// /<naam>/bibliotheek/<slug> — een kennisitem lezen. De layout regelt de
 // pincode; zonder sessie rendert dit niets (en lekt ook de titel niet).
 
 interface Props {

@@ -1,5 +1,5 @@
 // ─── LifeOS — coachgesprek-verslag als nette pdf (SERVER-ONLY) ──────────────
-// Eén A4 per verslag: navy kop met naam en datum, de drie scores als balkjes,
+// Een A4 per verslag: navy kop met naam en datum, de drie scores als balkjes,
 // dan wat besproken is, het
 // aandachtspunt en (als die er is) het volgende gesprek.
 // PDFKit kent geen CSS-variabelen: de hexwaarden spiegelen theme.ts (navy + cyaan;
@@ -35,7 +35,7 @@ export interface VerslagPdfInvoer {
   leads?: LeadSamenvatting | null
   /** Welke leads eerst opgepakt moeten worden (stand van het moment van maken). */
   opTePakken?: OpTePakken | null
-  /** De lopende PT-abonnementen van deze PT'er, als één regel. */
+  /** De lopende PT-abonnementen van deze PT'er, als een regel. */
   klanten?: string | null
 }
 
@@ -50,7 +50,7 @@ const SCORES: { key: keyof EvaluatieScores; label: string }[] = [
   { key: 'voortgang', label: 'Voortgang richting doel' },
 ]
 
-/** Het lead-blok: de telling, dan per nieuwe lead één regel. */
+/** Het lead-blok: de telling, dan per nieuwe lead een regel. */
 function leadTekst(s: LeadSamenvatting): string {
   const regels = s.lijst.map((l) => `• ${l.naam} — ${STATUS_LABEL[l.status]} (${BRON_LABEL[l.bron]})`)
   const meer = s.nieuw > s.lijst.length ? [`… en nog ${s.nieuw - s.lijst.length}`] : []

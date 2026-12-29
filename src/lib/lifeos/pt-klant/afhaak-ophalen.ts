@@ -1,14 +1,14 @@
 // ─── LifeOS — PT-signalen ophalen (SERVER-ONLY) ─────────────────────────────
-// De I/O-kant van de PT-signalen: leest één breed venster (laatste 8 weken) uit je
+// De I/O-kant van de PT-signalen: leest een breed venster (laatste 8 weken) uit je
 // persoonlijke agenda en laat de pure logica beslissen:
 //   - afhaak     (`afhaak.ts`)      — lopende klant, maar al weken niet op PT;
 //   - statusHints (`klantstatus.ts`) — traint al, maar staat nog als prospect;
 //   - inplannen  (`pt-klant.ts`)     — wie deze week nog een sessie mist (dezelfde
 //     weekstatus als de PT-kaart op het dashboard);
 //   - coachgesprekken (`pt-gesprek.ts`) — PT-teamleden zonder coachgesprek in de
-//     afgelopen én komende twee weken.
-// Eén Google-call voor alles; het venster loopt door t/m volgende week, want een
-// 2-wekelijkse klant die volgende week geboekt staat is níet "nog in te plannen". Gedeeld door de ochtendmail en de weekmail, zodat
+//     afgelopen en komende twee weken.
+// Een Google-call voor alles; het venster loopt door t/m volgende week, want een
+// 2-wekelijkse klant die volgende week geboekt staat is niet "nog in te plannen". Gedeeld door de ochtendmail en de weekmail, zodat
 // ze exact hetzelfde zeggen. Best-effort: niet gekoppeld, verlopen of onbereikbaar
 // → lege lijsten — nooit een verzonnen zorg, nooit een omgevallen mail.
 
@@ -43,7 +43,7 @@ export interface PtSignalen {
   inplannen: PtWeekStatus[]
   /** "Kevnin" → Kevin? Zo'n sessie telt niet mee, dus hoort hij naast `inplannen`. Vanaf deze week (voor de mail). */
   typfouten: MogelijkeTypfout[]
-  /** Álle typfouten in het venster, ook van vorige weken (voor het automatisch verbeteren). */
+  /** Alle typfouten in het venster, ook van vorige weken (voor het automatisch verbeteren). */
   typfoutenAlle: MogelijkeTypfout[]
   /** PT-teamleden die achterlopen met hun wekelijkse coachgesprek. */
   coachgesprekken: CoachAchterstand[]
@@ -91,7 +91,7 @@ export async function haalPtSignalen(
       statusHints: bepaalStatusHints(personen, events, nu),
       onbekend: bepaalOnbekendePtSessies(personen, events, nu),
       inplannen: week.filter((k) => k.tekort > 0),
-      // Alleen vanaf deze maandag: dáár tellen ze mee voor de inplan-regel. Een
+      // Alleen vanaf deze maandag: daar tellen ze mee voor de inplan-regel. Een
       // typfout van weken terug zou anders elke ochtend terugkomen.
       typfouten: typfoutenAlle.filter((t) => new Date(t.op).getTime() >= weekVan.getTime()),
       typfoutenAlle,

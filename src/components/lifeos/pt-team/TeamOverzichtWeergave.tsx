@@ -10,7 +10,7 @@ import { BronTabel } from '@/components/lifeos/pt-dashboard/BronTabel'
 import { ClubTabel } from './ClubTabel'
 import { VestigingTabel } from './VestigingTabel'
 
-// Het hele PT-team in één beeld: totalen, per PT'er, omzet per vestiging, leads
+// Het hele PT-team in een beeld: totalen, per PT'er, omzet per vestiging, leads
 // per club en de team-trend. Puur — voor de eigenaren en de beheerder op de
 // Team-pagina van de PT-app. `ptHref` is het pad waar een naam naartoe linkt (+ "/<id>").
 

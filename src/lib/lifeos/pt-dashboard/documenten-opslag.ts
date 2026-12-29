@@ -1,5 +1,5 @@
 // ─── PT-app — documenten: opslag (SERVER-ONLY) ──────────────────────────────
-// Metadata in `pt_documenten`, bestanden in de PRIVÉ bucket `pt-documenten`
+// Metadata in `pt_documenten`, bestanden in de PRIVE bucket `pt-documenten`
 // (migratie 355). Alleen de service-role komt erbij; een PT'er krijgt na de
 // pincode een signed URL van 5 minuten, Kane uploadt via een signed upload URL.
 //
@@ -50,7 +50,7 @@ interface Rij {
   bijgewerkt_op: string
 }
 
-/** Een document mét pad — alleen voor de server (signed URLs, verwijderen). */
+/** Een document met pad — alleen voor de server (signed URLs, verwijderen). */
 export interface DocMetPad {
   document: PtDocument
   pad: string
@@ -119,8 +119,8 @@ export async function maakUploadTicket(admin: SupabaseClient, bestandsnaam: stri
 }
 
 /**
- * Legt de metadata vast ná de upload. Controleert eerst dat het object er echt
- * staat en neemt grootte én content-type uit de opslag (niet van de browser).
+ * Legt de metadata vast na de upload. Controleert eerst dat het object er echt
+ * staat en neemt grootte en content-type uit de opslag (niet van de browser).
  * Te groot, of een ander type dan de extensie belooft (bv. HTML achter
  * `.pdf`, wat de opslag-host dan als pagina zou serveren) → object weer weg.
  */

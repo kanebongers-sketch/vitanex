@@ -60,7 +60,7 @@ export async function haalAlleKledingmaten(admin: SupabaseClient, userId: string
   return new Map(((data ?? []) as MatenRij[]).map((r) => [r.persoon_id, { boven: r.boven, onder: r.onder }]))
 }
 
-/** De maten van één PT'er: null = nog niet doorgegeven, 'fout' = lezen mislukt. */
+/** De maten van een PT'er: null = nog niet doorgegeven, 'fout' = lezen mislukt. */
 export async function haalKledingmaten(admin: SupabaseClient, userId: string, persoonId: string): Promise<Kledingmaten | null | 'fout'> {
   const { data, error } = await admin.from('pt_kledingmaten').select('persoon_id, boven, onder').eq('user_id', userId).eq('persoon_id', persoonId).maybeSingle()
   if (error) return 'fout'
@@ -135,7 +135,7 @@ export async function slaKledingmatenOp(admin: SupabaseClient, userId: string, p
 }
 
 /**
- * Alles voor "Belangrijk" op het startscherm van één PT'er, in één rondje.
+ * Alles voor "Belangrijk" op het startscherm van een PT'er, in een rondje.
  * Null = lezen mislukt: dan laat het startscherm het blok weg (de rest werkt door).
  */
 export async function haalBelangrijkVoorPt(

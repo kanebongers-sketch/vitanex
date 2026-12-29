@@ -1,4 +1,4 @@
-// GET /<naam>/manifest.webmanifest — het web-app-manifest van één PT'er (zie
+// GET /<naam>/manifest.webmanifest — het web-app-manifest van een PT'er (zie
 // `pt-dashboard/manifest.ts`). Openbaar zoals de begroeting op /<naam>: alleen de
 // voornaam en de start-URL, geen gegevens. Onbekende of inactieve code → 404.
 

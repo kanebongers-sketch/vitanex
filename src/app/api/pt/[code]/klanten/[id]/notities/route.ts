@@ -1,6 +1,6 @@
 // POST /api/pt/[code]/klanten/[id]/notities — een logboeknotitie bij een klant
 // (training, gesprek, voeding, no-show, overig). Achter de pincode; alleen
-// klanten van díe PT'er (of, voor de beheerder, van het hele team).
+// klanten van die PT'er (of, voor de beheerder, van het hele team).
 
 import { NextResponse, type NextRequest } from 'next/server'
 import { dagSleutelNl } from '@/lib/lifeos/leads/leads'

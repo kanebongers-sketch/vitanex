@@ -1,5 +1,5 @@
 // POST /api/pt/[code]/klanten/[id]/metingen — een meting vastleggen (start, tussentijds, eind).
-// Achter de pincode; alleen klanten van díe PT'er.
+// Achter de pincode; alleen klanten van die PT'er.
 
 import { NextResponse, type NextRequest } from 'next/server'
 import { dagSleutelNl } from '@/lib/lifeos/leads/leads'

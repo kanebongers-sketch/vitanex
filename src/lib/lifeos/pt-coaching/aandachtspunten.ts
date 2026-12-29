@@ -1,6 +1,6 @@
 // ─── LifeOS — aandachtspunten opvolgen (PUUR, ook client) ───────────────────
 // Een aandachtspunt uit een coachgesprek blijft open tot je bij een volgend
-// gesprek zegt dat het opgelost is. Per gesprek één oordeel: opgelost, loopt nog,
+// gesprek zegt dat het opgelost is. Per gesprek een oordeel: opgelost, loopt nog,
 // of erger. Geen oordeel = het blijft gewoon open (en telt als nog een gesprek).
 
 export type Oordeel = 'opgelost' | 'loopt' | 'erger'

@@ -25,7 +25,7 @@ describe('teamExtra', () => {
     expect(x.vorige?.aandachtspunt).toBe('Planning')
   })
 
-  test('ruim na afloop: geen popup meer, wél "verslag invullen"', () => {
+  test('ruim na afloop: geen popup meer, wel "verslag invullen"', () => {
     const nu = new Date(2026, 8, 29, 9, 0)
     const x = teamExtra('Michael', [gesprek('Michael', 28, 20)], null, nu)
     expect(x.nuBezigOp).toBeNull()

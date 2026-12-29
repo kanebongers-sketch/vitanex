@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 
 // Gedeelde stijl voor de signaal-lijsten onder de PT-kaart (afhaak, status,
-// agenda-check): één kop-, rij- en sectievorm, zodat ze als één geheel lezen.
+// agenda-check): een kop-, rij- en sectievorm, zodat ze als een geheel lezen.
 
 export const SECTIE: CSSProperties = { display: 'grid', gap: 8, paddingTop: 14, borderTop: '1px solid var(--line)' }
 export const KOP: CSSProperties = {

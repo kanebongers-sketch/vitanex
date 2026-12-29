@@ -1,7 +1,7 @@
 // Het klantdossier bevat gezondheidsgegevens. Deze tests leggen vast dat elke
-// schrijfactie eerst controleert dat de klant nú van de trainer achter de link
+// schrijfactie eerst controleert dat de klant nu van de trainer achter de link
 // is — ook als een dossier-rij nog een oude persoon_id draagt (klant verplaatst
-// vóór migratie 361) — en dat het aantal metingen per klant begrensd is.
+// voor migratie 361) — en dat het aantal metingen per klant begrensd is.
 
 import { describe, expect, test } from 'vitest'
 import type { LeadLink } from '@/lib/lifeos/leads/links'
@@ -29,7 +29,7 @@ const meting: MetingInvoer = {
   cardiotest: null, krachtOefening: null, krachtRm: null, krachtKg: null, fotosGemaakt: false, notitie: null, extra: {},
 }
 
-/** Klant is verplaatst naar Sam; de meting draagt nog Joey's persoon_id (scheve staat van vóór migratie 361). */
+/** Klant is verplaatst naar Sam; de meting draagt nog Joey's persoon_id (scheve staat van voor migratie 361). */
 function naVerplaatsing(): Tabellen {
   return {
     pt_klanten: [{ id: KLANT, user_id: USER, persoon_id: SAM }],
@@ -53,7 +53,7 @@ describe('na een verplaatsing houdt de oude trainer niets', () => {
     expect(db.pt_intakes).toHaveLength(0)
   })
 
-  test('de nieuwe trainer schrijft wél, op zijn eigen persoon_id', async () => {
+  test('de nieuwe trainer schrijft wel, op zijn eigen persoon_id', async () => {
     const db = naVerplaatsing()
     const uit = await voegMetingToe(nepSupabase(db), link(SAM), KLANT, meting)
     expect(uit.ok).toBe(true)

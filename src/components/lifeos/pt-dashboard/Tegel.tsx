@@ -1,4 +1,4 @@
-/** Eén kerncijfer: label, groot getal, korte uitleg. Puur weergave. */
+/** Een kerncijfer: label, groot getal, korte uitleg. Puur weergave. */
 export function Tegel({ getal, label, uitleg, accent = false }: { getal: string; label: string; uitleg?: string; accent?: boolean }) {
   return (
     <div className="ptd-tegel">

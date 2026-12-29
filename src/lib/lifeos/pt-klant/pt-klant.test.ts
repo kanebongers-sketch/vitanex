@@ -64,15 +64,15 @@ describe('matchtPtSessie', () => {
     expect(matchtPtSessie('Joris - Personal training', 'Joris Bax', crm)).toBe(true)
     expect(matchtPtSessie('Joris PT', 'Joris Bax', crm)).toBe(true)
   })
-  test('voornaam die iemand anders in je CRM óók heeft → telt niet (coachgesprek met teamlid Iris)', () => {
+  test('voornaam die iemand anders in je CRM ook heeft → telt niet (coachgesprek met teamlid Iris)', () => {
     const crm = ['Iris Jansen', 'Iris'] // klant Iris Jansen, PT-teamlid Iris
     expect(matchtPtSessie('Coachgesprek PT - Kane (Iris)', 'Iris Jansen', crm)).toBe(false)
   })
-  test('voornaam-terugval niet als een ándere bekende naam volledig in de titel staat', () => {
+  test('voornaam-terugval niet als een andere bekende naam volledig in de titel staat', () => {
     const crm = ['Joris Bax', 'Kevin']
     expect(matchtPtSessie('PT Kevin (vervangt Joris)', 'Joris Bax', crm)).toBe(false)
   })
-  test('twee losse klanten in één sessie krijgen allebei krediet', () => {
+  test('twee losse klanten in een sessie krijgen allebei krediet', () => {
     const namen = ['Kevin', 'Sanne']
     expect(matchtPtSessie('PT Kevin en Sanne', 'Kevin', namen)).toBe(true)
     expect(matchtPtSessie('PT Kevin en Sanne', 'Sanne', namen)).toBe(true)
@@ -104,7 +104,7 @@ describe('bepaalWeekStatus', () => {
   })
 
   test('2-wekelijks abonnement kijkt over twee weken (vorige week telt mee)', () => {
-    // Tess: 1× per 2 weken. Een sessie in de vórige week telt mee → geen tekort.
+    // Tess: 1× per 2 weken. Een sessie in de vorige week telt mee → geen tekort.
     const events: PtEvent[] = [
       { titel: 'PT Tess Bergeijk', startOp: '2026-09-02T09:00:00.000Z' },
     ]
@@ -112,8 +112,8 @@ describe('bepaalWeekStatus', () => {
     expect(tess).toMatchObject({ nodig: 1, weken: 2, ingepland: 1, tekort: 0 })
   })
 
-  test('2-wekelijks: een boeking in de KOMENDE week telt óók mee (geen valse flag)', () => {
-    // De Elize-casus: 1× per 2 weken, niets deze of vorige week, maar wél volgende
+  test('2-wekelijks: een boeking in de KOMENDE week telt ook mee (geen valse flag)', () => {
+    // De Elize-casus: 1× per 2 weken, niets deze of vorige week, maar wel volgende
     // week geboekt. Vroeger keek het venster alleen achteruit → onterecht tekort 1.
     const events: PtEvent[] = [
       { titel: 'PT Tess Bergeijk', startOp: '2026-09-16T09:00:00.000Z' }, // volgende week

@@ -8,10 +8,10 @@ import { haalJson, leesNiets } from '@/lib/lifeos/api/http'
 import { LOCATIE_LABEL, ptSessieTitel, type PtWeekStatus } from '@/lib/lifeos/pt-klant/pt-klant'
 import { SESSIE_MIN, type InplanVoorstel } from '@/lib/lifeos/pt-klant/voorstel'
 
-// Een sessie inplannen voor één klant. Bovenaan de voorstellen van LifeOS (je
-// gebruikelijke moment met deze klant, dan vrije momenten in je agenda): één tik
+// Een sessie inplannen voor een klant. Bovenaan de voorstellen van LifeOS (je
+// gebruikelijke moment met deze klant, dan vrije momenten in je agenda): een tik
 // en hij staat erin, met de juiste titel en locatie. Daaronder vrij een eigen
-// moment kiezen. Presentationeel + één POST; de kaart herlaadt na succes.
+// moment kiezen. Presentationeel + een POST; de kaart herlaadt na succes.
 
 export const veld: CSSProperties = {
   appearance: 'none',
@@ -131,7 +131,7 @@ interface VoorstelKnopProps {
   onKies: () => void
 }
 
-/** Eén tik = ingepland. "Zoals meestal" krijgt een herhaal-icoon, vrije momenten een agenda-icoon. */
+/** Een tik = ingepland. "Zoals meestal" krijgt een herhaal-icoon, vrije momenten een agenda-icoon. */
 function VoorstelKnop({ voorstel, bezig, uit, onKies }: VoorstelKnopProps) {
   const moment = MOMENT_FMT.format(new Date(voorstel.startOp))
   const gewoonte = voorstel.reden === 'gewoonte'

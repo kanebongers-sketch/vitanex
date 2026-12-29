@@ -9,7 +9,7 @@ import { leesDossierTab } from '@/components/lifeos/pt-dashboard/dossier/tabs'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 import { EigenaarDossier } from '@/components/lifeos/pt-eigenaar/EigenaarDossier'
 
-// /<naam>/klanten/<id> — het dossier van één PT-klant: traject, intake,
+// /<naam>/klanten/<id> — het dossier van een PT-klant: traject, intake,
 // metingen, logboek en vaste notitie. Alleen klanten van de ingelogde PT'er; een onbekende
 // of andermans klant geeft een 404. Een eigenaar ziet elk dossier van het team, alleen lezen.
 

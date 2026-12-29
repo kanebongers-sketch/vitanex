@@ -11,7 +11,7 @@ import { plusDagen } from '@/lib/lifeos/pt-dashboard/abonnementen'
 import { Keuzes, TrainerVeld, Veld } from './velden'
 import { leesLeeg, ptApi } from './api'
 
-// Eén lead toevoegen of bijwerken. Snel: naam + bron is genoeg; de rest
+// Een lead toevoegen of bijwerken. Snel: naam + bron is genoeg; de rest
 // (interesse, volgende stap, opvolgdatum, review/referral) staat erbij maar hoeft
 // niet. Zelfde velden als de Excel-tracker die het team eerst gebruikte.
 

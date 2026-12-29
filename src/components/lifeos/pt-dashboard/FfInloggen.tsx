@@ -11,7 +11,7 @@ import { supabase } from '@/lib/supabase/supabase'
 
 type Status = 'klaar' | 'bezig' | 'fout_gegevens' | 'te_vaak' | 'fout'
 
-/** Alleen een pad op déze site ("/kane"); anders geen terugkeer (open redirect). */
+/** Alleen een pad op deze site ("/kane"); anders geen terugkeer (open redirect). */
 function veiligTerugPad(ruw: string | null): string {
   if (!ruw || !ruw.startsWith('/')) return '/'
   try {

@@ -1,5 +1,5 @@
 // ─── Fit Factory PT — wat er openstaat voor een PT'er (PUUR) ────────────────
-// Eén plek die bepaalt wat een PT'er vandaag moet doen. Gebruikt door de lijst
+// Een plek die bepaalt wat een PT'er vandaag moet doen. Gebruikt door de lijst
 // "Te doen" op Home en door de dagelijkse pushmelding (besluit Kane 23-12-2026:
 // "tegen de vergadering moet er een top app staan").
 //

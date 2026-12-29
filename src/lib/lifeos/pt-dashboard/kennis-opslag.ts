@@ -32,7 +32,7 @@ function sorteer(items: KennisItem[], volgorde: Map<string, number>): KennisItem
 }
 
 /**
- * Alle zichtbare kennisitems van één eigenaar, mét secties. Eén query per
+ * Alle zichtbare kennisitems van een eigenaar, met secties. Een query per
  * request (`cache`): de hub haalt er zowel de kaarten als de zoekbron uit.
  */
 const haalAlles = cache(async (admin: SupabaseClient, userId: string): Promise<KennisUitkomst<KennisItem[]>> => {
@@ -64,7 +64,7 @@ export async function haalZoekbron(admin: SupabaseClient, userId: string): Promi
 }
 
 /**
- * Eén item op slug. `null` = bestaat niet, is verborgen of hoort niet bij deze
+ * Een item op slug. `null` = bestaat niet, is verborgen of hoort niet bij deze
  * eigenaar (bewust niet te onderscheiden). Een ongeldige slug raakt de database niet.
  */
 export const haalKennisItem = cache(async (admin: SupabaseClient, userId: string, slug: string): Promise<KennisUitkomst<KennisItem | null>> => {

@@ -1,6 +1,6 @@
 // ─── LifeOS — PT-dashboard: het slot op de publieke API (SERVER-ONLY) ───────
 // Link bestaat + dit toestel heeft een geldige sessie (pincode). Anders 404/401,
-// zonder te vertellen wát er mist.
+// zonder te vertellen wat er mist.
 
 import { NextResponse, type NextRequest } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -76,7 +76,7 @@ export async function linkVoor(code: string): Promise<PtToegang | NextResponse> 
 /**
  * Als `linkVoor`, maar ook ingelogd met de pincode. Standaard alleen voor een
  * PT'er: een eigenaar kijkt mee maar schrijft geen leads of klanten
- * (anders zouden die op zijn naam belanden). `eigenaarMag` voor wat hij wél mag
+ * (anders zouden die op zijn naam belanden). `eigenaarMag` voor wat hij wel mag
  * (bv. een document openen).
  */
 export async function ingelogdeLink(req: NextRequest, code: string, { eigenaarMag = false } = {}): Promise<PtToegang | NextResponse> {
@@ -105,7 +105,7 @@ async function isTrainer(admin: SupabaseClient, userId: string, beheerderId: str
 }
 
 /**
- * Toegang tot één klant of lead (bewerken, dossier). Een PT'er: alleen zijn
+ * Toegang tot een klant of lead (bewerken, dossier). Een PT'er: alleen zijn
  * eigen rijen (de opslag filtert op zijn persoon_id). De beheerder: elke rij van
  * het team — de link wordt "als" de trainer van die rij, zodat dezelfde
  * opslagfuncties werken. Een eigenaar kijkt alleen mee (403).

@@ -17,7 +17,7 @@ const klant = (over: Partial<PtKlant> = {}): PtKlant => ({
 const MAANDAG = '2026-10-12'
 
 describe('ptWeekCijfers', () => {
-  test('telt alleen de zeven dagen vóór de verzenddag', () => {
+  test('telt alleen de zeven dagen voor de verzenddag', () => {
     const c = ptWeekCijfers(
       [
         lead({ gesprokenOp: '2026-10-05' }),
@@ -31,7 +31,7 @@ describe('ptWeekCijfers', () => {
     expect(c.leads).toBe(2)
     expect(c.nieuweKlanten).toBe(1)
   })
-  test('te laat = open met opvolgdatum vóór vandaag; afgesloten of vandaag telt niet', () => {
+  test('te laat = open met opvolgdatum voor vandaag; afgesloten of vandaag telt niet', () => {
     const c = ptWeekCijfers(
       [
         lead({ status: 'opvolgen', opvolgdatum: '2026-10-09' }),
@@ -63,7 +63,7 @@ describe('weekTekst', () => {
 })
 
 describe('bouwPtTeamWeek', () => {
-  test('alleen PT\'ers met iets te melden + één totaalregel', () => {
+  test('alleen PT\'ers met iets te melden + een totaalregel', () => {
     const w = bouwPtTeamWeek(
       [{ id: 'joey', naam: 'Joey' }, { id: 'luna', naam: 'Luna' }, { id: 'bas', naam: 'Bas' }],
       new Map([['joey', [lead(), lead({ status: 'opvolgen', opvolgdatum: '2026-10-01', gesprokenOp: '2026-09-20' })]]]),

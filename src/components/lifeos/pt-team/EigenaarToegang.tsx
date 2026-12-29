@@ -10,7 +10,7 @@ import { ClubmanagerFormulier } from './ClubmanagerFormulier'
 import { ClubmanagerEmail } from './ClubmanagerEmail'
 
 // Wie in de PT-app meekijkt (alleen lezen): eigenaren (het hele team) en
-// clubmanagers (één club). Per persoon de link, de stand van het wachtwoord en
+// clubmanagers (een club). Per persoon de link, de stand van het wachtwoord en
 // het e-mailadres: daar komt de link om een wachtwoord te kiezen of te resetten
 // (ze vragen hem zelf aan op hun pagina). Clubmanagers voeg je hier toe en stop je hier.
 

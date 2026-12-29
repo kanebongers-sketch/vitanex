@@ -14,12 +14,12 @@ describe('coachSignalen', () => {
     expect(uit).toEqual([{ naam: 'Iris', tekst: 'Energie van Iris 2× op rij laag (1 en 2) — bespreek dit' }])
   })
 
-  test('één lage score, of laag op verschillende vlakken → niets', () => {
+  test('een lage score, of laag op verschillende vlakken → niets', () => {
     expect(coachSignalen(team, new Map([['i', [ev(4, 2, 4), ev(4, 4, 4)]]]))).toEqual([])
     expect(coachSignalen(team, new Map([['i', [ev(4, 2, 4), ev(4, 4, 2)]]]))).toEqual([])
   })
 
-  test('maar één gesprek → nooit een signaal', () => {
+  test('maar een gesprek → nooit een signaal', () => {
     expect(coachSignalen(team, new Map([['m', [ev(1, 1, 1)]]]))).toEqual([])
   })
 })

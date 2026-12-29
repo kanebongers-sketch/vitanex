@@ -1,4 +1,4 @@
-// Client-kant van /api/pt/[code]/…: één plek voor fetch + foutmelding. De
+// Client-kant van /api/pt/[code]/…: een plek voor fetch + foutmelding. De
 // sessie zit in een httpOnly-cookie, dus er gaat geen token mee in de code.
 
 export type ApiUitkomst<T> = { ok: true; waarde: T } | { ok: false; fout: string; uitgelogd?: boolean; status?: number }

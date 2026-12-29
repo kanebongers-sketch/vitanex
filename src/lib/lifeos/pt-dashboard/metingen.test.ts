@@ -8,11 +8,11 @@ const meting = (over: Partial<Meting> = {}): Meting => ({
 
 describe('leesMetingInvoer', () => {
   const basis = { datum: '2026-09-07', soort: 'start' }
-  test('datum, soort en minstens één waarde zijn nodig', () => {
+  test('datum, soort en minstens een waarde zijn nodig', () => {
     expect(leesMetingInvoer(null)).toMatchObject({ ok: false })
     expect(leesMetingInvoer({ ...basis, datum: 'gister', gewichtKg: 80 })).toEqual({ ok: false, fout: 'Kies de datum van de meting.' })
     expect(leesMetingInvoer({ ...basis, soort: 'x', gewichtKg: 80 })).toEqual({ ok: false, fout: 'Kies het soort meting.' })
-    expect(leesMetingInvoer(basis)).toEqual({ ok: false, fout: 'Vul minstens één meetwaarde in.' })
+    expect(leesMetingInvoer(basis)).toEqual({ ok: false, fout: 'Vul minstens een meetwaarde in.' })
   })
   test('geen datum in de toekomst', () => {
     expect(leesMetingInvoer({ ...basis, gewichtKg: 80 }, '2026-09-06')).toMatchObject({ ok: false })
@@ -48,7 +48,7 @@ describe('verschilSindsStart', () => {
     expect(v.map((x) => [x.label, x.verschil])).toEqual([['Gewicht', -4.2], ['Taille', -5]])
     expect(v[0]).toMatchObject({ van: { datum: '2026-09-07', waarde: 84.2 }, naar: { datum: '2026-11-02', waarde: 80 } })
   })
-  test('één meting = geen verschil', () => {
+  test('een meting = geen verschil', () => {
     expect(verschilSindsStart([meting({ gewichtKg: 80 })])).toEqual([])
   })
   test('zonder startmeting: de oudste meting is het vertrekpunt', () => {

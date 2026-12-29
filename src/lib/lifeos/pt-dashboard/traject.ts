@@ -3,7 +3,7 @@
 // daarna dertien weken in drie fases, met een check na week 4 en week 8, een
 // nieuwe test (en schema) in week 5 en 9, en de eindevaluatie in week 13.
 // Week 1 begint op de startdatum van het abonnement (pt_klanten.startdatum);
-// alles daarvóór is week 0. Omschrijvingen zijn kort en in eigen woorden.
+// alles daarvoor is week 0. Omschrijvingen zijn kort en in eigen woorden.
 
 import { plusDagen } from './abonnementen'
 
@@ -48,7 +48,7 @@ function dagenTussen(van: string, tot: string): number {
   return Math.round((Date.parse(`${tot}T12:00:00Z`) - Date.parse(`${van}T12:00:00Z`)) / 86_400_000)
 }
 
-/** Week 0 vóór de startdatum, daarna 1, 2, … (ook voorbij 13). */
+/** Week 0 voor de startdatum, daarna 1, 2, … (ook voorbij 13). */
 export function trajectWeek(startdatum: string, vandaag: string): number {
   const d = dagenTussen(startdatum, vandaag)
   return d < 0 ? 0 : Math.floor(d / 7) + 1

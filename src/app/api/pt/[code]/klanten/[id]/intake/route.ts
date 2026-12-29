@@ -1,5 +1,5 @@
 // PUT /api/pt/[code]/klanten/[id]/intake — het intakeformulier van een klant opslaan.
-// Achter de pincode; alleen klanten van díe PT'er. Body: { antwoorden: {...} }.
+// Achter de pincode; alleen klanten van die PT'er. Body: { antwoorden: {...} }.
 // Een half ingevulde intake mag: ongeldige waarden vallen weg, tekst wordt ingekort.
 
 import { NextResponse, type NextRequest } from 'next/server'

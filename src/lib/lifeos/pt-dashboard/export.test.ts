@@ -72,7 +72,7 @@ describe('klantenCsv', () => {
     expect(a).toBe('Joey;Tom;;;Eersel;2x per week;529;01-09-2026;30-11-2026;Actief;;;;;')
     expect(b).toBe('Joey;Duo;Eva;;Budel;Duo · 1x per week;410;01-09-2026;30-11-2026;Opgezegd;;;10-12-2026;31-01-2027;')
   })
-  test('een afwijkende prijs staat in de export zoals de klant écht betaalt', () => {
+  test('een afwijkende prijs staat in de export zoals de klant echt betaalt', () => {
     const [, rij] = regels(klantenCsv([{ naam: 'Joey', items: [klant({ prijsAfwijkend: 450 })] }]))
     expect(rij.split(';')[6]).toBe('450')
   })
@@ -97,7 +97,7 @@ describe('klanten-export: randgevallen', () => {
     expect(bedragNl(299)).toBe('299')
     expect(bedragNl(299.5)).toBe('299,50')
   })
-  test('gestopt: geen "loopt t/m"; opgezegd wél', () => {
+  test('gestopt: geen "loopt t/m"; opgezegd wel', () => {
     // De kolom "Loopt t/m" is de voorlaatste.
     const looptTm = (over: Partial<PtKlant>) => (klantenCsv([{ naam: 'Joey', items: [klant(over)] }]).split('\r\n')[1] ?? '').split(';').at(-2)
     expect(looptTm({ status: 'gestopt', opgezegdOp: '2026-10-01' })).toBe('')

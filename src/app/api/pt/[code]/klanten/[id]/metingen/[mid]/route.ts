@@ -1,5 +1,5 @@
 // DELETE /api/pt/[code]/klanten/[id]/metingen/[mid] — een meting verwijderen (verkeerd ingevoerd).
-// Achter de pincode; alleen metingen van een klant van díe PT'er.
+// Achter de pincode; alleen metingen van een klant van die PT'er.
 
 import { NextResponse, type NextRequest } from 'next/server'
 import { verwijderMeting } from '@/lib/lifeos/pt-dashboard/dossier-opslag'

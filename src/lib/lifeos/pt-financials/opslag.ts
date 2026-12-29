@@ -53,7 +53,7 @@ function fout(wat: string, e: { message: string } | null): boolean {
   return !!e
 }
 
-/** Zet de standaard klaar: elke club als vestiging, de standaardcategorieën. Idempotent. */
+/** Zet de standaard klaar: elke club als vestiging, de standaardcategorieen. Idempotent. */
 export async function zorgVoorStandaard(admin: SupabaseClient, userId: string): Promise<void> {
   await admin.from('pt_fin_vestigingen').upsert(
     CLUBS.map((club) => ({ user_id: userId, club, naam: CLUB_LABEL[club], sportivity_namen: [CLUB_LABEL[club].toLowerCase()] })),
@@ -77,7 +77,7 @@ export async function laadMeta(admin: SupabaseClient, userId: string): Promise<U
     admin.from('pt_fin_periodes').select('maand').eq('user_id', userId),
     haalPtTeamGegevens(admin, userId),
   ])
-  if (fout('vestigingen', ves.error) || fout('categorieën', cat.error) || fout('tarieven', tar.error) || fout('medewerker-vestigingen', mv.error) || fout('werktijden', wt.error) || fout('imports', imp.error) || fout('periodes', per.error) || !team) return null
+  if (fout('vestigingen', ves.error) || fout('categorieen', cat.error) || fout('tarieven', tar.error) || fout('medewerker-vestigingen', mv.error) || fout('werktijden', wt.error) || fout('imports', imp.error) || fout('periodes', per.error) || !team) return null
 
   const vestigingen: Vestiging[] = (ves.data ?? []).map((v) => ({ id: v.id, club: v.club, naam: v.naam, actief: v.actief, vasteKostenMaand: Number(v.vaste_kosten_maand), sportivityNamen: v.sportivity_namen ?? [] }))
   const tarieven = new Map<string, Tarief[]>()

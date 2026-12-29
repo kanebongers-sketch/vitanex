@@ -10,7 +10,7 @@ import { LeadFormulier } from './LeadFormulier'
 import { LeadKaart } from './LeadKaart'
 import { ptApi } from './api'
 
-// Container: de leads van één PT'er. Zoeken, filteren, toevoegen, bijwerken.
+// Container: de leads van een PT'er. Zoeken, filteren, toevoegen, bijwerken.
 // Lokale state voor directe feedback; `router.refresh()` houdt het overzicht
 // (en de tellers op /<naam>) in de pas.
 
@@ -90,7 +90,7 @@ export function LeadsBeheer({ code, vandaag, begin, standaardClub, gekoppeld, st
       return n
     })
     if (!uit.ok) {
-      // Alleen déze lead terug: andere wijzigingen intussen zijn wél opgeslagen.
+      // Alleen deze lead terug: andere wijzigingen intussen zijn wel opgeslagen.
       setLeads((ls) => ls.map((x) => (x.id === l.id ? l : x)))
       setFout(uit.fout)
       return

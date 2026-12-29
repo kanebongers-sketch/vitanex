@@ -18,7 +18,7 @@ const afspraak = (over: Partial<Afspraak> = {}): Afspraak => ({
 const VANDAAG = '2026-10-13'
 
 describe('leesAfspraakInvoer', () => {
-  test('lege velden en 0 = geen afspraak; minstens één nodig', () => {
+  test('lege velden en 0 = geen afspraak; minstens een nodig', () => {
     expect(leesAfspraakInvoer({ gesprekken: '', referrals: 0 }).ok).toBe(false)
     const r = leesAfspraakInvoer({ gesprekken: '5', nietsTeLaat: true, notitie: '  focus  op Bladel ' })
     expect(r.ok && r.waarde).toEqual({ gesprekken: 5, nieuweKlanten: null, referrals: null, nietsTeLaat: true, notitie: 'focus op Bladel' })

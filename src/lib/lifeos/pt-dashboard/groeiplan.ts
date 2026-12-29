@@ -1,5 +1,5 @@
 // ─── PT-app — groeiplan: meer PT-klanten (PUUR, ook client) ────────────────
-// Eén plan voor het hele team: een focus, een doel per club (actieve
+// Een plan voor het hele team: een focus, een doel per club (actieve
 // PT-klanten) en concrete acties per rol. Kane en de eigenaren passen het aan;
 // PT'ers en clubmanagers lezen het. De cijfers ernaast komen live uit de app —
 // niets verzonnen: wat niet is ingevuld, telt als 0.
@@ -48,7 +48,7 @@ export const START_PLAN: Groeiplan = {
     },
     {
       titel: 'Geen lead te laat, geen lead zonder plan',
-      uitleg: 'Elke open lead heeft een volgende stap en een datum. In de checkup lopen we de leads die te laat of zonder plan staan één voor één door.',
+      uitleg: 'Elke open lead heeft een volgende stap en een datum. In de checkup lopen we de leads die te laat of zonder plan staan een voor een door.',
       voor: 'pt',
     },
     {

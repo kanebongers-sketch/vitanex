@@ -4,7 +4,7 @@
 // er wordt niets geschat en er zijn geen benchmarks. Belangrijk om eerlijk te
 // blijven: een lead heeft alleen een *huidige* status en een gesprekdatum — er is
 // geen datum waarop iemand klant werd en geen reactietijd. Daarom:
-//  - "klant" per week = leads uit díe week die nu klant zijn;
+//  - "klant" per week = leads uit die week die nu klant zijn;
 //  - de funnel kijkt naar de huidige status.
 // `vandaag` = YYYY-MM-DD (Nederlandse tijd).
 

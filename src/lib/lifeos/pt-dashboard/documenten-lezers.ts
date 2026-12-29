@@ -93,7 +93,7 @@ export interface DocumentInvoer {
   zichtbaar: boolean
 }
 
-/** De metadata ná de upload. `pad` moet een pad zijn dat de upload-url-route zelf maakte. */
+/** De metadata na de upload. `pad` moet een pad zijn dat de upload-url-route zelf maakte. */
 export function leesDocumentInvoer(body: unknown): Gelezen<DocumentInvoer> {
   const b = obj(body)
   if (!b) return { ok: false, fout: 'Lege aanvraag.' }
@@ -115,7 +115,7 @@ export function leesDocumentInvoer(body: unknown): Gelezen<DocumentInvoer> {
 
 export type DocumentWijziging = Partial<Omit<DocumentInvoer, 'pad'>>
 
-/** Een gedeeltelijke wijziging (PATCH). Minstens één bekend veld. */
+/** Een gedeeltelijke wijziging (PATCH). Minstens een bekend veld. */
 export function leesDocumentWijziging(body: unknown): Gelezen<DocumentWijziging> {
   const b = obj(body)
   if (!b) return { ok: false, fout: 'Lege aanvraag.' }
@@ -159,7 +159,7 @@ export function leesDocument(ruw: unknown): PtDocument | null {
   return { id, titel, beschrijving, categorie, mime, grootte, volgorde, zichtbaar, bijgewerktOp }
 }
 
-/** `{ documenten: [...] }`. Eén kapotte rij → het hele antwoord is onbetrouwbaar. */
+/** `{ documenten: [...] }`. Een kapotte rij → het hele antwoord is onbetrouwbaar. */
 export function leesDocumenten(ruw: unknown): PtDocument[] | null {
   const lijst = obj(ruw)?.documenten
   if (!Array.isArray(lijst)) return null

@@ -1,6 +1,6 @@
 // PUT    /api/pt/[code]/klanten/[id] — klant/abonnement bijwerken (bv. opzeggen, bevriezen).
 // DELETE /api/pt/[code]/klanten/[id] — verwijderen (verkeerd ingevoerd).
-// Achter de pincode; alleen klanten van díe PT'er — of, voor de beheerder, van het
+// Achter de pincode; alleen klanten van die PT'er — of, voor de beheerder, van het
 // hele team (met `trainerId` in de body verplaatst hij de klant naar een andere trainer).
 
 import { NextResponse, type NextRequest } from 'next/server'

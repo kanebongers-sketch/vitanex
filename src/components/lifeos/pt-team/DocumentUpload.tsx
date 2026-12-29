@@ -11,7 +11,7 @@ import { UploadRij, type UploadItem } from './UploadRij'
 
 // Kane kiest of sleept meerdere bestanden tegelijk. Per bestand staat er een
 // voorstel (titel, categorie, beschrijving) klaar dat hij kan aanpassen; daarna
-// gaan ze één voor één naar de privé opslag, met voortgang en eerlijke fouten.
+// gaan ze een voor een naar de prive opslag, met voortgang en eerlijke fouten.
 
 interface Props {
   bestaandeTitels: readonly string[]
@@ -119,7 +119,7 @@ export function DocumentUpload({ bestaandeTitels, onGeupload }: Props) {
             e.target.value = ''
           }}
         />
-        <p className="ptd-hint">Bestanden gaan rechtstreeks naar de privé opslag in de EU. Alleen ingelogde PT&apos;ers kunnen ze openen.</p>
+        <p className="ptd-hint">Bestanden gaan rechtstreeks naar de prive opslag in de EU. Alleen ingelogde PT&apos;ers kunnen ze openen.</p>
       </div>
 
       {rij.length > 0 ? (

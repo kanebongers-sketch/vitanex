@@ -2,8 +2,8 @@
 // SERVER-ONLY. Bij het afronden gaat het volledige verslag (met lead tracker,
 // klanten) per mail; wie 'm later downloadt kreeg tot nu toe
 // alleen de scores en de notitie. Hier bouwen we 'm opnieuw op uit de database:
-//   • leads die tussen het vorige en dít verslag bijkwamen (de lead tracker),
-//   • wat er nú eerst opgepakt moet worden (stand van vandaag, zo gelabeld),
+//   • leads die tussen het vorige en dit verslag bijkwamen (de lead tracker),
+//   • wat er nu eerst opgepakt moet worden (stand van vandaag, zo gelabeld),
 //   • de lopende abonnementen (stand van vandaag).
 // De oordelen over de vorige aandachtspunten worden niet per verslag bewaard en
 // staan daarom niet in een later gedownloade pdf.
@@ -31,7 +31,7 @@ export interface GebouwdVerslag {
 
 export type VerslagBouw = { ok: true; waarde: GebouwdVerslag } | { ok: false; reden: 'niet_gevonden' | 'db' }
 
-/** Alleen wat bij het gesprek hoort: leads die vóór (of op) het verslagmoment zijn ingevuld. */
+/** Alleen wat bij het gesprek hoort: leads die voor (of op) het verslagmoment zijn ingevuld. */
 function totMoment<T extends { aangemaaktOp: string }>(lijst: readonly T[], op: Date): T[] {
   return lijst.filter((l) => new Date(l.aangemaaktOp).getTime() <= op.getTime())
 }
@@ -51,7 +51,7 @@ export async function bouwVerslag(admin: SupabaseClient, userId: string, id: str
     haalKlantenVoorStrikt(admin, userId, ids),
   ])
   const naam = personen.ok ? personen.waarde.find((p) => p.id === ev.persoonId)?.naam ?? 'PT-teamlid' : 'PT-teamlid'
-  // Het verslag vóór dit verslag: vanaf daar telt de lead tracker. Zonder vorige: één ritme terug.
+  // Het verslag voor dit verslag: vanaf daar telt de lead tracker. Zonder vorige: een ritme terug.
   const vorige = alle.ok ? alle.waarde.find((e) => e.aangemaaktOp < ev.aangemaaktOp) ?? null : null
   const sinds = vorige ? new Date(vorige.aangemaaktOp) : new Date(op.getTime() - RITME_DAGEN * DAG_MS)
 

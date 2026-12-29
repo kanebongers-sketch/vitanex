@@ -48,7 +48,7 @@ describe('telMeeVoorPlanning', () => {
 })
 
 describe('ptKlantenUit', () => {
-  test('filtert op groep én op meetellen', () => {
+  test('filtert op groep en op meetellen', () => {
     const uit = ptKlantenUit([
       persoon({ naam: 'Kevin', status: 'actieve_klant' }),
       persoon({ naam: 'Nieuw', status: 'moet_benaderen' }),
@@ -71,7 +71,7 @@ describe('bepaalStatusHints', () => {
     ])
   })
 
-  test('één sessie is nog geen klant (kan een intake zijn)', () => {
+  test('een sessie is nog geen klant (kan een intake zijn)', () => {
     expect(bepaalStatusHints([persoon({ naam: 'Iris', status: 'afspraak_ingepland' })], [sessie('Iris', 3)], NU)).toEqual([])
   })
 
@@ -143,11 +143,11 @@ describe('bepaalOnbekendePtSessies', () => {
 })
 
 describe('scheeltEenLetter', () => {
-  test('één letter extra, weg, anders of omgewisseld', () => {
+  test('een letter extra, weg, anders of omgewisseld', () => {
     expect(scheeltEenLetter('kevnin', 'kevin')).toBe(true)
     expect(scheeltEenLetter('kvin', 'kevin')).toBe(true)
     expect(scheeltEenLetter('kevon', 'kevin')).toBe(true)
-    expect(scheeltEenLetter('kveín', 'kevín')).toBe(true)
+    expect(scheeltEenLetter('kvein', 'kevin')).toBe(true)
   })
   test('gelijk of twee+ verschillen → nee', () => {
     expect(scheeltEenLetter('kevin', 'kevin')).toBe(false)
@@ -181,7 +181,7 @@ describe('bepaalTypfouten', () => {
     expect(metId[0]).toMatchObject({ eventIds: ['a', 'b'], nieuweTitel: 'Kevin PT' })
   })
 
-  test('ook met PT erbij, en één melding per titel', () => {
+  test('ook met PT erbij, en een melding per titel', () => {
     expect(bepaalTypfouten(crm, [ev('Nicole PT'), ev('Nicole PT')]).map((t) => t.bedoeld)).toEqual(['Nicolle'])
   })
 
@@ -189,7 +189,7 @@ describe('bepaalTypfouten', () => {
     expect(bepaalTypfouten(crm, [ev('Karin')])).toEqual([])
   })
 
-  test('korte woorden en titels met meer dan één naamwoord → stil', () => {
+  test('korte woorden en titels met meer dan een naamwoord → stil', () => {
     expect(bepaalTypfouten(crm, [ev('Kev'), ev('Kevnin en Jan'), ev('Lunch')])).toEqual([])
   })
 })

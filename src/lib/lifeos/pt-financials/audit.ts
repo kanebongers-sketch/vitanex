@@ -1,5 +1,5 @@
 // ─── PT Financials — auditlog (SERVER-ONLY) ─────────────────────────────────
-// Elke wijziging met financiële gevolgen: wie, wat, wanneer. Alleen toevoegen;
+// Elke wijziging met financiele gevolgen: wie, wat, wanneer. Alleen toevoegen;
 // de database weigert wijzigen en wissen (trigger, migratie 507). Een mislukte
 // logregel stopt de actie niet, maar komt wel in het serverlog.
 
@@ -18,7 +18,7 @@ export type AuditActie =
   | 'uren_gewijzigd' | 'kwartaal_doorgezet'
 
 export const AUDIT_LABEL: Record<AuditActie, string> = {
-  import_geupload: 'Sportivity-bestand geüpload',
+  import_geupload: 'Sportivity-bestand geupload',
   import_bevestigd: 'Sportivity-import bevestigd',
   koppeling_gemaakt: 'Klant aan PT\'er gekoppeld',
   koppeling_gecorrigeerd: 'Koppeling klant en PT\'er gecorrigeerd',
@@ -27,7 +27,7 @@ export const AUDIT_LABEL: Record<AuditActie, string> = {
   werktijden_gewijzigd: 'Werktijden gewijzigd',
   vestiging_toegevoegd: 'Vestiging toegevoegd',
   vestiging_gewijzigd: 'Vestiging gewijzigd',
-  factuur_geupload: 'Factuur geüpload',
+  factuur_geupload: 'Factuur geupload',
   factuur_gewijzigd: 'Factuur aangepast',
   factuur_goedgekeurd: 'Factuur goedgekeurd',
   factuur_verwijderd: 'Factuur verwijderd',

@@ -9,7 +9,7 @@ import type { PtKlant } from '@/lib/lifeos/pt-dashboard/abonnementen'
 import { DoelLijst } from '@/components/lifeos/pt-dashboard/DoelVoortgang'
 import { Veld } from '@/components/lifeos/pt-dashboard/velden'
 
-// Kane zet de doelen van één PT'er. De sectie toont de voortgang zoals de PT'er
+// Kane zet de doelen van een PT'er. De sectie toont de voortgang zoals de PT'er
 // die op /<naam> ziet, met daaronder het bewerkformulier.
 
 interface SectieProps {

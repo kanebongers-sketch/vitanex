@@ -4,7 +4,7 @@ import { ptSessie } from '@/lib/lifeos/pt-dashboard/sessie'
 import { kijktMee } from '@/lib/lifeos/leads/links'
 import { EigenaarPt } from '@/components/lifeos/pt-eigenaar/EigenaarPt'
 
-// /<eigenaar>/team/<id> — één PT'er door de ogen van de eigenaar (alleen lezen).
+// /<eigenaar>/team/<id> — een PT'er door de ogen van de eigenaar (alleen lezen).
 // Alleen voor een eigenaar; een PT'er krijgt hier een 404. De layout regelt de pincode.
 
 interface Props {

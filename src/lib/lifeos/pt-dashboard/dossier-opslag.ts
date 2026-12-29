@@ -1,6 +1,6 @@
 // ─── LifeOS — PT-dashboard: klantdossier (SERVER-ONLY) ──────────────────────
 // `pt_intakes`, `pt_metingen` (migratie 356) en `pt_klantnotities` (364). Elke query is gescoped op de
-// PT'er achter de link (user_id + persoon_id) én op een klant van díe PT'er:
+// PT'er achter de link (user_id + persoon_id) en op een klant van die PT'er:
 // een klant-id van een andere PT'er geeft altijd 'niet_gevonden'.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -161,7 +161,7 @@ export async function voegMetingToe(admin: SupabaseClient, link: LeadLink, klant
 }
 
 /**
- * Een meting verwijderen. Eerst controleren dat de klant nú van deze trainer
+ * Een meting verwijderen. Eerst controleren dat de klant nu van deze trainer
  * is (`metKlant`): een meting-rij die nog de oude `persoon_id` draagt, mag een
  * vorige trainer niet meer kunnen weghalen nadat de klant is verplaatst.
  */

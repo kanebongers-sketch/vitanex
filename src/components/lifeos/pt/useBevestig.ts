@@ -3,9 +3,9 @@
 import { useState } from 'react'
 import { haalJson, leesNiets } from '@/lib/lifeos/api/http'
 
-// Eén-tik-bevestigingen op de PT-kaart ("zet op actief", "voeg toe", "verbeter
+// Een-tik-bevestigingen op de PT-kaart ("zet op actief", "voeg toe", "verbeter
 // titel"). Doet de schrijf(s), zegt eerlijk wat misging, en laat de kaart daarna
-// opnieuw laden zodat het voorstel verdwijnt. Eén actie tegelijk.
+// opnieuw laden zodat het voorstel verdwijnt. Een actie tegelijk.
 
 export interface Schrijf {
   pad: string

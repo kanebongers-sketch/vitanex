@@ -3,13 +3,13 @@
 // zag. PUUR: klanten + agenda-events in → signalen uit, geen fetch, geen DB.
 //
 // EERLIJK, en dat stuurt het ontwerp:
-//   - We flaggen alleen klanten die ÉCHT een sessie in het venster hadden, maar
-//     wiens laatste sessie te ver terugligt. Een klant zónder énige sessie in het
+//   - We flaggen alleen klanten die ECHT een sessie in het venster hadden, maar
+//     wiens laatste sessie te ver terugligt. Een klant zonder enige sessie in het
 //     venster flaggen we NIET: dan weten we niet of hij net begon of allang weg is,
 //     en liever geen signaal dan een verzonnen zorg.
 //   - De drempel volgt de cadans: een weekklant valt op na ~3 weken stilte, een
 //     2-wekelijkse pas na ~4 weken — anders zou "normaal ritme" al alarm geven.
-//   - Op vakantie telt niet als afhaken — en ook ná de vakantie telt de stilte
+//   - Op vakantie telt niet als afhaken — en ook na de vakantie telt de stilte
 //     pas vanaf de laatste vakantiedag. Anders stond een klant die net terug is
 //     van drie weken weg meteen als "afgehaakt" in je lijst.
 
@@ -18,7 +18,7 @@ import { cadans, matchtPtSessie, type PtKlant, type PtEvent } from './pt-klant'
 
 const DAG_MS = 24 * 60 * 60 * 1000
 
-/** Eén afgehaakte klant: hoeveel hele weken geleden je hem voor het laatst zag. */
+/** Een afgehaakte klant: hoeveel hele weken geleden je hem voor het laatst zag. */
 export interface Afhaak {
   id: string
   naam: string
@@ -34,7 +34,7 @@ function drempelDagen(weken: 1 | 2): number {
   return weken === 2 ? 28 : 21
 }
 
-/** Het moment waarop de (laatste) vakantie eindigde: middernacht ná de t/m-dag. */
+/** Het moment waarop de (laatste) vakantie eindigde: middernacht na de t/m-dag. */
 function vakantieEinde(vakantieTot: string | null): number {
   const dag = vakantieTot ? leesDatumSleutel(vakantieTot) : null
   return dag ? dag.getTime() + DAG_MS : Number.NEGATIVE_INFINITY
@@ -42,7 +42,7 @@ function vakantieEinde(vakantieTot: string | null): number {
 
 /**
  * Welke PT-klanten lijken afgehaakt op basis van `events` (minstens de laatste ~8
- * weken, zodat "had wél sessies, maar niet meer" te onderscheiden is van "net
+ * weken, zodat "had wel sessies, maar niet meer" te onderscheiden is van "net
  * begonnen"). `vandaag` is de nu-snapshot. Langst-niet-gezien eerst.
  */
 export function bepaalAfhaak(
@@ -77,7 +77,7 @@ export function bepaalAfhaak(
     // Geen historie in het venster → niet flaggen (zie de kop: liever geen signaal).
     if (laatste === Number.NEGATIVE_INFINITY) continue
 
-    // De stilte telt vanaf de laatste sessie óf het einde van de vakantie, wat later is.
+    // De stilte telt vanaf de laatste sessie of het einde van de vakantie, wat later is.
     const dagen = Math.floor((nu - laatste) / DAG_MS)
     const stilteDagen = Math.floor((nu - Math.max(laatste, vakantieEinde(k.vakantieTot))) / DAG_MS)
     const { weken } = cadans(k.abonnement)

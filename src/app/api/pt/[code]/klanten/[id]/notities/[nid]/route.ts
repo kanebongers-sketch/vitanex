@@ -1,5 +1,5 @@
 // DELETE /api/pt/[code]/klanten/[id]/notities/[nid] — een logboeknotitie verwijderen.
-// Achter de pincode; alleen notities van een klant van díe PT'er.
+// Achter de pincode; alleen notities van een klant van die PT'er.
 
 import { NextResponse, type NextRequest } from 'next/server'
 import { verwijderNotitie } from '@/lib/lifeos/pt-dashboard/dossier-opslag'

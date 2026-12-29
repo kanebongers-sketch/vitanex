@@ -13,7 +13,7 @@ import { RITME_DAGEN } from '@/lib/lifeos/pt-gesprek/ritme'
 import { LeadOverzicht } from './LeadOverzicht'
 
 // Het formulier dat je invult wanneer je een coaching hebt gehad: drie korte
-// scores + een notitie, en meteen de volgende afspraak. Eén "Afronden" slaat de
+// scores + een notitie, en meteen de volgende afspraak. Een "Afronden" slaat de
 // evaluatie op, logt 'm in de tijdlijn en plant de volgende in (flexibel — jij
 // kiest datum/tijd). Zie POST /api/lifeos/pt-gesprekken/afronden.
 
@@ -49,7 +49,7 @@ export function CoachingAfronden({ pt, onKlaar, onAnnuleer }: Props) {
   // Opgeslagen, maar de afspraak of de mail lukte niet: die melding moet blijven
   // staan tot jij sluit. Eerder sloot het formulier meteen en zag je hem nooit.
   const [opgeslagenMelding, setOpgeslagenMelding] = useState<string | null>(null)
-  // Eén sleutel per afronding: een dubbelklik of retry doet het niet twee keer.
+  // Een sleutel per afronding: een dubbelklik of retry doet het niet twee keer.
   const [sleutel] = useState(() => crypto.randomUUID())
 
   async function afronden() {
@@ -233,7 +233,7 @@ function tijdSleutel(d: Date): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-/** Standaard: over één ritme (een week), als YYYY-MM-DD (lokaal). */
+/** Standaard: over een ritme (een week), als YYYY-MM-DD (lokaal). */
 function standaardDatum(): string {
   const d = new Date()
   d.setDate(d.getDate() + RITME_DAGEN)

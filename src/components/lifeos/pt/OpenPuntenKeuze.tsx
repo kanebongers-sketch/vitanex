@@ -3,7 +3,7 @@
 import { OORDEEL_LABEL, OORDELEN, type OpenPunt, type Oordeel } from '@/lib/lifeos/pt-coaching/aandachtspunten'
 
 // Bovenaan het afrondformulier: de aandachtspunten die nog openstaan, met per punt
-// één tik — opgelost, loopt nog, of erger. Niets aantikken mag: dan blijft het
+// een tik — opgelost, loopt nog, of erger. Niets aantikken mag: dan blijft het
 // punt open en telt het als nog een gesprek.
 
 const DAG = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short' })

@@ -15,7 +15,7 @@ import { GewichtLijn } from './GewichtLijn'
 import { MetingFormulier } from './MetingFormulier'
 import { WegingFormulier } from './WegingFormulier'
 
-// Container: de metingen van één klant. Wat er volgens de standaardopbouw
+// Container: de metingen van een klant. Wat er volgens de standaardopbouw
 // gemeten had moeten zijn, het verschil sinds de start, gewicht als lijn,
 // en de lijst (nieuwste eerst) met toevoegen/verwijderen. 'Snel wegen' legt
 // alleen gewicht (en vet%) vast als losse weging, buiten de meetmomenten om.

@@ -41,7 +41,7 @@ export function sessieCookieNaam(code: string): string {
 export const SESSIE_DAGEN = 90
 /** Een toestel dat zo lang niet geopend is, moet opnieuw inloggen (gestolen/vergeten telefoon). */
 export const SESSIE_INACTIEF_DAGEN = 30
-/** Hoe vaak we "laatst gebruikt" hooguit bijwerken: één schrijfactie per uur per sessie. */
+/** Hoe vaak we "laatst gebruikt" hooguit bijwerken: een schrijfactie per uur per sessie. */
 export const SESSIE_AANRAAK_MS = 60 * 60 * 1000
 /**
  * De beheerdersessie (Kane, via zijn hoofdaccount) leeft maar zo lang: hij komt

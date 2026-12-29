@@ -40,7 +40,7 @@ describe('vindCoachAgenda', () => {
     expect(vindCoachAgenda(lijst)).toEqual({ id: 'c1', primair: false, schrijfbaar: true })
   })
   test('geen agenda met die naam: null', () => {
-    expect(vindCoachAgenda([agenda('Werk'), agenda('Privé')])).toBeNull()
+    expect(vindCoachAgenda([agenda('Werk'), agenda('Prive')])).toBeNull()
     expect(vindCoachAgenda([])).toBeNull()
   })
   test('alleen-lezen agenda is niet schrijfbaar', () => {

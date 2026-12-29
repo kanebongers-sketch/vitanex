@@ -11,7 +11,7 @@ import { KlantKaart } from './KlantKaart'
 import { Voorwaarden } from './Voorwaarden'
 import { Tegel } from './Tegel'
 
-// Container: de PT-klanten van één PT'er met hun abonnement. Tellers bovenaan,
+// Container: de PT-klanten van een PT'er met hun abonnement. Tellers bovenaan,
 // filter op status, toevoegen/bijwerken. Een klant-geworden lead komt hier
 // binnen via ?vanLead=<id> met naam/contact/club al ingevuld.
 

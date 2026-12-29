@@ -5,7 +5,7 @@ import { Copy, Check } from 'lucide-react'
 import { leadRegel } from '@/lib/lifeos/leads/leads'
 import type { PtStatus } from '@/lib/lifeos/pt-gesprek/pt-gesprek'
 
-// Per PT'er: hoe het met de leads staat, de lead-link (kopiëren) en de stand
+// Per PT'er: hoe het met de leads staat, de lead-link (kopieren) en de stand
 // van het wachtwoord. Kiezen en vergeten gaat via een maillink naar het
 // e-mailadres in de CRM; jij hoeft niets goed te keuren of te resetten.
 
@@ -25,7 +25,7 @@ export function LeadLinkRegel({ pt }: { pt: PtStatus }) {
       setGekopieerd(true)
       setTimeout(() => setGekopieerd(false), 1800)
     } catch {
-      setMelding(`Kopiëren lukte niet. De link: ${url}`)
+      setMelding(`Kopieren lukte niet. De link: ${url}`)
     }
   }
 
@@ -42,7 +42,7 @@ export function LeadLinkRegel({ pt }: { pt: PtStatus }) {
         </p>
       ) : null}
       <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 12, color: 'var(--text-4)' }}>
-        <button type="button" onClick={() => void kopieer()} aria-label={`Dashboard-link van ${pt.naam} kopiëren`} style={linkKnop}>
+        <button type="button" onClick={() => void kopieer()} aria-label={`Dashboard-link van ${pt.naam} kopieren`} style={linkKnop}>
           {gekopieerd ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
           {gekopieerd ? 'Gekopieerd' : pad}
         </button>

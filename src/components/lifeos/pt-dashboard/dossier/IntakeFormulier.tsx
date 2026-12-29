@@ -28,7 +28,7 @@ type Concept = Record<string, Antwoord>
 function SectieExtra({ sectie, a }: { sectie: IntakeSectie; a: Concept }) {
   if (sectie.id === 'medisch') {
     const n = aantalMedischJa(a)
-    return <p className="ffdos-uitkomst">Aantal keer ja: <strong>{n}</strong>{n > 0 ? ' · overleg met de huisarts vóór de start' : ''}</p>
+    return <p className="ffdos-uitkomst">Aantal keer ja: <strong>{n}</strong>{n > 0 ? ' · overleg met de huisarts voor de start' : ''}</p>
   }
   if (sectie.id === 'stress') {
     const s = stressScore(a)

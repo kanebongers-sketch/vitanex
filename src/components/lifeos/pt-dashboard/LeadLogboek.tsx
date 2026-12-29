@@ -12,7 +12,7 @@ import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 import { leesLeeg, ptApi } from './api'
 import { SNEL } from './LeadFormulier'
 
-// Het logboek van een lead, zoals in MyLeads: elk contactmoment legt in één keer
+// Het logboek van een lead, zoals in MyLeads: elk contactmoment legt in een keer
 // vast wat er gebeurde, de status daarna en wanneer je weer opvolgt (met tijd).
 // De laatste notitie staat altijd op de kaart. Met `code` (de PT'er zelf, of
 // Kane) leg je een moment vast en haal je een typfout weg; zonder is het alleen

@@ -22,13 +22,13 @@ export function FactuurUpload({ code, aiAan }: { code: string; aiAan: boolean })
     if (!bestanden || bestanden.length === 0) return
     const lijst: Uitkomst[] = []
     for (const b of Array.from(bestanden)) {
-      setBezig(aiAan ? `${b.name} wordt geüpload en uitgelezen…` : `${b.name} wordt geüpload…`)
+      setBezig(aiAan ? `${b.name} wordt geupload en uitgelezen…` : `${b.name} wordt geupload…`)
       const form = new FormData()
       form.set('bestand', b)
       const res = await fetch(`/api/pt/${encodeURIComponent(code)}/financials/facturen`, { method: 'POST', body: form }).catch(() => null)
       const j = (res ? await res.json().catch(() => null) : null) as { fout?: string; aiMelding?: string | null; dubbel?: string | null } | null
       if (!res?.ok) lijst.push({ naam: b.name, ok: false, tekst: j?.fout ?? 'Uploaden is niet gelukt.' })
-      else lijst.push({ naam: b.name, ok: true, tekst: [j?.dubbel, j?.aiMelding ?? (aiAan ? 'Voorstel klaar: controleer de gegevens.' : 'Geüpload: vul de gegevens in.')].filter(Boolean).join(' ') })
+      else lijst.push({ naam: b.name, ok: true, tekst: [j?.dubbel, j?.aiMelding ?? (aiAan ? 'Voorstel klaar: controleer de gegevens.' : 'Geupload: vul de gegevens in.')].filter(Boolean).join(' ') })
     }
     setBezig(null)
     setUitkomsten(lijst)

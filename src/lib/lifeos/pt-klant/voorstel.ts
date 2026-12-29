@@ -1,6 +1,6 @@
 // ─── LifeOS — PT-klanten: inplan-voorstellen (puur) ─────────────────────────
-// Wie deze week nog een sessie mist, krijgt twee à drie concrete momenten om met
-// één tik in te plannen. PUUR: klant + agenda in → momenten uit.
+// Wie deze week nog een sessie mist, krijgt twee a drie concrete momenten om met
+// een tik in te plannen. PUUR: klant + agenda in → momenten uit.
 //
 // Volgorde van voorstellen:
 //   1. "zoals meestal": het moment waarop deze klant al vaker trainde (zelfde
@@ -11,8 +11,8 @@
 //      Zo stelt LifeOS geen 07:00 voor aan iemand die altijd 's avonds traint.
 //
 // EERLIJK: nooit in het verleden, nooit over een bestaande afspraak heen, nooit
-// twee sessies van dezelfde klant op één dag, en geen "zoals meestal" op basis
-// van één toevallige keer. Zondag slaan we over.
+// twee sessies van dezelfde klant op een dag, en geen "zoals meestal" op basis
+// van een toevallige keer. Zondag slaan we over.
 
 import { vrijeBlokken, werkVenster, type Afspraak, type Werkuren } from '../agenda/vrije-blokken'
 import { woordTokens } from '../crm/agenda-match'
@@ -120,7 +120,7 @@ function dagBegin(d: Date): Date {
 }
 
 /**
- * Twee à drie momenten om `naam` in te plannen, van vandaag t/m (exclusief) `tot`.
+ * Twee a drie momenten om `naam` in te plannen, van vandaag t/m (exclusief) `tot`.
  * `afspraken` = je hele agenda in dat venster plus de historie (voor de gewoonte).
  */
 export function inplanVoorstellen(

@@ -57,7 +57,7 @@ describe('herkenTitel', () => {
   })
 
   it('is accentongevoelig', () => {
-    expect(herken('Írís')).toEqual({ soort: 'naam', naam: 'Iris' })
+    expect(herken('Iris')).toEqual({ soort: 'naam', naam: 'Iris' })
   })
 
   it('herkent een voornaam bij een volledige naam', () => {

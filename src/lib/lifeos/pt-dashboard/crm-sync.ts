@@ -1,4 +1,4 @@
-// ─── PT-app → CRM: Kane's eigen klanten op één plek bijhouden (SERVER-ONLY) ──
+// ─── PT-app → CRM: Kane's eigen klanten op een plek bijhouden (SERVER-ONLY) ──
 // Kane beheert zijn PT-klanten in de PT-app (trainer = de beheerder). Zijn
 // inplanning (wie moet ik deze week nog inplannen, afhaaksignalen, dagmail)
 // draait op de CRM-groep pt_klant, met agenda-herkenning op naam. In plaats van

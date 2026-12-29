@@ -95,11 +95,11 @@ export async function analyseer(
 export type BevestigUitslag = { ok: true; importId: string; nieuw: number; dubbel: number; gekoppeld: number } | { ok: false; fout: string; status: number }
 
 export async function bevestig(admin: SupabaseClient, link: LeadLink, naam: string, bytes: Uint8Array, a: Analyse): Promise<BevestigUitslag> {
-  if (a.alGeimporteerd) return { ok: false, fout: `Dit bestand is al geïmporteerd op ${new Date(a.alGeimporteerd.op).toLocaleDateString('nl-NL')} door ${a.alGeimporteerd.door}.`, status: 409 }
+  if (a.alGeimporteerd) return { ok: false, fout: `Dit bestand is al geimporteerd op ${new Date(a.alGeimporteerd.op).toLocaleDateString('nl-NL')} door ${a.alGeimporteerd.door}.`, status: 409 }
   const ext = /\.([a-z0-9]+)$/i.exec(naam)?.[1]?.toLowerCase() ?? 'bin'
   const pad = `${link.userId}/imports/${a.sha256}.${ext}`
   const opslag = await admin.storage.from(BUCKET).upload(pad, bytes, { upsert: false, contentType: ext === 'csv' ? 'text/csv' : 'application/octet-stream' })
-  if (opslag.error && !/exists|duplicate/i.test(opslag.error.message)) return { ok: false, fout: 'Het originele bestand kon niet worden bewaard. Er is niets geïmporteerd.', status: 502 }
+  if (opslag.error && !/exists|duplicate/i.test(opslag.error.message)) return { ok: false, fout: 'Het originele bestand kon niet worden bewaard. Er is niets geimporteerd.', status: 502 }
 
   const fouten = a.regels.filter((r) => r.staat === 'niet' || r.staat === 'afgesloten').slice(0, 500).map((r) => ({ regel: r.regel, klant: r.klantNaam, reden: r.staat === 'afgesloten' ? 'Periode is afgesloten' : r.reden }))
   const imp = await admin
@@ -107,7 +107,7 @@ export async function bevestig(admin: SupabaseClient, link: LeadLink, naam: stri
     .insert({ user_id: link.userId, bestandsnaam: naam.slice(0, 200), pad, sha256: a.sha256, grootte: bytes.length, geupload_door: link.naam, regels: a.totaal.regels, kolommen: a.kolommen, fouten })
     .select('id')
     .single()
-  if (imp.error || !imp.data) return { ok: false, fout: imp.error && /duplicate|unique/i.test(imp.error.message) ? 'Dit bestand is al geïmporteerd.' : 'De import kon niet worden opgeslagen.', status: imp.error && /duplicate|unique/i.test(imp.error.message) ? 409 : 502 }
+  if (imp.error || !imp.data) return { ok: false, fout: imp.error && /duplicate|unique/i.test(imp.error.message) ? 'Dit bestand is al geimporteerd.' : 'De import kon niet worden opgeslagen.', status: imp.error && /duplicate|unique/i.test(imp.error.message) ? 409 : 502 }
   const importId = imp.data.id as string
 
   const nieuw = a.regels.filter((r) => r.staat === 'nieuw' && r.vingerafdruk && r.datum && r.bedragIncl !== null)

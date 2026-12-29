@@ -12,7 +12,7 @@ import { Keuzes, Veld } from '../velden'
 import { ptApi } from '../api'
 
 // Een meting vastleggen: dezelfde metingen als op het intakeformulier, onder
-// dezelfde omstandigheden. Alles optioneel, minstens één waarde.
+// dezelfde omstandigheden. Alles optioneel, minstens een waarde.
 
 interface Props {
   code: string

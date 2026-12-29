@@ -17,7 +17,7 @@ import { AppGebruik } from './AppGebruik'
 
 const ROL_KOP: Record<LinkRol, string> = { pt: 'PT', eigenaar: 'eigenaar', beheerder: 'beheerder', clubmanager: 'clubmanager' }
 
-// /<eigenaar> — het hele PT-team in één beeld: dezelfde cijfers die Kane in
+// /<eigenaar> — het hele PT-team in een beeld: dezelfde cijfers die Kane in
 // LifeOS ziet (totalen, per PT'er, per club, team-trend). Alleen lezen.
 
 export async function EigenaarTeam({ code }: { code: string }) {

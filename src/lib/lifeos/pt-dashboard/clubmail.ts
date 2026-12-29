@@ -25,7 +25,7 @@ export interface ClubWeek {
 const gestoptDezeWeek = (k: PtKlant, van: string, tot: string) =>
   (k.status === 'opgezegd' || k.status === 'gestopt') && k.opgezegdOp !== null && k.opgezegdOp >= van && k.opgezegdOp < tot
 
-/** De week vóór `vandaag` (7 dagen, vandaag niet meegeteld) voor de al op club gefilterde gegevens. */
+/** De week voor `vandaag` (7 dagen, vandaag niet meegeteld) voor de al op club gefilterde gegevens. */
 export function clubWeek(g: Pick<PtTeamGegevens, 'team' | 'leads' | 'klanten'>, vandaag: string): ClubWeek {
   const van = plusDagen(vandaag, -7)
   const rijen = g.team

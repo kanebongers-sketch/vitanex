@@ -94,7 +94,7 @@ function leesTabel(r: Rec): KennisBlok | null {
   return rijen.length > 0 ? metTitel({ soort: 'tabel' as const, kolommen: kolommen as string[], rijen }, r.titel) : null
 }
 
-/** Eén blok aan de systeemgrens. Onbekende soort of ongeldige inhoud → null. */
+/** Een blok aan de systeemgrens. Onbekende soort of ongeldige inhoud → null. */
 export function leesBlok(x: unknown): KennisBlok | null {
   if (!isRec(x)) return null
   switch (x.soort) {
@@ -120,8 +120,8 @@ export function leesBlok(x: unknown): KennisBlok | null {
 
 /**
  * De `secties`-jsonb van een kennisitem, gevalideerd. Onbekende blokken en
- * secties zonder geldige id/kop of zonder één bruikbaar blok vallen weg; een
- * dubbele id telt maar één keer (anders springt de inhoudsopgave verkeerd).
+ * secties zonder geldige id/kop of zonder een bruikbaar blok vallen weg; een
+ * dubbele id telt maar een keer (anders springt de inhoudsopgave verkeerd).
  */
 export function leesSecties(x: unknown): KennisSectie[] {
   if (!Array.isArray(x)) return []
@@ -170,7 +170,7 @@ export function kort(item: KennisItem): KennisItemKort {
   return { ...rest, aantalSecties: secties.length }
 }
 
-/** Per categorie in vaste volgorde; lege categorieën vallen weg. Volgorde binnen blijft. */
+/** Per categorie in vaste volgorde; lege categorieen vallen weg. Volgorde binnen blijft. */
 export function perCategorie<T extends { categorie: KennisCategorie }>(items: readonly T[]): { categorie: KennisCategorie; label: string; items: T[] }[] {
   return KENNIS_CATEGORIEEN.map((categorie) => ({ categorie, label: CATEGORIE_LABEL[categorie], items: items.filter((i) => i.categorie === categorie) })).filter(
     (g) => g.items.length > 0,
@@ -194,7 +194,7 @@ export function blokTeksten(b: KennisBlok): string[] {
   }
 }
 
-/** Compacte zoekbron: per item de secties als één platte tekst. Gaat naar de client. */
+/** Compacte zoekbron: per item de secties als een platte tekst. Gaat naar de client. */
 export interface ZoekDocument {
   slug: string
   titel: string
@@ -221,7 +221,7 @@ export interface ZoekTreffer {
   score: number
 }
 
-/** Kleine letters, zonder accenten ("Caseïne" → "caseine"), met per teken de oorspronkelijke index. */
+/** Kleine letters, zonder accenten ("Caseine" → "caseine"), met per teken de oorspronkelijke index. */
 export function normaliseer(s: string): { norm: string; bron: number[] } {
   let norm = ''
   const bron: number[] = []
@@ -317,9 +317,9 @@ function sectieTreffers(doc: ZoekDocument, termen: readonly string[]): ZoekTreff
 }
 
 /**
- * Doorzoekt titels, koppen en teksten. Een sectie telt mee als ÁLLE termen erin
+ * Doorzoekt titels, koppen en teksten. Een sectie telt mee als ALLE termen erin
  * staan (kop of tekst); een item zelf als alle termen in titel/ondertitel staan.
- * Per item hoogstens drie secties, zodat één groot document de lijst niet vult.
+ * Per item hoogstens drie secties, zodat een groot document de lijst niet vult.
  */
 export function zoek(docs: readonly ZoekDocument[], query: string, max = 20): ZoekTreffer[] {
   const termen = zoekTermen(query)

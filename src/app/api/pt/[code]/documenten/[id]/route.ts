@@ -1,5 +1,5 @@
 // GET /api/pt/[code]/documenten/[id] — een PT'er opent een document (achter de
-// pincode). Antwoord: 302 naar een signed URL van 5 minuten op de privé bucket.
+// pincode). Antwoord: 302 naar een signed URL van 5 minuten op de prive bucket.
 // PDF opent inline; Word/PowerPoint/Excel komen met een nette bestandsnaam (op
 // een iPhone toont iOS ze in het voorbeeldscherm). Alleen zichtbare documenten.
 

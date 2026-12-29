@@ -15,7 +15,7 @@ export function manifestPad(code: string): string {
 export function ptManifest(code: string, naam: string): MetadataRoute.Manifest {
   const start = `/${code}`
   return {
-    // Eigen id per PT'er: twee PT'ers op één toestel zijn twee apps.
+    // Eigen id per PT'er: twee PT'ers op een toestel zijn twee apps.
     id: start,
     name: `Fit Factory PT · ${naam}`,
     short_name: 'Fit Factory PT',

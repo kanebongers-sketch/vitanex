@@ -118,7 +118,7 @@ function naarRij(l: NieuweLead) {
   }
 }
 
-/** De leads van één PT'er, nieuwste eerst. */
+/** De leads van een PT'er, nieuwste eerst. */
 export async function haalLeadsVan(admin: SupabaseClient, link: LeadLink, max = 500): Promise<Uitkomst<Lead[]>> {
   const { data, error } = await admin
     .from('pt_leads')
@@ -152,7 +152,7 @@ export async function voegLeadToe(admin: SupabaseClient, link: LeadLink, nieuw: 
   return lead ? { ok: true, waarde: { ...lead, logboek: [] } } : { ok: false, reden: 'db' }
 }
 
-/** Een lead volledig bijwerken — alleen een lead van déze PT'er. */
+/** Een lead volledig bijwerken — alleen een lead van deze PT'er. */
 export async function wijzigLead(admin: SupabaseClient, link: LeadLink, id: string, lead: NieuweLead): Promise<Uitkomst<Lead>> {
   const { data, error } = await admin
     .from('pt_leads')
@@ -257,21 +257,21 @@ async function metLogboek(admin: SupabaseClient, userId: string, leads: Lead[]):
   return logboeken ? leads.map((l) => ({ ...l, logboek: logboeken.get(l.id) ?? [] })) : leads
 }
 
-/** Meer notities bij één lead is eerder een kapotte knop dan een echt verloop. */
+/** Meer notities bij een lead is eerder een kapotte knop dan een echt verloop. */
 const MAX_NOTITIES_PER_LEAD = 200
 
-/** Is dit een lead van déze trainer (link: de PT'er zelf, of "als" de trainer via leadToegang)? */
+/** Is dit een lead van deze trainer (link: de PT'er zelf, of "als" de trainer via leadToegang)? */
 async function eigenLeadId(admin: SupabaseClient, link: LeadLink, leadId: string): Promise<'ja' | 'nee' | 'db'> {
   const { data, error } = await admin.from('pt_leads').select('id').eq('id', leadId).eq('user_id', link.userId).eq('persoon_id', link.persoonId).maybeSingle()
   return error ? 'db' : data ? 'ja' : 'nee'
 }
 
 /**
- * Een contactmoment bij een lead — alleen een lead van déze trainer (zoals bij
+ * Een contactmoment bij een lead — alleen een lead van deze trainer (zoals bij
  * wijzigLead). De notitie bewaart de status en opvolging van dat moment; de
  * lead krijgt ze ook (alleen de velden die in het moment zitten). Raakt altijd
  * bijgewerkt_op van de lead (de bewaartermijn telt vanaf het laatste contact).
- * Geeft de notitie én de bijgewerkte lead terug.
+ * Geeft de notitie en de bijgewerkte lead terug.
  */
 export async function voegContactmomentToe(
   admin: SupabaseClient,
@@ -313,7 +313,7 @@ export async function voegContactmomentToe(
   return { ok: true, waarde: { notitie: vanNotitieRij(data as NotitieRij), lead: (await metLogboek(admin, userId, [lead]))[0] } }
 }
 
-/** Een notitie weghalen (bv. een typfout). Alleen bij een lead van déze trainer. */
+/** Een notitie weghalen (bv. een typfout). Alleen bij een lead van deze trainer. */
 export async function verwijderLeadNotitie(admin: SupabaseClient, link: LeadLink, leadId: string, notitieId: string): Promise<Uitkomst<null>> {
   const userId = link.userId
   const eigen = await eigenLeadId(admin, link, leadId)

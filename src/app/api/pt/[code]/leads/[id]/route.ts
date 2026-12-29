@@ -1,6 +1,6 @@
 // PUT    /api/pt/[code]/leads/[id] — een lead bijwerken (hele lead).
 // DELETE /api/pt/[code]/leads/[id] — een lead verwijderen (bv. dubbel ingevoerd).
-// Achter de pincode; alleen leads van díe PT'er — of, voor de beheerder, van het
+// Achter de pincode; alleen leads van die PT'er — of, voor de beheerder, van het
 // hele team (met `trainerId` in de body verplaatst hij de lead naar een andere trainer).
 
 import { NextResponse, type NextRequest } from 'next/server'

@@ -4,7 +4,7 @@ import { X } from 'lucide-react'
 import { leesbareGrootte, soortVanBestand } from '@/lib/lifeos/pt-dashboard/documenten'
 import { DocumentVelden, type DocConcept } from './DocumentVelden'
 
-// Eén bestand in de uploadrij: het voorstel (aanpasbaar), de voortgang en een
+// Een bestand in de uploadrij: het voorstel (aanpasbaar), de voortgang en een
 // eerlijke fout. Puur presentational; de container doet het uploaden.
 
 export type UploadFase = 'wacht' | 'bezig' | 'fout' | 'ongeldig'

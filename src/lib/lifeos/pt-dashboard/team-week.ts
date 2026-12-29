@@ -1,7 +1,7 @@
 // ─── PT-team — de week in een paar regels, voor de weekmail (PUUR) ──────────
 // Per PT'er wat hij de afgelopen zeven dagen in zijn dashboard invulde: nieuwe
 // leads, gestarte PT-klanten, opvolgingen die nu te laat zijn en de lopende
-// abonnementen. Alleen PT'ers met iets te melden krijgen een regel; daaronder één
+// abonnementen. Alleen PT'ers met iets te melden krijgen een regel; daaronder een
 // regel totaal. Alles afgeleid uit wat er is ingevuld — niets geschat.
 
 import { OPEN_STATUSSEN, type Lead } from '@/lib/lifeos/leads/leads'
@@ -17,7 +17,7 @@ export interface PtWeekCijfers {
 }
 
 export interface PtTeamWeek {
-  /** Eén regel per PT'er met iets te melden: "Joey — 3 leads · 1 nieuwe klant". */
+  /** Een regel per PT'er met iets te melden: "Joey — 3 leads · 1 nieuwe klant". */
   regels: { naam: string; tekst: string }[]
   totaal: string
 }
@@ -55,7 +55,7 @@ export function weekTekst(c: PtWeekCijfers): string {
 
 /**
  * De weekmail-sectie voor het PT-team. `vandaag` = de verzenddag (YYYY-MM-DD);
- * "de week" is de zeven dagen ervóór. Null zonder PT'ers: dan geen sectie.
+ * "de week" is de zeven dagen ervoor. Null zonder PT'ers: dan geen sectie.
  */
 export function bouwPtTeamWeek(
   team: readonly { id: string; naam: string }[],

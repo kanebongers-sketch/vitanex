@@ -31,7 +31,7 @@ function vanRij(r: Rij): EvaluatieJson {
   }
 }
 
-/** Slaat één afgeronde coaching op en geeft de bewaarde rij terug. */
+/** Slaat een afgeronde coaching op en geeft de bewaarde rij terug. */
 export async function slaEvaluatieOp(
   admin: SupabaseClient,
   userId: string,
@@ -56,7 +56,7 @@ export async function slaEvaluatieOp(
   return { ok: true, waarde: vanRij(data as Rij) }
 }
 
-/** Alle evaluaties van één persoon, nieuwste eerst (voor de tijdlijn/kaart). */
+/** Alle evaluaties van een persoon, nieuwste eerst (voor de tijdlijn/kaart). */
 export async function haalEvaluaties(
   admin: SupabaseClient,
   userId: string,
@@ -128,7 +128,7 @@ export async function haalRecenteEvaluaties(
   return uit
 }
 
-/** Eén evaluatie op id, mét van wie hij is (voor de pdf). Niet gevonden → `null`. */
+/** Een evaluatie op id, met van wie hij is (voor de pdf). Niet gevonden → `null`. */
 export async function haalEvaluatie(
   admin: SupabaseClient,
   userId: string,

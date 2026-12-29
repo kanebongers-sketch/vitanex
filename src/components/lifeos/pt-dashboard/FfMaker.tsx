@@ -1,4 +1,4 @@
-// "Gemaakt door Kane Bongers" — één plek voor de makersregel onderaan elke pagina
+// "Gemaakt door Kane Bongers" — een plek voor de makersregel onderaan elke pagina
 // van de Fit Factory PT-app, zodat het overal hetzelfde zegt.
 
 export const MAKER = 'Kane Bongers'

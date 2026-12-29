@@ -1,6 +1,6 @@
 // ─── LifeOS — PT-dashboard: doelen per PT'er (SERVER-ONLY) ──────────────────
-// `pt_doelen` (migratie 354), één rij per PT'er. Kane schrijft (founder-gate);
-// lezen doen het team-overzicht én de eigen pagina van de PT'er. Altijd gescoped
+// `pt_doelen` (migratie 354), een rij per PT'er. Kane schrijft (founder-gate);
+// lezen doen het team-overzicht en de eigen pagina van de PT'er. Altijd gescoped
 // op de LifeOS-eigenaar (`user_id`).
 
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -44,7 +44,7 @@ export async function haalDoelenVoor(
   return { ok: true, waarde: uit }
 }
 
-/** Zet de doelen van één PT'er (upsert). De aanroeper controleert dat de persoon bij het team hoort. */
+/** Zet de doelen van een PT'er (upsert). De aanroeper controleert dat de persoon bij het team hoort. */
 export async function slaDoelenOp(
   admin: SupabaseClient,
   userId: string,

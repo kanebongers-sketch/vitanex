@@ -110,7 +110,7 @@ export function FilterBalk({ vestigingen, pts, categorieen, jaar, toon = { pt: t
         <label>
           <span>Kostencategorie</span>
           <select value={zoek.get('categorie') ?? ''} onChange={(e) => zet({ categorie: e.target.value })}>
-            <option value="">Alle categorieën</option>
+            <option value="">Alle categorieen</option>
             {categorieen.map((c) => <option key={c.id} value={c.id}>{c.naam}</option>)}
           </select>
         </label>

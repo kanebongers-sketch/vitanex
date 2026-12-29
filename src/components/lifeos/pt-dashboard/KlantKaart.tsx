@@ -9,7 +9,7 @@ import { bevriesLabel, standOp } from '@/lib/lifeos/pt-dashboard/bevriezen'
 import { dagKort } from '@/lib/lifeos/pt-dashboard/datum'
 import { ContactActies } from './velden'
 
-// Eén PT-klant: abonnement, looptijd en status (prijs alleen met `toonPrijs`:
+// Een PT-klant: abonnement, looptijd en status (prijs alleen met `toonPrijs`:
 // eigenaren en Kane — PT'ers zien geen bedragen). Met `onBewerk`
 // bewerkbaar (PT'er), zonder alleen-lezen (Kane, eigenaar).
 

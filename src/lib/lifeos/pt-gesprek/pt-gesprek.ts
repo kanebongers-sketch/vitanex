@@ -25,12 +25,12 @@ export function coachgesprekTitel(naam: string): string {
 }
 
 /**
- * Herkent een coachgesprek-afspraak voor déze persoon aan de titel: bevat hij het
- * "coachgesprek pt"-signaal én de naam als hele woorden?
+ * Herkent een coachgesprek-afspraak voor deze persoon aan de titel: bevat hij het
+ * "coachgesprek pt"-signaal en de naam als hele woorden?
  *
  * Hoofdletter- en accent-ongevoelig, maar op HELE woorden: eerder was het een
  * substring, en dan telde "Coachgesprek PT - Kane (Jamey)" ook voor PT-teamlid
- * Amey. Een lege naam matcht nooit — dan zou élk coachgesprek meetellen.
+ * Amey. Een lege naam matcht nooit — dan zou elk coachgesprek meetellen.
  */
 export function matchtCoachgesprek(titel: string | null, naam: string): boolean {
   if (!titel) return false
@@ -40,14 +40,14 @@ export function matchtCoachgesprek(titel: string | null, naam: string): boolean 
   return bevatReeks(t, ['coachgesprek', 'pt']) && bevatReeks(t, n)
 }
 
-/** Eén PT-klant zoals de detectie 'm nodig heeft. */
+/** Een PT-klant zoals de detectie 'm nodig heeft. */
 export interface PtPersoon {
   id: string
   naam: string
   email: string | null
 }
 
-/** Eén afspraak (uit de agenda) zoals de detectie 'm nodig heeft. */
+/** Een afspraak (uit de agenda) zoals de detectie 'm nodig heeft. */
 export interface PtEvent {
   titel: string | null
   /** ISO-start. */
@@ -91,7 +91,7 @@ export function bepaalStatus(
 
 // ─── Achterstand voor de ochtendmail ────────────────────────────────────────
 // Het ritme is elke week (zie ritme.ts). Wie het afgelopen ritme geen coachgesprek
-// had én de komende periode niets gepland heeft, loopt achter. "Laatst" komt uit de
+// had en de komende periode niets gepland heeft, loopt achter. "Laatst" komt uit de
 // historie die de aanroeper meegeeft (null = in dat venster nooit gezien).
 
 const RITME_MS = RITME_DAGEN * 24 * 60 * 60 * 1000
@@ -130,7 +130,7 @@ export function coachAchterstand(
 
 // ─── De vorm over de draad (systeemgrens) ───────────────────────────────────
 // "Niet gekoppeld" is een eigen tak, geen lege lijst — anders zegt de kaart
-// "alles ingepland" terwijl we niet in de agenda kónden kijken. Zelfde patroon
+// "alles ingepland" terwijl we niet in de agenda konden kijken. Zelfde patroon
 // als AgendaVandaag.
 
 export type PtGesprekkenAntwoord =
@@ -214,7 +214,7 @@ export function leesPtGesprekken(ruw: unknown): PtGesprekkenAntwoord | null {
   if (!Array.isArray(ruw.pts)) return null
 
   const pts = ruw.pts.map(leesPtStatus)
-  // Eén kapot item = een kapot antwoord: stil overslaan zou een klant laten
+  // Een kapot item = een kapot antwoord: stil overslaan zou een klant laten
   // verdwijnen zonder dat je het merkt.
   if (pts.some((p) => p === null)) return null
 

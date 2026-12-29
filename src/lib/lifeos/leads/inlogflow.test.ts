@@ -220,7 +220,7 @@ describe('beheerder via hoofdaccount', () => {
     expect(await json(r)).toEqual({ code: 'kane' })
     expect((r as NextResponse).cookies.get(sessieCookieNaam('kane'))).toMatchObject({ value: 'beheer-token', httpOnly: true })
   })
-  it('vanaf een vreemde site: geweigerd vóór de founder-check', async () => {
+  it('vanaf een vreemde site: geweigerd voor de founder-check', async () => {
     const r = await beheerSessieRoute(req('/api/lifeos/pt-app/sessie', {}, { 'sec-fetch-site': 'cross-site' }))
     expect(r.status).toBe(403)
     expect(admin.vereisLifeosToegang).not.toHaveBeenCalled()

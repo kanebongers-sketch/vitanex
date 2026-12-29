@@ -2,7 +2,7 @@ import { FileDown } from 'lucide-react'
 import type { EvaluatieJson } from '@/lib/lifeos/pt-coaching/pt-coaching'
 import { afspraakLabel } from '@/lib/lifeos/pt-coaching/coach-overzicht'
 
-// Alle coachgesprek-verslagen van één PT'er, nieuwste eerst: datum, de drie
+// Alle coachgesprek-verslagen van een PT'er, nieuwste eerst: datum, de drie
 // scores, wat besproken is en het aandachtspunt, met de pdf erbij. Puur.
 // De pdf-link werkt op de sessiecookie van de PT-app (geen Bearer-token nodig).
 

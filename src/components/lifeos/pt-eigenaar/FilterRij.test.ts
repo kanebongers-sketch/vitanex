@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { filterClubs, gekozenClub, metFilters } from './FilterRij'
 
 describe('clubfilter', () => {
-  test('clubmanager: zijn eigen clubs, maar alleen een filter bij meer dan één', () => {
+  test('clubmanager: zijn eigen clubs, maar alleen een filter bij meer dan een', () => {
     expect(filterClubs(['someren', 'eindhoven'], ['bladel'])).toEqual(['someren', 'eindhoven'])
     expect(filterClubs(['bladel'], ['bladel', 'budel'])).toEqual([])
   })

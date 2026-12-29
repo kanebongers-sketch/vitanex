@@ -131,7 +131,7 @@ export function leesKledingActie(body: unknown, vandaag: string): Lees<KledingAc
       const naam = tekst(o.naam, 60)
       const maten = leesMaten(o.maten)
       if (!naam) return { ok: false, fout: 'Vul de naam van het artikel in.' }
-      if (maten.length === 0) return { ok: false, fout: 'Kies minstens één maat.' }
+      if (maten.length === 0) return { ok: false, fout: 'Kies minstens een maat.' }
       return { ok: true, waarde: { actie: 'artikel', naam, maten } }
     }
     case 'voorraad': {

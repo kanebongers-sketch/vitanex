@@ -1,5 +1,5 @@
 // ─── LifeOS — PT-coaching: de evaluatie (puur) ──────────────────────────────
-// Geen fetch, geen DB. De vorm van één coaching-evaluatie, de validatie op de
+// Geen fetch, geen DB. De vorm van een coaching-evaluatie, de validatie op de
 // systeemgrens, en de samenvatting die in de CRM-tijdlijn belandt. Eigen bestand
 // zodat het zonder database testbaar is — de scores bepalen wat je later terugziet.
 
@@ -78,7 +78,7 @@ export function leesEvaluatie(body: unknown): Validatie<EvaluatieInvoer> {
 
 /**
  * De regel die in de CRM-tijdlijn komt (als `notitie`-gebeurtenis). Zo staat de
- * coaching óók in het bestaande historie-logboek van de persoon, niet alleen in
+ * coaching ook in het bestaande historie-logboek van de persoon, niet alleen in
  * de aparte tabel — je ziet 'm terug waar je de rest van het contact ziet.
  */
 export function evaluatieSamenvatting(inv: EvaluatieInvoer): string {
@@ -91,7 +91,7 @@ export function evaluatieSamenvatting(inv: EvaluatieInvoer): string {
 
 // ─── De vorm over de draad (geschiedenis lezen) ─────────────────────────────
 
-/** Eén opgeslagen evaluatie zoals de UI 'm terugleest. */
+/** Een opgeslagen evaluatie zoals de UI 'm terugleest. */
 export interface EvaluatieJson {
   id: string
   aangemaaktOp: string
@@ -131,8 +131,8 @@ export function leesEvaluaties(ruw: unknown): EvaluatieJson[] | null {
 
 /**
  * Het resultaat van het afronden. De evaluatie is opgeslagen (anders was het een
- * foutstatus geweest); `afspraakFout` is niet-null als alléén het inplannen van de
- * volgende afspraak misging — dan is de coaching wél vastgelegd, maar moet je de
+ * foutstatus geweest); `afspraakFout` is niet-null als alleen het inplannen van de
+ * volgende afspraak misging — dan is de coaching wel vastgelegd, maar moet je de
  * volgende nog handmatig zetten. Eerlijk gescheiden, geen alles-of-niets-leugen.
  */
 export interface AfrondResultaat {

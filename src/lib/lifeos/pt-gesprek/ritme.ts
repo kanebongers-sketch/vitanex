@@ -1,4 +1,4 @@
-// ─── LifeOS — het ritme van het PT-coachgesprek (één bron) ──────────────────
+// ─── LifeOS — het ritme van het PT-coachgesprek (een bron) ──────────────────
 // Elke PT'er spreek je elke week, een kwartier tot twintig minuten. Voorheen om de
 // twee weken een halfuur — alle plekken die dat ritme kennen lezen het hier.
 

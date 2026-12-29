@@ -12,7 +12,7 @@ export interface KledingGegevens {
   uitgiftes: Uitgifte[]
 }
 
-/** Alles in één rondje. Null = lezen mislukt. */
+/** Alles in een rondje. Null = lezen mislukt. */
 export async function haalKleding(admin: SupabaseClient, userId: string): Promise<KledingGegevens | null> {
   const [a, u] = await Promise.all([
     admin.from('pt_kleding_artikelen').select('id, naam, maten').eq('user_id', userId).eq('actief', true).order('naam'),

@@ -4,7 +4,7 @@ import { STOP_REDEN_LABEL, type PtKlant } from '@/lib/lifeos/pt-dashboard/abonne
 import { dagKort, relatief } from '@/lib/lifeos/pt-dashboard/datum'
 import { scoreAfspraak, type Afspraak, type CheckupStand } from '@/lib/lifeos/pt-dashboard/checkup'
 
-// De checkup met één PT'er: vier onderdelen om samen langs te lopen, met de
+// De checkup met een PT'er: vier onderdelen om samen langs te lopen, met de
 // namen erbij, en de afspraken van de vorige checkup (gehaald of niet). Alles
 // uit wat de PT'er in de app invulde. Puur weergave.
 

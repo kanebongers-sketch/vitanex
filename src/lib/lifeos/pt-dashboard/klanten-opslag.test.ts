@@ -1,4 +1,4 @@
-// De opslag van PT-klanten draait op één invariant: alles is gescoped op de
+// De opslag van PT-klanten draait op een invariant: alles is gescoped op de
 // trainer achter de link (user_id + persoon_id). Deze tests leggen vast:
 //   - verplaatsen neemt het dossier (intake, metingen) mee naar de nieuwe trainer,
 //     en raakt niets van andere klanten of andere trainers;

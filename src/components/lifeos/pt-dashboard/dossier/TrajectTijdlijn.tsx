@@ -2,7 +2,7 @@ import { eindeVastePeriode } from '@/lib/lifeos/pt-dashboard/abonnementen'
 import { dagKort } from '@/lib/lifeos/pt-dashboard/datum'
 import { FASES, MOMENTEN, TRAJECT_WEKEN, trajectStand } from '@/lib/lifeos/pt-dashboard/traject'
 
-// Het 13-weekse traject van één klant: week 0 (intake) t/m 13 in drie fases,
+// Het 13-weekse traject van een klant: week 0 (intake) t/m 13 in drie fases,
 // de huidige week gemarkeerd, meetmomenten als stip, en wat er deze week hoort
 // te gebeuren. De standaardopbouw; geen planning van de PT'er zelf. Puur.
 

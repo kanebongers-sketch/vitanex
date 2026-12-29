@@ -7,7 +7,7 @@
 // afzender op een in Resend geverifieerd domein (PT_MAIL_VAN, bv.
 // "Fit Factory PT <pt@fitfactorypt.nl>"); het testadres van Resend levert
 // alleen bij de accounteigenaar af. Zonder afzender: 503 en er gebeurt niets.
-// Idempotent: per manager per week één rij in pt_clubmail; wie die insert wint,
+// Idempotent: per manager per week een rij in pt_clubmail; wie die insert wint,
 // verstuurt. Mislukt het versturen, dan gaat de claim terug.
 
 import { type NextRequest, NextResponse } from 'next/server'
@@ -68,7 +68,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   let verstuurd = 0
   const mislukt: string[] = []
   for (const m of managers) {
-    // Claim: alleen wie de insert wint, verstuurt (twee aanroepen tegelijk = één mail).
+    // Claim: alleen wie de insert wint, verstuurt (twee aanroepen tegelijk = een mail).
     const claim = await admin.from('pt_clubmail').insert({ persoon_id: m.id, week })
     if (claim.error) continue
     const mail = bouwClubmail(m.naam, clubsLabel(m.clubs), clubWeek(voorClub(team, m.clubs), vandaag), ptUrl(`/${m.code}`))

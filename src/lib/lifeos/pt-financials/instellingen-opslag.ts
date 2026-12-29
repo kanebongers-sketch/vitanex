@@ -1,4 +1,4 @@
-// ─── PT Financials — instellingen en categorieën (SERVER-ONLY) ──────────────
+// ─── PT Financials — instellingen en categorieen (SERVER-ONLY) ──────────────
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { LeadLink } from '@/lib/lifeos/leads/links'

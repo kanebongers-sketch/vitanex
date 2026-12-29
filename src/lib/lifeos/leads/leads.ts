@@ -119,7 +119,7 @@ export const isKennismakingUitkomst = keuze(KENNISMAKING_UITKOMSTEN)
 export type NieuweLead = Omit<Lead, 'id' | 'aangemaaktOp' | 'logboek' | 'verwezenDoor' | 'referralBedanktOp'>
 
 /**
- * Eén contactmoment bij een lead ("gebeld, voicemail"): wat er gebeurde, en als
+ * Een contactmoment bij een lead ("gebeld, voicemail"): wat er gebeurde, en als
  * dat in hetzelfde moment is vastgelegd, de status daarna en de volgende opvolging.
  */
 export interface LeadNotitie {
@@ -137,7 +137,7 @@ export interface LeadNotitie {
   opvolgtijd: string | null
 }
 
-/** Wat je in één contactmoment vastlegt. Velden die ontbreken (`undefined`) laten de lead ongemoeid. */
+/** Wat je in een contactmoment vastlegt. Velden die ontbreken (`undefined`) laten de lead ongemoeid. */
 export interface ContactmomentInvoer {
   tekst: string
   status?: LeadStatus
@@ -217,7 +217,7 @@ export function leesNieuweLead(body: unknown, vandaag: string, { clubVerplicht =
   }
 }
 
-/** Eén lead uit JSON (API-antwoord), of null. */
+/** Een lead uit JSON (API-antwoord), of null. */
 export function leesLead(ruw: unknown): Lead | null {
   const x = obj(ruw)
   if (!x || typeof x.id !== 'string' || typeof x.aangemaaktOp !== 'string') return null
@@ -231,7 +231,7 @@ export function leesLead(ruw: unknown): Lead | null {
   return Array.isArray(x.logboek) ? { ...lead, logboek: x.logboek.flatMap((n) => leesLeadNotitie(n) ?? []) } : lead
 }
 
-/** Eén logboeknotitie uit JSON (API-antwoord), of null. */
+/** Een logboeknotitie uit JSON (API-antwoord), of null. */
 export function leesLeadNotitie(ruw: unknown): LeadNotitie | null {
   const x = obj(ruw)
   if (!x || typeof x.id !== 'string' || typeof x.tekst !== 'string' || typeof x.aangemaaktOp !== 'string') return null
@@ -417,7 +417,7 @@ export interface LeadSamenvatting {
   perStatus: Record<LeadStatus, number>
   /** Totaal klant geworden ooit (uit alle meegegeven leads). */
   klantenTotaal: number
-  /** Open leads waarvan de opvolgdatum verstreken is (over álle leads). */
+  /** Open leads waarvan de opvolgdatum verstreken is (over alle leads). */
   achterstallig: number
   /** De nieuwe leads zelf, nieuwste eerst (max 12). */
   lijst: Lead[]
@@ -463,7 +463,7 @@ export function leesLeadSamenvatting(ruw: unknown): LeadSamenvatting | null {
   }
 }
 
-/** Eén regel voor het verslag/de mail: "5 nieuwe leads · 1 intake ingepland · 1 klant geworden". */
+/** Een regel voor het verslag/de mail: "5 nieuwe leads · 1 intake ingepland · 1 klant geworden". */
 export function leadRegel(s: LeadSamenvatting): string {
   const achter = s.achterstallig > 0 ? ` · ${s.achterstallig} opvolging${s.achterstallig === 1 ? '' : 'en'} te laat` : ''
   if (s.nieuw === 0) return `Geen nieuwe leads ingevuld sinds het vorige gesprek.${achter}`

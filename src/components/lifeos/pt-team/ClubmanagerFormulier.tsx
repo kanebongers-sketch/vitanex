@@ -6,8 +6,8 @@ import { haalJson, leesNiets } from '@/lib/lifeos/api/http'
 import { CLUBS, CLUB_LABEL, type Club } from '@/lib/lifeos/pt-dashboard/clubs'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 
-// Een clubmanager toevoegen: naam en één of meer clubs (bv. Someren én
-// Eindhoven Boschdijk: één inlog voor beide). De manager krijgt een eigen link
+// Een clubmanager toevoegen: naam en een of meer clubs (bv. Someren en
+// Eindhoven Boschdijk: een inlog voor beide). De manager krijgt een eigen link
 // (fitfactorypt.nl/<naam>) en kiest daar zelf een wachtwoord via een link die
 // naar zijn e-mailadres gaat.
 
@@ -24,7 +24,7 @@ export function ClubmanagerFormulier({ onToegevoegd }: { onToegevoegd: () => Pro
     e.preventDefault()
     if (bezig) return
     if (naam.trim().length < 2) return setFout('Vul de naam van de clubmanager in.')
-    if (clubs.length === 0) return setFout('Kies minstens één club.')
+    if (clubs.length === 0) return setFout('Kies minstens een club.')
     setBezig(true)
     setFout(null)
     const uit = await haalJson('/api/lifeos/pt-app/clubmanagers', leesNiets, { method: 'POST', body: JSON.stringify({ naam, clubs, email }) })

@@ -20,7 +20,7 @@ describe('matchtCoachgesprek', () => {
     expect(matchtCoachgesprek('  coachgesprek pt - kane (IRIS)  ', 'iris')).toBe(true)
   })
 
-  test('matcht niet de coachgesprek van een ándere klant', () => {
+  test('matcht niet de coachgesprek van een andere klant', () => {
     expect(matchtCoachgesprek('Coachgesprek PT - Kane (Rick)', 'Iris')).toBe(false)
   })
 

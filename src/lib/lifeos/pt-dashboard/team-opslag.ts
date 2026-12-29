@@ -1,4 +1,4 @@
-// ─── PT-team — alles van het team in één keer (SERVER-ONLY) ─────────────────
+// ─── PT-team — alles van het team in een keer (SERVER-ONLY) ─────────────────
 // De actieve PT'ers (CRM-groep pt_team, zonder vergader-tegels) met hun leads en
 // klanten — plus de beheerder (Kane), die zelf ook PT-klanten traint maar geen
 // PT'er is (geen coachgesprek, geen pincode). Gedeeld door de eigenaar-weergaven
@@ -26,7 +26,7 @@ export interface PtTeamGegevens {
 
 /** De beheerder (rol `beheerder`, actief) als trainer, of null als die er niet is. */
 async function haalBeheerder(admin: SupabaseClient, userId: string): Promise<{ id: string; naam: string } | null | 'fout'> {
-  // Link + naam in één vraag (foreign key persoon_id → crm_personen).
+  // Link + naam in een vraag (foreign key persoon_id → crm_personen).
   const samen = await admin
     .from('pt_lead_links')
     .select('persoon_id, persoon:crm_personen(id, naam, user_id)')

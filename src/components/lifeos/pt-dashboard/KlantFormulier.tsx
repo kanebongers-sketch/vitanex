@@ -137,7 +137,7 @@ export function KlantFormulier({ code, vandaag, standaardClub, klant, vanLead, u
           {ABONNEMENTEN.map((a) => (
             <button key={a} type="button" aria-pressed={v.abonnement === a} onClick={() => zet('abonnement', a)}>
               <strong>{ABONNEMENT[a].label}</strong>
-              <span>{ABONNEMENT[a].duo ? 'Twee personen' : 'Eén persoon'}</span>
+              <span>{ABONNEMENT[a].duo ? 'Twee personen' : 'Een persoon'}</span>
             </button>
           ))}
         </div>
@@ -146,7 +146,7 @@ export function KlantFormulier({ code, vandaag, standaardClub, klant, vanLead, u
       </div>
 
       {ABONNEMENT[v.abonnement].duo ? (
-        <Veld label="Duo-partner" id={`kduo-${id}`} hint="Eén abonnement voor twee; beide krijgen een eigen plan en metingen.">
+        <Veld label="Duo-partner" id={`kduo-${id}`} hint="Een abonnement voor twee; beide krijgen een eigen plan en metingen.">
           <input id={`kduo-${id}`} className="ptd-invoer" value={v.duoPartner ?? ''} onChange={(e) => zet('duoPartner', e.target.value || null)} maxLength={120} autoComplete="off" />
         </Veld>
       ) : null}

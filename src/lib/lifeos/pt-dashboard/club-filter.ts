@@ -1,6 +1,6 @@
 // ─── PT-app — het team door de ogen van een clubmanager (PUUR) ──────────────
-// Een clubmanager ziet alleen zijn eigen club(s): de leads en klanten met díe
-// clubs, en de trainers die daar iets hebben lopen. Geen clubs = niets. Dit gebeurt op de server, vóór er
+// Een clubmanager ziet alleen zijn eigen club(s): de leads en klanten met die
+// clubs, en de trainers die daar iets hebben lopen. Geen clubs = niets. Dit gebeurt op de server, voor er
 // iets gerenderd wordt, zodat geen enkel scherm per ongeluk andere clubs toont.
 // Doelen vallen weg: die gelden per PT'er over alle clubs, en een voortgang op
 // alleen dit deel van de cijfers zou misleiden.

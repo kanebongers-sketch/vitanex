@@ -108,7 +108,7 @@ export async function voegKlantToe(admin: SupabaseClient, link: LeadLink, k: Kla
   if (telFout) return { ok: false, reden: 'db' }
   if ((count ?? 0) >= MAX_KLANTEN_PER_UUR) return { ok: false, reden: 'te_veel' }
 
-  // Een lead-koppeling alleen als het een lead van déze PT'er is.
+  // Een lead-koppeling alleen als het een lead van deze PT'er is.
   const leadId = k.leadId ? await eigenLead(admin, link, k.leadId) : null
   const { data, error } = await admin
     .from('pt_klanten')

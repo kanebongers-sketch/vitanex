@@ -1,7 +1,7 @@
 // ─── LifeOS — signaal uit je coachgesprekken (puur) ─────────────────────────
 // Geeft een PT'er twee gesprekken op rij een lage score (≤ 2) op hetzelfde vlak,
-// dan meldt LifeOS dat — vroeg, vóór iemand afhaakt. Eén lage score is een
-// slechte dag; twee op rij is een patroon. Nooit op basis van één gesprek.
+// dan meldt LifeOS dat — vroeg, voor iemand afhaakt. Een lage score is een
+// slechte dag; twee op rij is een patroon. Nooit op basis van een gesprek.
 
 import type { EvaluatieJson, EvaluatieScores } from './pt-coaching'
 

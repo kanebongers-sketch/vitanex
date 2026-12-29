@@ -41,7 +41,7 @@ export interface Voortgang {
   /** Wat er volgens de pro-rata-regel nu minstens zou moeten staan; null bij een stand-doel. */
   verwacht: number | null
   status: DoelStatus
-  /** Eén zin die de status uitlegt, bv. "dag 3 van 7 — op koers vanaf 2". */
+  /** Een zin die de status uitlegt, bv. "dag 3 van 7 — op koers vanaf 2". */
   uitleg: string
 }
 
@@ -63,7 +63,7 @@ export function statusLabel(v: Pick<Voortgang, 'status' | 'verwacht'>): string {
   return v.status === 'achter' && v.verwacht === null ? 'Nog niet' : STATUS_LABEL[v.status]
 }
 
-/** Is er minstens één doel of een notitie gezet? Zo niet: niets tonen. */
+/** Is er minstens een doel of een notitie gezet? Zo niet: niets tonen. */
 export function heeftDoelen(d: PtDoelen | null): d is PtDoelen {
   return d !== null && (d.leadsPerWeek !== null || d.klantenPerMaand !== null || d.abonnementen !== null || d.notitie !== null)
 }

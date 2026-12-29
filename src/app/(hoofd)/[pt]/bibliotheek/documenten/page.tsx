@@ -9,7 +9,7 @@ import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 
 // /<naam>/bibliotheek/documenten — alles om te downloaden: eerst elk document
 // uit de kennisbank als pdf (gemaakt uit de actuele inhoud), daarna de losse
-// bestanden die Kane deelt (formulieren, originelen). Die staan in een privé
+// bestanden die Kane deelt (formulieren, originelen). Die staan in een prive
 // opslag; "Openen" geeft na de inlogcheck een link van 5 minuten. Niet
 // ingelogd: de layout toont het inlogscherm.
 

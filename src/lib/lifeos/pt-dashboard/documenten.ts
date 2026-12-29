@@ -1,7 +1,7 @@
 // ─── PT-app — documentenbibliotheek (PUUR) ──────────────────────────────────
 // Kane deelt de Fit Factory PT-documenten (protocol, intake, abonnementen, Fit
 // Guide, PT Academy, handleiding) met zijn PT'ers. De bestanden staan in de
-// PRIVÉ bucket `pt-documenten`, de metadata in `pt_documenten` (migratie 355).
+// PRIVE bucket `pt-documenten`, de metadata in `pt_documenten` (migratie 355).
 // De repo is openbaar: hier staan alleen namen-patronen en regels, nooit inhoud.
 //
 // Dit bestand is puur (geen netwerk, geen Supabase): soorten, grenzen en

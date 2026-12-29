@@ -5,7 +5,7 @@ import { KennisBlok } from './KennisBlok'
 import { DocBeeld } from './DocBeeld'
 import { OpenDocumentLink } from '../OpenDocumentLink'
 
-// De lezer van één kennisitem: kop met bron, inhoudsopgave als chips die naar
+// De lezer van een kennisitem: kop met bron, inhoudsopgave als chips die naar
 // de secties springen, en de secties zelf. Puur weergave; de pagina haalt op.
 
 function Kop({ code, item, taal }: { code: string; item: KennisItem; taal: string }) {

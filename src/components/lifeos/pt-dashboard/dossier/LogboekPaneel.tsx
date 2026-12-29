@@ -11,7 +11,7 @@ import {
 import { leesLeeg, ptApi } from '../api'
 import { Keuzes, Veld } from '../velden'
 
-// Container: het logboek van één klant — gedateerde notities, nieuwste eerst,
+// Container: het logboek van een klant — gedateerde notities, nieuwste eerst,
 // met toevoegen en verwijderen. Sessies (training + no-show) worden geteld.
 
 interface Props {

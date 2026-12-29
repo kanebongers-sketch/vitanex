@@ -50,8 +50,8 @@ function isKaleNaam(titel: readonly string[], naam: readonly string[], andereNam
 }
 
 /**
- * Herkent een PT-sessie met déze klant aan de titel: er staat een los woord "pt"
- * in én de naam van de klant als hele woorden, aaneengesloten ("Tom" telt niet in
+ * Herkent een PT-sessie met deze klant aan de titel: er staat een los woord "pt"
+ * in en de naam van de klant als hele woorden, aaneengesloten ("Tom" telt niet in
  * "Tomas PT"). Hoofdletter-ongevoelig.
  *
  * `andereNamen`: de namen van je andere PT-klanten. Staat er in de titel een
@@ -73,7 +73,7 @@ export function matchtPtSessie(titel: string | null, naam: string, andereNamen: 
   }
   // Voornaam-terugval ("Joris - Personal training" voor "Joris Bax"), net als de
   // CRM-koppeling: alleen als niemand anders in `andereNamen` die voornaam heeft,
-  // en er geen ándere bekende naam volledig in de titel staat.
+  // en er geen andere bekende naam volledig in de titel staat.
   if (n.length < 2 || !t.includes(n[0]) || !uniekeVoornaam(n, andereNamen)) return false
   return !andereNamen.some((ander) => {
     const a = woordTokens(ander)
@@ -110,7 +110,7 @@ export function cadans(abonnement: Abonnement | null): { nodig: number; weken: 1
   }
 }
 
-/** Eén PT-klant met zijn config, zoals de status-berekening 'm nodig heeft. */
+/** Een PT-klant met zijn config, zoals de status-berekening 'm nodig heeft. */
 export interface PtKlant {
   id: string
   naam: string
@@ -122,7 +122,7 @@ export interface PtKlant {
   vakantieTot: string | null
 }
 
-/** Eén afspraak uit de agenda. */
+/** Een afspraak uit de agenda. */
 export interface PtEvent {
   titel: string | null
   startOp: string
@@ -161,12 +161,12 @@ export function maandagVan(nu: Date): Date {
 }
 
 /**
- * De status per klant. `events` beslaan minstens de vorige, huidige én komende week
+ * De status per klant. `events` beslaan minstens de vorige, huidige en komende week
  * (zodat een 2-wekelijks abonnement zijn hele venster ziet); `weekVanISO` is de
  * maandag van de huidige week. Per klant kijken we in het juiste venster: wekelijks
- * alleen deze week; tweewekelijks breed — vorige, deze én komende week.
+ * alleen deze week; tweewekelijks breed — vorige, deze en komende week.
  *
- * Waarom óók de komende week? Een tweewekelijkse klant die volgende week geboekt
+ * Waarom ook de komende week? Een tweewekelijkse klant die volgende week geboekt
  * staat (maar deze en vorige week niet) is NIET vergeten — hij komt gewoon volgende
  * week. Keek het venster alleen achteruit, dan werd zo iemand onterecht als "moet
  * nog ingepland" geflagd. Het venster verbreedt alleen; niemand die eerder goed
@@ -332,7 +332,7 @@ export function leesPtKlanten(ruw: unknown): PtKlantenAntwoord | null {
   if (!Array.isArray(ruw.klanten)) return null
   const klanten = ruw.klanten.map(leesStatus)
   if (klanten.some((k) => k === null)) return null
-  // Afhaak is aanvullend: ontbreekt of klopt een regel niet, dan valt alleen díé
+  // Afhaak is aanvullend: ontbreekt of klopt een regel niet, dan valt alleen die
   // regel weg — de weekstatus (de kern van de kaart) blijft staan.
   const afhaak = Array.isArray(ruw.afhaak)
     ? ruw.afhaak.map(leesAfhaak).filter((a): a is Afhaak => a !== null)

@@ -2,7 +2,7 @@
 // Prijzen per maand, incl. btw; Eersel 19 euro hoger. Tarieven 2027 (besluit
 // Kane 29-12-2026: 1x 310, 2x 510, duo 1x 410, duo 2x 610), per direct voor
 // iedereen, ook in eerdere maanden. Elk abonnement: 3 maanden vast, daarna maandelijks
-// opzegbaar met een opzegtermijn van één volledige kalendermaand.
+// opzegbaar met een opzegtermijn van een volledige kalendermaand.
 // Prijswijziging? Alleen hier aanpassen.
 
 import { CLUB_LABEL, isClub, type Club } from './clubs'
@@ -135,12 +135,12 @@ export function eindeVastePeriode(start: string, maanden = VASTE_MAANDEN): strin
 
 /**
  * Laatste abonnementsdag bij opzeggen op `opgezegdOp`: een volledige
- * kalendermaand opzegtermijn (dus t/m het einde van de maand ná de opzegmaand),
- * maar nooit vóór het einde van de vaste periode.
+ * kalendermaand opzegtermijn (dus t/m het einde van de maand na de opzegmaand),
+ * maar nooit voor het einde van de vaste periode.
  */
 export function laatsteDag(start: string, opgezegdOp: string): string {
   const [j, m] = deel(opgezegdOp)
-  // Dag 0 van maand m+2 = de laatste dag van de maand ná de opzegmaand.
+  // Dag 0 van maand m+2 = de laatste dag van de maand na de opzegmaand.
   const naTermijn = sleutel(j, m + 2, 0)
   const vast = eindeVastePeriode(start)
   return naTermijn > vast ? naTermijn : vast
@@ -240,7 +240,7 @@ export function leesKlantInvoer(body: unknown): Lees<KlantInvoer> {
   if ((status === 'opgezegd' || status === 'gestopt') && !opgezegdOp) {
     return { ok: false, fout: status === 'opgezegd' ? 'Vul in wanneer er is opgezegd.' : 'Vul in wanneer de klant stopte.' }
   }
-  if (opgezegdOp && opgezegdOp < o.startdatum) return { ok: false, fout: 'Opzegdatum ligt vóór de startdatum.' }
+  if (opgezegdOp && opgezegdOp < o.startdatum) return { ok: false, fout: 'Opzegdatum ligt voor de startdatum.' }
   const bevriezing = leesBevriezing(o, status)
   if (!bevriezing.ok) return bevriezing
   // Een ingevulde maar ongeldige prijs is een fout — niet stil terug naar de standaard.

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { authFetch } from '@/lib/auth/auth-fetch'
 
-// Downloadt één coachgesprek-verslag als pdf. Een gewone <a href> kan niet: de
+// Downloadt een coachgesprek-verslag als pdf. Een gewone <a href> kan niet: de
 // route wil het Bearer-token, dus ophalen via authFetch en als blob opslaan.
 
 function bestandsnaamUit(kop: string | null): string {

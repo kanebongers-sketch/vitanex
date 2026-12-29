@@ -1,6 +1,6 @@
 // ─── LifeOS — PT-dashboard: wie kijkt er (SERVER-ONLY, voor pagina's) ───────
 // Layout en pagina's van /[pt] vragen allebei "welke PT'er, en is dit toestel
-// ingelogd?" — `cache` zorgt dat dat per request één keer naar de database gaat.
+// ingelogd?" — `cache` zorgt dat dat per request een keer naar de database gaat.
 // Een eigenaar of beheerder krijgt hier geen eigen leads, maar het hele team.
 
 import { cache } from 'react'
@@ -35,7 +35,7 @@ export const meekijker = cache(async (code: string) => {
   return s?.ingelogd && kijktMee(s.link.rol) ? s.link : null
 })
 
-/** Alles van één ingelogde PT'er: leads + klanten + doelen + vandaag. Null = niet ingelogd (of een eigenaar). */
+/** Alles van een ingelogde PT'er: leads + klanten + doelen + vandaag. Null = niet ingelogd (of een eigenaar). */
 export const ptGegevens = cache(async (code: string) => {
   const s = await ptSessie(code)
   if (!s?.ingelogd || s.link.rol !== 'pt') return null

@@ -34,12 +34,12 @@ export interface CoachRij {
 export type CoachFase = 'verslag' | 'doorplannen' | 'inplannen' | 'geregeld'
 
 const DAG_MS = 24 * 60 * 60 * 1000
-/** "Gesprek gehad" telt binnen deze periode — twee weken, zodat één gemiste week niet meteen rood is. */
+/** "Gesprek gehad" telt binnen deze periode — twee weken, zodat een gemiste week niet meteen rood is. */
 export const RONDE_DAGEN = 14
 /** Een gesprek ouder dan dit vraagt geen verslag meer (zelfde venster als `team.ts`). */
 const VERSLAG_VENSTER_DAGEN = 21
 
-/** Het laatste contactmoment: het laatste gesprek in de agenda óf het nieuwste verslag, wat later is. */
+/** Het laatste contactmoment: het laatste gesprek in de agenda of het nieuwste verslag, wat later is. */
 export function laatsteContactOp(r: Pick<CoachRij, 'laatsteGesprekOp' | 'verslagen'>): string | null {
   const verslag = r.verslagen[0]?.aangemaaktOp ?? null
   if (!r.laatsteGesprekOp) return verslag

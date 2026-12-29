@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import { ExternalLink } from 'lucide-react'
 
-// "Openen" voor één document. In de browser opent het in een nieuw tabblad.
+// "Openen" voor een document. In de browser opent het in een nieuw tabblad.
 // Staat de app op het beginscherm (standalone), dan juist NIET: op iOS heeft
 // zo'n app een eigen cookie-opslag, en een nieuw tabblad gaat naar Safari —
 // zonder de pincode-sessie, dus met "je bent uitgelogd". In dezelfde webview

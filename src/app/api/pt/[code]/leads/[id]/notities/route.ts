@@ -2,7 +2,7 @@
 // er gebeurde ("gebeld, voicemail"), en optioneel in hetzelfde moment de nieuwe
 // status en de volgende opvolging. Body: { tekst, status?, opvolgdatum?, opvolgtijd? }.
 // Datum = vandaag (NL). Antwoord: { notitie, lead }.
-// Achter de pincode; alleen leads van díe PT'er, of voor de beheerder van het hele team.
+// Achter de pincode; alleen leads van die PT'er, of voor de beheerder van het hele team.
 
 import { NextResponse, type NextRequest } from 'next/server'
 import { dagSleutelNl, leesContactmoment } from '@/lib/lifeos/leads/leads'

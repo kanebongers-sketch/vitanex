@@ -45,7 +45,7 @@ export const METING_STIL_DAGEN = 21
 export function dossierTaken(klanten: readonly PtKlant[], stand: ReadonlyMap<string, DossierStand>, vandaag: string): DossierTaak[] {
   const uit: DossierTaak[] = []
   for (const klant of klanten) {
-    // Lopend, óf nog te starten: de intake en nulmeting horen vóór de eerste training.
+    // Lopend, of nog te starten: de intake en nulmeting horen voor de eerste training.
     const nogTeStarten = standOp(klant, vandaag) === 'actief' && klant.startdatum > vandaag
     if (!isLopend(klant, vandaag) && !nogTeStarten) continue
     // Bevroren (blessure, ziekte): er wordt niet getraind, dus ook geen 'niet gemeten'-signalen.
@@ -65,7 +65,7 @@ export function dossierTaken(klanten: readonly PtKlant[], stand: ReadonlyMap<str
   return uit.sort((a, b) => rang(a) - rang(b) || b.week - a.week || a.klant.naam.localeCompare(b.klant.naam, 'nl'))
 }
 
-/** Eén regel per taak: wat er deze week moet gebeuren. */
+/** Een regel per taak: wat er deze week moet gebeuren. */
 export function dossierTaakTekst(t: DossierTaak): string {
   if (t.moment) return `Week ${t.week} · ${t.moment.label}`
   if (t.signalen.length > 0) return t.week === 0 ? 'Start nog niet geweest' : `Week ${t.week}`

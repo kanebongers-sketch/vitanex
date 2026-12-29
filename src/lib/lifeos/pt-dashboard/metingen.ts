@@ -106,7 +106,7 @@ export function leesMetingInvoer(body: unknown, vandaag?: string): Lees<MetingIn
   const iets =
     MAAT_VELDEN.some((v) => waarde[v.sleutel] !== null) || waarde.cardiotest || waarde.krachtKg !== null || waarde.fotosGemaakt ||
     Object.keys(waarde.extra).length > 0
-  return iets ? { ok: true, waarde } : { ok: false, fout: 'Vul minstens één meetwaarde in.' }
+  return iets ? { ok: true, waarde } : { ok: false, fout: 'Vul minstens een meetwaarde in.' }
 }
 
 export function leesMeting(ruw: unknown): Meting | null {
@@ -122,7 +122,7 @@ export function leesMeting(ruw: unknown): Meting | null {
 
 const SOORT_VOLGORDE: Record<MetingSoort, number> = { start: 0, weging: 1, tussen: 2, eind: 3 }
 
-/** Oud → nieuw; op dezelfde dag start vóór tussen vóór eind. */
+/** Oud → nieuw; op dezelfde dag start voor tussen voor eind. */
 export function sorteer(metingen: readonly Meting[]): Meting[] {
   return [...metingen].sort((a, b) => a.datum.localeCompare(b.datum) || SOORT_VOLGORDE[a.soort] - SOORT_VOLGORDE[b.soort])
 }
@@ -172,7 +172,7 @@ export function verschilSindsStart(metingen: readonly Meting[]): Verschil[] {
   return uit
 }
 
-/** "82,4" — één decimaal alleen als die er is. */
+/** "82,4" — een decimaal alleen als die er is. */
 export function getalNl(n: number): string {
   return new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 1 }).format(n)
 }

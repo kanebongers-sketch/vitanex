@@ -111,7 +111,7 @@ function obj(v: unknown): Record<string, unknown> | null {
   return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null
 }
 
-/** Eén regel tekst: witruimte samengevoegd, leeg = null. Te lang = fout (niet stil afkappen). */
+/** Een regel tekst: witruimte samengevoegd, leeg = null. Te lang = fout (niet stil afkappen). */
 function regel(v: unknown, max: number): string | null | 'te_lang' {
   if (typeof v !== 'string') return null
   const t = v.replace(/\s+/g, ' ').trim()

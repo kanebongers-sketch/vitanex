@@ -10,7 +10,7 @@ function klant(naam: string, abonnement: Abonnement | null, vakantieTot: string 
   return { id: naam.toLowerCase(), naam, email: null, abonnement, duo: false, locatie: null, vakantieTot }
 }
 
-/** Een PT-sessie `dagen` dagen vóór NU (negatief = in de toekomst). */
+/** Een PT-sessie `dagen` dagen voor NU (negatief = in de toekomst). */
 function sessie(naam: string, dagen: number): PtEvent {
   return { titel: `PT ${naam}`, startOp: new Date(NU.getTime() - dagen * DAG).toISOString() }
 }
@@ -48,7 +48,7 @@ describe('bepaalAfhaak', () => {
     ])
   })
 
-  test('klant zonder énige sessie in het venster → niet flaggen (geen verzonnen zorg)', () => {
+  test('klant zonder enige sessie in het venster → niet flaggen (geen verzonnen zorg)', () => {
     expect(bepaalAfhaak([klant('Nieuw', 'wekelijks_1')], [], NU)).toEqual([])
   })
 
@@ -57,7 +57,7 @@ describe('bepaalAfhaak', () => {
   })
 
   test('alleen een toekomstige boeking telt niet als "gezien"', () => {
-    // Enkel een sessie 3 dagen ín de toekomst; geen historie → geen signaal.
+    // Enkel een sessie 3 dagen in de toekomst; geen historie → geen signaal.
     expect(bepaalAfhaak([klant('Tom', 'wekelijks_1')], [sessie('Tom', -3)], NU)).toEqual([])
   })
 

@@ -1,6 +1,6 @@
 import type { KennisBlok as Blok } from '@/lib/lifeos/pt-dashboard/kennis'
 
-// Eén inhoudsblok van een kennisitem. Puur weergave; de vorm is al gevalideerd
+// Een inhoudsblok van een kennisitem. Puur weergave; de vorm is al gevalideerd
 // door `leesSecties`. Bloktitels zijn h3 (de sectiekop is h2, de pagina h1).
 
 function BlokTitel({ titel }: { titel?: string }) {

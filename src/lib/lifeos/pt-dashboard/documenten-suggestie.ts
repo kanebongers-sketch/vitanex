@@ -1,7 +1,7 @@
 // ─── PT-app — voorstel bij een bestandsnaam (PUUR) ──────────────────────────
-// Kane sleept de map met Fit Factory PT-documenten in één keer naar LifeOS. Voor
+// Kane sleept de map met Fit Factory PT-documenten in een keer naar LifeOS. Voor
 // de bestandsnamen die we kennen, staat er meteen een nette titel, categorie en
-// korte beschrijving klaar; alles blijft aanpasbaar vóór het uploaden.
+// korte beschrijving klaar; alles blijft aanpasbaar voor het uploaden.
 // Alleen de NAMEN staan hier (de repo is openbaar) — geen inhoud. De
 // beschrijvingen zeggen niet meer dan wat de naam en Kane's indeling vertellen.
 

@@ -13,7 +13,7 @@ import { NotitiesPaneel } from './NotitiesPaneel'
 import { LogboekPaneel } from './LogboekPaneel'
 import { DOSSIER_TABS, type DossierTab } from './tabs'
 
-// Container: het dossier van één PT-klant. Kop en traject altijd zichtbaar,
+// Container: het dossier van een PT-klant. Kop en traject altijd zichtbaar,
 // daaronder tabbladen Intake / Metingen / Logboek / Notities. Het actieve tabblad staat
 // in de URL (?tab=…), zodat terugkomen en delen op dezelfde plek uitkomt. Alle
 // panelen blijven gemonteerd (hidden), zodat een half ingevulde intake niet

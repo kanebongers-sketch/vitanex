@@ -3,7 +3,7 @@
 //     MAX_BLOKKADES is de link dicht tot een nieuw wachtwoord via de maillink;
 //   - een beheerderslink kent geen wachtwoord: niet kiezen, niet inloggen, geen maillink;
 //   - een maillink werkt een uur en een keer, alleen op de eigen pagina;
-//   - een sessie verloopt hard (90 d) én zacht (30 d ongebruikt), er blijven
+//   - een sessie verloopt hard (90 d) en zacht (30 d ongebruikt), er blijven
 //     hooguit 8 toestellen per persoon, en alleen de hash staat in de database.
 // We bootsen de supabase-querybuilder minimaal na; de echte database is niet nodig.
 
@@ -83,7 +83,7 @@ const linkRij = (l: LeadLink): Rij => ({
 })
 const rij = (persoonId: string) => tabellen.pt_lead_links.find((r) => r.persoon_id === persoonId)!
 const sessies = (persoonId: string) => tabellen.pt_lead_sessies.filter((r) => r.persoon_id === persoonId)
-/** Joey's link in een bepaalde staat — in de database én als geladen `LeadLink` (zoals `vindLink` 'm geeft). */
+/** Joey's link in een bepaalde staat — in de database en als geladen `LeadLink` (zoals `vindLink` 'm geeft). */
 function joeyMet(over: Partial<LeadLink> = {}): LeadLink {
   const l = joey(over)
   Object.assign(rij(JOEY), linkRij(l))
@@ -207,7 +207,7 @@ describe('sessieGeldig', () => {
     expect(await sessieGeldig(admin, joey(), b, later(45))).toBe(true)
     expect(await sessieGeldig(admin, joey(), b, later(76))).toBe(false)
   })
-  it('"laatst gebruikt" wordt hooguit één keer per uur bijgewerkt', async () => {
+  it('"laatst gebruikt" wordt hooguit een keer per uur bijgewerkt', async () => {
     const token = await ingelogd()
     const eerst = sessies(JOEY)[0].laatst_gebruikt_op
     await sessieGeldig(admin, joey(), token, later(0, 0.5))

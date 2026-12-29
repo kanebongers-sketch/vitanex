@@ -7,7 +7,7 @@ import { leesbareGrootte, soortVanMime } from '@/lib/lifeos/pt-dashboard/documen
 import { leesDocument, type PtDocument } from '@/lib/lifeos/pt-dashboard/documenten-lezers'
 import { DocumentVelden, conceptVan, metaVan, type DocConcept } from './DocumentVelden'
 
-// Eén document in Kane's lijst: bekijken, bewerken (titel, beschrijving,
+// Een document in Kane's lijst: bekijken, bewerken (titel, beschrijving,
 // categorie, volgorde, zichtbaar) en verwijderen — dat laatste pas na bevestigen,
 // want het bestand gaat ook echt uit de opslag.
 

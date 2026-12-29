@@ -1,10 +1,10 @@
 // ─── Testhulp: een in-memory nep-Supabase voor de opslagfuncties ─────────────
 // Alleen voor tests (vitest pakt `*.test.ts`; dit bestand importeert niets van
-// productiecode en wordt nergens anders geïmporteerd). Genoeg querybuilder om
-// de échte opslagfuncties te laten draaien: select (ook count/head), insert,
+// productiecode en wordt nergens anders geimporteerd). Genoeg querybuilder om
+// de echte opslagfuncties te laten draaien: select (ook count/head), insert,
 // update, delete, upsert, eq/gte/in, order/limit, single/maybeSingle.
 // Filters werken op de rijen zoals ze in `tabellen` staan; zo bewijst een test
-// dat een functie écht op user_id + persoon_id filtert, niet dat ze "iets" doet.
+// dat een functie echt op user_id + persoon_id filtert, niet dat ze "iets" doet.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 
@@ -59,8 +59,8 @@ function maakBouwer(tabellen: Tabellen, tabel: string) {
     if (max !== null) uit = uit.slice(0, max)
     const count = tellen ? uit.length : null
     if (alleenKop) return { data: null, error: null, count }
-    if (vorm === 'single') return uit.length === 1 ? { data: uit[0], error: null, count } : { data: null, error: { message: 'niet precies één rij' }, count }
-    if (vorm === 'maybeSingle') return uit.length <= 1 ? { data: uit[0] ?? null, error: null, count } : { data: null, error: { message: 'meer dan één rij' }, count }
+    if (vorm === 'single') return uit.length === 1 ? { data: uit[0], error: null, count } : { data: null, error: { message: 'niet precies een rij' }, count }
+    if (vorm === 'maybeSingle') return uit.length <= 1 ? { data: uit[0] ?? null, error: null, count } : { data: null, error: { message: 'meer dan een rij' }, count }
     return { data: uit, error: null, count }
   }
 

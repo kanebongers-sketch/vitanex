@@ -8,7 +8,7 @@ import { useBevestig, type Schrijf } from './useBevestig'
 import { KOP, LIJST, RIJ, SECTIE } from './lijstStijl'
 
 // Afspraken in je agenda die niet kloppen met je CRM (zie `pt-klant/klantstatus`),
-// elk met één tik op te lossen:
+// elk met een tik op te lossen:
 //   - mogelijke typfout ("Kevnin" → Kevin?): "Verbeter" hernoemt de afspraak(en)
 //     in je Google Agenda, zodat de sessie weer meetelt;
 //   - PT-sessie met iemand buiten je CRM: voeg toe als PT-klant of PT-team — jij

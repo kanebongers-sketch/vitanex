@@ -30,7 +30,7 @@ export function metFilters(basis: string, filters: Record<string, string | null>
   return q ? `${basis}?${q}` : basis
 }
 
-/** Eén waarde uit de searchParams. */
+/** Een waarde uit de searchParams. */
 export function param(zoek: { [k: string]: string | string[] | undefined }, sleutel: string): string | null {
   const v = zoek[sleutel]
   return typeof v === 'string' && v.length > 0 && v.length <= 60 ? v : null
@@ -39,7 +39,7 @@ export function param(zoek: { [k: string]: string | string[] | undefined }, sleu
 /**
  * De clubs om op te filteren: voor een clubmanager zijn eigen clubs, voor
  * eigenaren en de beheerder de clubs die in de gegevens voorkomen (in vaste
- * volgorde). Eén of geen club = geen filter nodig.
+ * volgorde). Een of geen club = geen filter nodig.
  */
 export function filterClubs(rolClubs: readonly Club[], inGegevens: Iterable<Club | null>): Club[] {
   if (rolClubs.length > 0) return rolClubs.length > 1 ? [...rolClubs] : []

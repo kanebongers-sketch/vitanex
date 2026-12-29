@@ -78,7 +78,7 @@ export function DocumentVelden({ id, waarde, onWijzig, uit = false }: Props) {
           />
         </Veld>
       </div>
-      <Veld label="Beschrijving (optioneel)" id={`${id}-beschrijving`} hint="Eén of twee zinnen: wat is het en wanneer gebruik je het.">
+      <Veld label="Beschrijving (optioneel)" id={`${id}-beschrijving`} hint="Een of twee zinnen: wat is het en wanneer gebruik je het.">
         <textarea
           id={`${id}-beschrijving`}
           className="ptd-invoer"

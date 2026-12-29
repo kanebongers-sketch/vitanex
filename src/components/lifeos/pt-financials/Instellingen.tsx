@@ -6,7 +6,7 @@ import type { Blok, Weekdag } from '@/lib/lifeos/pt-financials/werktijden'
 import type { TeltIn } from '@/lib/lifeos/pt-financials/resultaat'
 import { finPost as post } from './api-post'
 
-// Instellingen van PT Financials: werktijden, waarschuwingen en kostencategorieën.
+// Instellingen van PT Financials: werktijden, waarschuwingen en kostencategorieen.
 
 const DAGEN = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag', 'Zondag']
 

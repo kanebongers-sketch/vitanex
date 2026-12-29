@@ -1,5 +1,5 @@
 // ─── PT-dashboard — de cijfers (PUUR) ───────────────────────────────────────
-// Eén plek voor wat de PT'er op zijn dashboard ziet én wat Kane per PT'er en per
+// Een plek voor wat de PT'er op zijn dashboard ziet en wat Kane per PT'er en per
 // club in LifeOS ziet. Alles wordt afgeleid uit de leads en klanten; er wordt
 // niets geschat. `vandaag` = YYYY-MM-DD (Nederlandse tijd).
 
