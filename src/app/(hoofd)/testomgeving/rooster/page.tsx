@@ -16,8 +16,8 @@ import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 
-// /testomgeving/rooster: het personeelsrooster per laag, gelezen uit AI Your
-// Gym (sportschool Fit Factory). Nu alleen lezen; plannen volgt.
+// /testomgeving/rooster: het personeelsrooster per laag, uit de eigen
+// gegevens van de personeelsapp (pa_*, migratie 518).
 
 export const metadata: Metadata = { title: 'Rooster' }
 

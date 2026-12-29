@@ -188,6 +188,8 @@ export interface TaakInvoer {
   soort: TaakSoort
   dagen: number[]
   minPerWeek: number | null
+  /** Geen vaste dagen: alleen als het nodig is (zoals in de takenlijsten van Budel). */
+  indienNodig: boolean
 }
 
 export function leesTaak(v: unknown): Uitkomst<TaakInvoer> {
@@ -199,11 +201,12 @@ export function leesTaak(v: unknown): Uitkomst<TaakInvoer> {
   const uitleg = tekst(r.uitleg, 500)
   if (uitleg === undefined) return fout('De uitleg is te lang (hooguit 500 tekens).')
   const soort = (TAAK_SOORTEN as readonly string[]).includes(String(r.soort)) ? (r.soort as TaakSoort) : 'dagelijks'
+  if (r.indienNodig === true) return goed({ vestiging: r.vestiging, titel, uitleg, soort, dagen: [], minPerWeek: null, indienNodig: true })
   const dagen = Array.isArray(r.dagen) ? [...new Set(r.dagen.map(Number).filter((d) => Number.isInteger(d) && d >= 1 && d <= 7))].sort() : []
   const min = r.minPerWeek === undefined || r.minPerWeek === null || r.minPerWeek === '' ? null : Number(r.minPerWeek)
   if (min !== null && (!Number.isInteger(min) || min < 1 || min > 7)) return fout('Minimum per week is 1 tot 7.')
-  if (min === null && dagen.length === 0) return fout('Kies de dagen, of een minimum per week.')
-  return goed({ vestiging: r.vestiging, titel, uitleg, soort, dagen: min !== null ? [1, 2, 3, 4, 5, 6, 7] : dagen, minPerWeek: min })
+  if (min === null && dagen.length === 0) return fout('Kies de dagen, een minimum per week of indien nodig.')
+  return goed({ vestiging: r.vestiging, titel, uitleg, soort, dagen: min !== null ? [1, 2, 3, 4, 5, 6, 7] : dagen, minPerWeek: min, indienNodig: false })
 }
 
 // ── Protocollen ─────────────────────────────────────────────────────────────

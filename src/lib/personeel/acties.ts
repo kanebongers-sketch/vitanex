@@ -12,6 +12,7 @@ import {
 import { isDatum } from '@/lib/personeel/tijd'
 import { SMARTCOM_HOOFDSTUKKEN } from './lagen'
 import { isVestiging } from './vestigingen'
+import { leesVestigingInvoer } from './inrichten'
 import { dagSleutelNl } from '@/lib/lifeos/leads/leads'
 
 export interface Context {
@@ -267,7 +268,7 @@ const taken: Record<string, Handler> = {
     if (!t.ok) return t
     const { error } = await c.admin.from('pa_taken').insert({
       user_id: c.userId, vestiging: t.waarde.vestiging, titel: t.waarde.titel, uitleg: t.waarde.uitleg, soort: t.waarde.soort,
-      dagen: t.waarde.dagen, min_per_week: t.waarde.minPerWeek, volgorde: Date.now() % 1_000_000_000, aangemaakt_door: c.door,
+      dagen: t.waarde.dagen, min_per_week: t.waarde.minPerWeek, indien_nodig: t.waarde.indienNodig, volgorde: Date.now() % 1_000_000_000, aangemaakt_door: c.door,
     })
     return error ? nee(MISLUKT) : ok()
   },
@@ -276,7 +277,7 @@ const taken: Record<string, Handler> = {
     const t = leesTaak(b)
     if (!t.ok) return t
     const { error } = await c.admin.from('pa_taken').update({
-      vestiging: t.waarde.vestiging, titel: t.waarde.titel, uitleg: t.waarde.uitleg, soort: t.waarde.soort, dagen: t.waarde.dagen, min_per_week: t.waarde.minPerWeek,
+      vestiging: t.waarde.vestiging, titel: t.waarde.titel, uitleg: t.waarde.uitleg, soort: t.waarde.soort, dagen: t.waarde.dagen, min_per_week: t.waarde.minPerWeek, indien_nodig: t.waarde.indienNodig,
     }).eq('user_id', c.userId).eq('id', b.id)
     return error ? nee(MISLUKT) : ok()
   },
@@ -298,6 +299,42 @@ const taken: Record<string, Handler> = {
     const door = typeof b.naam === 'string' && b.naam.trim() ? b.naam.trim().slice(0, 60) : c.door
     const { error } = await c.admin.from('pa_taak_afvink').upsert({ taak_id: b.taakId, datum: b.datum, user_id: c.userId, medewerker_id: mw, door, gedaan_op: nu() })
     return error ? nee(MISLUKT) : ok()
+  },
+}
+
+// ── Inrichten (de eigen intake) ─────────────────────────────────────────────
+
+const inrichten: Record<string, Handler> = {
+  /** Gegevens van een vestiging opslaan; met `bevestigen` telt hij als ingericht. */
+  async vestiging(c, b) {
+    const v = leesVestigingInvoer(b)
+    if (!v.ok) return v
+    const w = v.waarde
+    const rij: Record<string, unknown> = {
+      user_id: c.userId, vestiging: w.vestiging, adres: w.adres, telefoon: w.telefoon, email: w.email,
+      openingstijden: w.openingstijden, bemand: w.bemand, bijgewerkt_op: nu(),
+    }
+    if (w.bevestigen) Object.assign(rij, { gecontroleerd_op: nu(), gecontroleerd_door: c.door })
+    const { error } = await c.admin.from('pa_vestigingen').upsert(rij, { onConflict: 'user_id,vestiging' })
+    return error ? nee(MISLUKT) : ok()
+  },
+  /** De actieve taken van een vestiging kopieren naar andere vestigingen zonder taken. */
+  async takenKopieren(c, b) {
+    if (!isVestiging(b.van)) return nee('Kies de vestiging om van te kopieren.')
+    const naar = Array.isArray(b.naar) ? [...new Set(b.naar.filter(isVestiging))].filter((v) => v !== b.van) : []
+    if (naar.length === 0) return nee('Kies minstens een vestiging om naar te kopieren.')
+    const { data: bron, error: f1 } = await c.admin.from('pa_taken').select('titel, uitleg, soort, dagen, min_per_week, indien_nodig, volgorde')
+      .eq('user_id', c.userId).eq('vestiging', b.van).eq('actief', true).order('volgorde')
+    if (f1) return nee(MISLUKT)
+    if (!bron || bron.length === 0) return nee('Deze vestiging heeft nog geen taken.')
+    const { data: bezet, error: f2 } = await c.admin.from('pa_taken').select('vestiging').eq('user_id', c.userId).eq('actief', true).in('vestiging', naar)
+    if (f2) return nee(MISLUKT)
+    const vol = new Set((bezet ?? []).map((r) => r.vestiging as string))
+    const doel = naar.filter((v) => !vol.has(v))
+    if (doel.length === 0) return nee('Die vestigingen hebben al taken; kopieren zou dubbele taken geven.')
+    const rijen = doel.flatMap((v) => bron.map((t) => ({ ...t, user_id: c.userId, vestiging: v, aangemaakt_door: c.door })))
+    const { error } = await c.admin.from('pa_taken').insert(rijen)
+    return error ? nee(MISLUKT) : ok({ vestigingen: doel.length, overgeslagen: naar.length - doel.length, taken: bron.length })
   },
 }
 
@@ -379,7 +416,7 @@ const leads: Record<string, Handler> = {
   },
 }
 
-export const ACTIES: Record<string, Record<string, Handler>> = { rooster, uren, afwezig, team, taken, smartcom, leads }
+export const ACTIES: Record<string, Record<string, Handler>> = { rooster, uren, afwezig, team, taken, smartcom, leads, inrichten }
 
 /** Voer een actie uit; onbekend onderdeel of onbekende actie = null (de route geeft dan een 404). */
 export async function voerUit(c: Context, onderdeel: string, body: unknown): Promise<Antwoord | null> {

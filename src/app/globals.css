@@ -4849,3 +4849,31 @@ body {
 .lifeos-root.ff .pa-kleur-lila { --pa-kleur: #a98ad8; }
 .lifeos-root.ff .pa-kleur-zand { --pa-kleur: #c9b28f; }
 .lifeos-root.ff .pa-actie { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin: 0 0 1.25rem; }
+/* Personeelsapp: formulieren en de intake (Inrichten, opdracht Kane 29-12-2026) */
+.lifeos-root.ff .pa-paneel { display: grid; gap: 14px; padding: 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); }
+.lifeos-root.ff .pa-paneel h2 { margin: 0; font-size: 20px; }
+.lifeos-root.ff .pa-paneel h3 { margin: 0; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2); }
+.lifeos-root.ff .pa-velden { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.lifeos-root.ff .pa-veld-breed { grid-column: 1 / -1; }
+.lifeos-root.ff .pa-gevaar { color: var(--status-laag); border-color: color-mix(in srgb, var(--status-laag) 50%, var(--line)); }
+.lifeos-root.ff .pa-stappen { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); counter-reset: pa-stap; }
+.lifeos-root.ff .pa-stap { counter-increment: pa-stap; display: grid; gap: 4px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); color: var(--text-1); text-decoration: none; }
+.lifeos-root.ff .pa-stap:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.lifeos-root.ff .pa-stap[aria-current='step'] { border-color: var(--brand); }
+.lifeos-root.ff .pa-stap strong { font-family: var(--ff-kop); font-size: 17px; letter-spacing: 0.04em; text-transform: uppercase; }
+.lifeos-root.ff .pa-stap strong::before { content: counter(pa-stap) '. '; color: var(--brand); }
+.lifeos-root.ff .pa-stap span { color: var(--text-2); font-size: 13.5px; }
+.lifeos-root.ff .pa-stap--af span { color: var(--brand); }
+.lifeos-root.ff .pa-tijden { display: grid; gap: 6px; }
+.lifeos-root.ff .pa-tijd-rij { display: grid; grid-template-columns: 96px repeat(4, minmax(0, 1fr)); gap: 6px 8px; align-items: center; font-size: 13.5px; }
+.lifeos-root.ff .pa-tijd-rij--kop { color: var(--text-3); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+.lifeos-root.ff .pa-tijd-rij input { min-width: 0; }
+@media (max-width: 599px) {
+  .lifeos-root.ff .pa-tijd-rij { grid-template-columns: 1fr 1fr; }
+  .lifeos-root.ff .pa-tijd-rij > :first-child { grid-column: 1 / -1; font-weight: 600; }
+  .lifeos-root.ff .pa-tijd-rij--kop { display: none; }
+}
+.lifeos-root.ff .pa-taak-rij { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-card); font-size: 14px; }
+.lifeos-root.ff .pa-taak-rij small { color: var(--text-3); white-space: nowrap; }
+.lifeos-root.ff .pa-status-af { color: var(--brand); }
+.lifeos-root.ff .pa-status-open { color: var(--status-aandacht); }
