@@ -85,7 +85,7 @@ describe('vatKlantenSamen met een bevriesperiode', () => {
   const VANDAAG = '2026-11-11'
 
   test('maandwaarde rekent bevroren dagen naar rato af, ook voor een duo', () => {
-    // Arrange: 1x (299) actief, duo 1x (399) bevroren vanaf 16 nov, 2x (499) hele maand bevroren.
+    // Arrange: 1x (310) actief, duo 1x (410) bevroren vanaf 16 nov, 2x (510) hele maand bevroren.
     const klanten = [
       klant({ id: 'a' }),
       bevroren('2026-11-16', null, { id: 'b', abonnement: 'duo_1x', duoPartner: 'Tom' }),
@@ -97,7 +97,7 @@ describe('vatKlantenSamen met een bevriesperiode', () => {
     expect(s.lopend).toBe(3)
     expect(s.bevroren).toBe(1)
     expect(s.personen).toBe(4)
-    expect(s.maandwaarde).toBe(299 + 199.5)
+    expect(s.maandwaarde).toBe(310 + 205)
     expect(s.sessiesPerWeek).toBe(2)
   })
 
@@ -108,14 +108,14 @@ describe('vatKlantenSamen met een bevriesperiode', () => {
     expect(s.sessiesPerWeek).toBe(1)
     expect(s.vastBijnaKlaar).toHaveLength(1)
     // 5 van de 30 novemberdagen bevroren.
-    expect(s.maandwaarde).toBe(249.17)
+    expect(s.maandwaarde).toBe(258.33)
   })
 
   test('opgezegd tijdens een bevriezing: de status opgezegd geldt, de klant loopt tot de laatste dag', () => {
     const k = klant({ status: 'opgezegd', opgezegdOp: '2026-11-05', startdatum: '2026-06-01' })
     expect(isLopend(k, '2026-12-31')).toBe(true)
     expect(isLopend(k, '2027-01-01')).toBe(false)
-    expect(vatKlantenSamen([k], VANDAAG)).toMatchObject({ bevroren: 0, maandwaarde: 299 })
+    expect(vatKlantenSamen([k], VANDAAG)).toMatchObject({ bevroren: 0, maandwaarde: 310 })
   })
 })
 

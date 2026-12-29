@@ -45,11 +45,11 @@ describe('ptWeekCijfers', () => {
   })
   test('lopend + maandwaarde: bevroren telt als lopend, niet in de waarde; gestopt niet', () => {
     const c = ptWeekCijfers([], [klant(), klant({ status: 'bevroren' }), klant({ status: 'gestopt', opgezegdOp: '2026-08-01' })], MAANDAG)
-    expect(c).toMatchObject({ lopend: 2, maandwaarde: 299 })
+    expect(c).toMatchObject({ lopend: 2, maandwaarde: 310 })
   })
   test('maandwaarde rekent met de afwijkende prijs als die er is', () => {
     const c = ptWeekCijfers([], [klant({ prijsAfwijkend: 250 }), klant()], MAANDAG)
-    expect(c.maandwaarde).toBe(549)
+    expect(c.maandwaarde).toBe(560)
   })
 })
 
