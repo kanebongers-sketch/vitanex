@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 import { VESTIGINGEN, VESTIGING_LABEL, type Vestiging } from '@/lib/personeel/vestigingen'
+import { minutenNaarTijd, tijdNaarMinuten } from '@/lib/personeel/tijd'
 import { useActie } from '../useActie'
 
 // Een dienst toevoegen of wijzigen (regiomanager en clubmanager). Zonder
@@ -21,10 +22,14 @@ interface Props {
   /** Vaste vestiging (clubmanager); null = kiezen. */
   vestiging: Vestiging | null
   datum: string
+  /** Begintijd vooraf (klik in de agenda). */
+  begin?: string
   dienst?: { id: string; vestiging: Vestiging; datum: string; begin: string; eind: string; medewerkerId: string | null; notitie: string | null; vast: boolean }
 }
 
-export function DienstFormulier({ medewerkers, terug, vestiging, datum, dienst }: Props) {
+export function DienstFormulier({ medewerkers, terug, vestiging, datum, begin, dienst }: Props) {
+  // Na een klik in de agenda: standaard 4 uur, hooguit tot 23:00.
+  const eindStandaard = begin ? minutenNaarTijd(Math.min(23 * 60, tijdNaarMinuten(begin) + 240)) : '14:00'
   const router = useRouter()
   const { doe, bezig, fout } = useActie('rooster')
   const [vest, setVest] = useState<Vestiging>(dienst?.vestiging ?? vestiging ?? 'someren')
@@ -69,11 +74,11 @@ export function DienstFormulier({ medewerkers, terug, vestiging, datum, dienst }
         </label>
         <label className="ptd-veld">
           <span>Van</span>
-          <input className="ptd-invoer" type="time" name="begin" required step={900} defaultValue={dienst?.begin ?? '08:00'} />
+          <input className="ptd-invoer" type="time" name="begin" required step={900} defaultValue={dienst?.begin ?? begin ?? '08:00'} />
         </label>
         <label className="ptd-veld">
           <span>Tot</span>
-          <input className="ptd-invoer" type="time" name="eind" required step={900} defaultValue={dienst?.eind ?? '14:00'} />
+          <input className="ptd-invoer" type="time" name="eind" required step={900} defaultValue={dienst?.eind ?? eindStandaard} />
         </label>
         <label className="ptd-veld pa-veld-breed">
           <span>Medewerker</span>

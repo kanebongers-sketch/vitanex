@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { eisTestToegang } from '@/lib/personeel/toegang'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
 import { LAAG_LABEL, ONDERDEEL, leesLaag, testPad, zietOnderdeel, type Laag } from '@/lib/personeel/lagen'
-import { MEDEWERKER_LAGEN, MEDEWERKER_LAAG_LABEL } from '@/lib/personeel/invoer'
+import { MEDEWERKER_LAGEN, MEDEWERKER_LAAG_LABEL, type MedewerkerLaag } from '@/lib/personeel/invoer'
 import { haalTeam } from '@/lib/personeel/rooster-opslag'
 import { VESTIGINGEN, VESTIGING_LABEL, leesVestiging, type Vestiging } from '@/lib/personeel/vestigingen'
 import { zonderClubmanager, vestigingenLijst } from '@/lib/personeel/inrichten'
@@ -47,7 +47,12 @@ export default async function TestTeam({ searchParams }: Props) {
   }
   const hier = vestiging ? team.filter((m) => m.laag === 'eigenaar' || m.vestigingen.includes(vestiging)) : team
   const geenManager = zonderClubmanager(team)
-  const magWijzigen = laag === 'regio'
+  // Regiomanager wijzigt iedereen; de clubmanager voegt trainers en PT'ers toe
+  // aan de eigen vestiging en wijzigt alleen die (opdracht Kane 29-12-2026).
+  const isManager = laag === 'clubmanager'
+  const managerLagen: MedewerkerLaag[] = ['trainer', 'pt']
+  const magWijzigen = laag === 'regio' || isManager
+  const magRij = (l: MedewerkerLaag) => laag === 'regio' || (isManager && managerLagen.includes(l))
 
   return (
     <TestSchil laag={laag} actief="team">
@@ -80,13 +85,13 @@ export default async function TestTeam({ searchParams }: Props) {
           <p className="ptd-hint">Hier werkt nog niemand.</p>
         ) : (
           <ul className="pa-mensen">
-            {MEDEWERKER_LAGEN.flatMap((l) => hier.filter((m) => m.laag === l)).map((m) => <TeamRij key={m.id} m={m} magWijzigen={magWijzigen} />)}
+            {MEDEWERKER_LAGEN.flatMap((l) => hier.filter((m) => m.laag === l)).map((m) => <TeamRij key={m.id} m={m} magWijzigen={magRij(m.laag)} vast={isManager ? TESTLOCATIE : undefined} lagen={isManager ? managerLagen : undefined} />)}
           </ul>
         )}
       </section>
 
-      {magWijzigen ? <MedewerkerFormulier key={vestiging ?? 'alle'} vestiging={vestiging} /> : (
-        <p className="ptd-hint">Iemand toevoegen of wijzigen doet de regiomanager. <Link href={testPad('team', 'regio')}>Bekijk als regiomanager</Link></p>
+      {magWijzigen ? <MedewerkerFormulier key={vestiging ?? 'alle'} vestiging={vestiging} vast={isManager ? TESTLOCATIE : undefined} lagen={isManager ? managerLagen : undefined} /> : (
+        <p className="ptd-hint">Iemand toevoegen of wijzigen doen de regiomanager en de clubmanager. <Link href={testPad('team', 'regio')}>Bekijk als regiomanager</Link></p>
       )}
     </TestSchil>
   )

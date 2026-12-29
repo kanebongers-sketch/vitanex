@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { eisTestToegang } from '@/lib/personeel/toegang'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
 import { dagSleutelNl } from '@/lib/lifeos/leads/leads'
-import { dagenVanWeek, maandagUitWeekParam, plusDagen, weekParam, isoWeek } from '@/lib/personeel/tijd'
+import { dagenVanWeek, maandagUitWeekParam, plusDagen, weekParam, isoWeek, isTijd } from '@/lib/personeel/tijd'
 import { LAAG_LABEL, ONDERDEEL, leesLaag, type Laag } from '@/lib/personeel/lagen'
 import { VESTIGINGEN, VESTIGING_LABEL, leesVestiging, type Vestiging } from '@/lib/personeel/vestigingen'
 import { bezetting, perDag, urenPerMedewerker, urenTekst, weekCijfers, zichtbaar, zichtbareNotities } from '@/lib/personeel/rooster'
@@ -100,7 +100,7 @@ export default async function TestRooster({ searchParams }: Props) {
       <TestSchil laag={laag} actief="rooster">
         <FfHero beeld="binnen" klein boventitel={`Rooster · ${VESTIGING_LABEL[vestiging]}`} titel={plan === 'notitie' ? 'Mededeling' : teWijzigen ? 'Dienst wijzigen' : 'Dienst toevoegen'} />
         {plan === 'notitie' ? <NotitieFormulier vestiging={vestiging} datum={planDatum} terug={terug} /> : (
-          <DienstFormulier medewerkers={kiesbaar} terug={terug} vestiging={vestiging} datum={teWijzigen?.datum ?? planDatum}
+          <DienstFormulier medewerkers={kiesbaar} terug={terug} vestiging={vestiging} datum={teWijzigen?.datum ?? planDatum} begin={isTijd(zoek.begin) ? zoek.begin : undefined}
             dienst={teWijzigen ? { id: teWijzigen.id, vestiging: teWijzigen.vestiging, datum: teWijzigen.datum, begin: teWijzigen.begin, eind: teWijzigen.eind, medewerkerId: teWijzigen.medewerkerId, notitie: teWijzigen.notitie, vast: false } : undefined} />
         )}
       </TestSchil>
@@ -164,12 +164,14 @@ export default async function TestRooster({ searchParams }: Props) {
             <h2 id="pa-week-kop">{laag === 'clubcomputer' ? 'Vandaag en morgen' : laag === 'trainer' ? 'Jouw week' : `Week ${week}`}</h2>
             <span>{laag === 'trainer' ? 'plus open diensten in jouw club' : vestiging ? VESTIGING_LABEL[vestiging] : ''}</span>
           </div>
-          {zicht.length === 0 && notities.length === 0 ? (
+          {zicht.length === 0 && notities.length === 0 && !plant ? (
             <p className="pa-leeg">Nog geen diensten in deze {laag === 'clubcomputer' ? 'periode' : 'week'}{vestiging ? ` voor ${VESTIGING_LABEL[vestiging]}` : ''}.</p>
           ) : (
             <>
               <div className="pa-alleen-pc">
-                <WeekAgenda dagen={toonDagen} diensten={zicht} notities={notities} medewerkers={medewerkers} vandaag={vandaag} toonVestiging={laag === 'trainer'} jij={wie} />
+                <WeekAgenda dagen={toonDagen} diensten={zicht} notities={notities} medewerkers={medewerkers} vandaag={vandaag} toonVestiging={laag === 'trainer'} jij={wie}
+                  nieuwHref={plant ? (dag) => planHref({ plan: 'dienst', datum: dag }) : undefined}
+                  wijzigHref={plant ? (id) => planHref({ dienst: id }) : undefined} />
               </div>
               <div className="pa-alleen-tel">
                 <WeekRaster dagen={toonDagen} perDag={perDag(zicht, toonDagen)} notities={notities} medewerkers={medewerkers} vandaag={vandaag} toonVestiging={laag === 'trainer'} jij={wie} />

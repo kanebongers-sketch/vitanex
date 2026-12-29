@@ -17,11 +17,15 @@ interface Props {
   bestaand?: Medewerker
   /** Na opslaan bij wijzigen (bijvoorbeeld het formulier sluiten). */
   klaarMet?: () => void
+  /** Clubmanager: alleen de eigen vestiging, geen keuzelijst. */
+  vast?: Vestiging
+  /** Welke functies gekozen mogen worden (clubmanager: trainer en PT'er). */
+  lagen?: readonly MedewerkerLaag[]
 }
 
-export function MedewerkerFormulier({ vestiging, bestaand, klaarMet }: Props) {
+export function MedewerkerFormulier({ vestiging, bestaand, klaarMet, vast, lagen = MEDEWERKER_LAGEN }: Props) {
   const { doe, bezig, fout } = useActie('team')
-  const [laag, setLaag] = useState<MedewerkerLaag>(bestaand?.laag ?? 'trainer')
+  const [laag, setLaag] = useState<MedewerkerLaag>(bestaand?.laag ?? lagen[0] ?? 'trainer')
   const [klaar, setKlaar] = useState<string | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
 
@@ -32,7 +36,7 @@ export function MedewerkerFormulier({ vestiging, bestaand, klaarMet }: Props) {
     const naam = String(f.get('naam') ?? '').trim()
     const ok = await doe(bestaand ? 'wijzig' : 'nieuw', {
       id: bestaand?.id, naam, email: f.get('email'), telefoon: f.get('telefoon'), laag, kleur: f.get('kleur'),
-      vestigingen: laag === 'eigenaar' ? [] : f.getAll('vestigingen'), contracturen: f.get('contracturen'),
+      vestigingen: laag === 'eigenaar' ? [] : vast ? [...new Set([...(bestaand?.vestigingen ?? []), vast])] : f.getAll('vestigingen'), contracturen: f.get('contracturen'),
     })
     if (ok && bestaand) klaarMet?.()
     else if (ok) {
@@ -45,7 +49,7 @@ export function MedewerkerFormulier({ vestiging, bestaand, klaarMet }: Props) {
     <form ref={formRef} className="ptd-form pa-paneel" onSubmit={(e) => void opslaan(e)} aria-labelledby="pa-mw-kop">
       <h2 id="pa-mw-kop">{bestaand ? `${bestaand.naam} wijzigen` : 'Iemand toevoegen'}</h2>
       <div className="ptd-keuzes" role="radiogroup" aria-label="Functie">
-        {MEDEWERKER_LAGEN.map((l) => (
+        {lagen.map((l) => (
           <button key={l} type="button" className="ptd-chip" aria-pressed={laag === l} onClick={() => setLaag(l)}>
             {MEDEWERKER_LAAG_LABEL[l]}
           </button>
@@ -75,7 +79,9 @@ export function MedewerkerFormulier({ vestiging, bestaand, klaarMet }: Props) {
           </select>
         </label>
       </div>
-      {laag === 'eigenaar' ? (
+      {vast ? (
+        <p className="ptd-hint">Werkt in {VESTIGING_LABEL[vast]}.</p>
+      ) : laag === 'eigenaar' ? (
         <p className="ptd-hint">Een eigenaar ziet alle vestigingen.</p>
       ) : (
         <fieldset className="pa-velden">

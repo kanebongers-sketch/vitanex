@@ -114,7 +114,7 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
     bron: 'Medewerkers uit de PT-app en zelf toegevoegd',
     perLaag: {
       regio: 'Iedereen van alle vestigingen, accounts aanmaken.',
-      clubmanager: 'Het team van de eigen vestiging.',
+      clubmanager: 'Het team van de eigen vestiging: trainers en PT\'ers toevoegen en wijzigen.',
     },
   },
   vestigingen: {

@@ -1,8 +1,10 @@
+import Link from 'next/link'
 import type { CSSProperties } from 'react'
 import { VESTIGING_LABEL } from '@/lib/personeel/vestigingen'
 import { isAfwezig, isOpen, type DagNotitie, type RoosterMedewerker, type WeekDienst } from '@/lib/personeel/rooster'
 import { plaats, positie, uurBereik } from '@/lib/personeel/tijdlijn'
 import { dagLabel } from './WeekRaster'
+import { AgendaKlik } from './AgendaKlik'
 
 // De week als agenda (pc), zoals het rooster van Someren in Google Agenda:
 // per dag een kolom, de uren van boven naar beneden, elke dienst een blok in
@@ -17,6 +19,10 @@ interface Props {
   vandaag: string
   toonVestiging: boolean
   jij?: string | null
+  /** Plannen: klik op een lege plek = nieuwe dienst (URL per dag, zonder begintijd). */
+  nieuwHref?: (dag: string) => string
+  /** Plannen: klik op een dienst = wijzigen. */
+  wijzigHref?: (dienstId: string) => string
 }
 
 interface Blok {
@@ -26,6 +32,7 @@ interface Blok {
   titel: string
   sub: string | null
   klasse: string
+  href?: string
 }
 
 function blokkenVan(dag: string, p: Props): Blok[] {
@@ -40,6 +47,7 @@ function blokkenVan(dag: string, p: Props): Blok[] {
       titel: isOpen(d) ? 'Open dienst' : `${m?.naam ?? 'Onbekend'}${label}`,
       sub: p.toonVestiging ? VESTIGING_LABEL[d.vestiging] : d.notitie,
       klasse: `${isOpen(d) ? '' : `pa-kleur-${m?.kleur ?? 'zand'}`} ${soort}`,
+      href: p.wijzigHref?.(d.id),
     }
   })
   const notities = p.notities.filter((n) => n.datum === dag && n.van && n.tot).map((n): Blok => ({
@@ -89,6 +97,7 @@ export function WeekAgenda(p: Props) {
           const plekken = plaats(blokken)
           return (
             <ul key={dag} className={dag === p.vandaag ? 'pa-agenda-dag pa-agenda-dag--nu' : 'pa-agenda-dag'} aria-label={dagLabel(dag)}>
+              {p.nieuwHref ? <li className="pa-agenda-kliklaag" aria-hidden><AgendaKlik href={p.nieuwHref(dag)} van={bereik.van} tot={bereik.tot} /></li> : null}
               {blokken.map((b) => {
                 const plek = plekken.get(b.id) ?? { kolom: 0, kolommen: 1 }
                 const pos = positie(b.begin, b.eind, bereik)
@@ -100,6 +109,7 @@ export function WeekAgenda(p: Props) {
                 } as CSSProperties
                 return (
                   <li key={b.id} className={`pa-blok ${b.klasse}`} style={style} title={`${b.titel}, ${b.begin} tot ${b.eind}${b.sub ? `, ${b.sub}` : ''}`}>
+                    {b.href ? <Link className="pa-blok-link" href={b.href} aria-label={`${b.titel}, ${b.begin} tot ${b.eind} wijzigen`} /> : null}
                     <strong>{b.titel}</strong>
                     <span>{b.begin} tot {b.eind}</span>
                     {b.sub ? <small>{b.sub}</small> : null}

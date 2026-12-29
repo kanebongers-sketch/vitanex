@@ -5011,3 +5011,10 @@ body {
 .lifeos-root.ff .pa-mededelingen { display: grid; gap: 6px; padding: 14px 18px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--brand) 50%, transparent); background: color-mix(in srgb, var(--brand) 8%, var(--bg-card)); }
 .lifeos-root.ff .pa-mededelingen p { margin: 0; }
 @media (prefers-reduced-motion: reduce) { .lifeos-root.ff .pa-voortgang span { transition: none; } }
+/* Personeelsapp: klikken in de agenda (zoals Google Agenda) */
+.lifeos-root.ff .pa-agenda-kliklaag { position: absolute; inset: 0; list-style: none; }
+.lifeos-root.ff .pa-agenda-klik { position: absolute; inset: 0; cursor: cell; }
+.lifeos-root.ff .pa-agenda-spook { position: absolute; left: 2px; right: 2px; display: flex; align-items: center; padding: 0 6px; border-radius: 6px; border: 1px dashed var(--brand); background: color-mix(in srgb, var(--brand) 14%, transparent); color: var(--brand); font-size: 12px; font-weight: 600; pointer-events: none; }
+.lifeos-root.ff .pa-blok-link { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.lifeos-root.ff .pa-blok:has(.pa-blok-link):hover { filter: brightness(1.15); }
+.lifeos-root.ff .pa-blok-link:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
