@@ -7,7 +7,7 @@
 import { NextResponse, after, type NextRequest } from 'next/server'
 import { Resend } from 'resend'
 import { maakMaillink } from '@/lib/lifeos/leads/maillink'
-import { bouwAccountMelding, bouwMaillinkMail, leesEmail, maillinkUrl } from '@/lib/lifeos/leads/maillink-regels'
+import { bouwAccountMelding, bouwMaillinkMail, leesEmail, maillinkUrl, resendReden } from '@/lib/lifeos/leads/maillink-regels'
 import { zetEigenEmail } from '@/lib/lifeos/leads/links'
 import { ontvanger } from '@/lib/lifeos/pt-coaching/verslag-mail'
 import { GEEN_CACHE, eisZelfdeOorsprong, foutAntwoord, ipVan, linkVoor } from '@/lib/lifeos/leads/toegang'
@@ -62,14 +62,14 @@ export async function POST(req: NextRequest, ctx: Context) {
     if (gezet) {
       const m = bouwAccountMelding(link.naam, link.rol, gezet, ptUrl(`/${link.code}`), 'vergeten')
       const { error } = await new Resend(sleutel).emails.send({ from: afzender, to: ontvanger(), subject: m.onderwerp, text: m.tekst, html: m.html })
-      if (error) console.error('[pt-maillink] melding aan Kane mislukt', error.name)
+      if (error) console.error('[pt-maillink] melding aan Kane mislukt', resendReden(error))
     }
     const uit = await maakMaillink(admin, link, new Date())
     if (uit.staat === 'db') console.error('[pt-maillink] link opslaan mislukt')
     if (uit.staat !== 'mail') return
     const mail = bouwMaillinkMail(link.naam, maillinkUrl(ptUrl(`/${link.code}`), uit.token), uit.eerste)
     const { error } = await new Resend(sleutel).emails.send({ from: afzender, to: uit.email, subject: mail.onderwerp, text: mail.tekst, html: mail.html })
-    if (error) console.error('[pt-maillink] versturen mislukt', error.name)
+    if (error) console.error('[pt-maillink] versturen mislukt', resendReden(error))
   })
   return NextResponse.json({ staat: 'ok' }, { headers: GEEN_CACHE })
 }

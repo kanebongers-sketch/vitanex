@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bouwMaillinkMail, leesEmail, maillinkUrl, tokenUitHash } from './maillink-regels'
+import { bouwMaillinkMail, leesEmail, maillinkUrl, resendReden, tokenUitHash } from './maillink-regels'
 
 describe('maillink-regels', () => {
   it('leest een e-mailadres netjes, weigert rommel', () => {
@@ -24,5 +24,14 @@ describe('maillink-regels', () => {
     expect(m.html).toContain('&lt;Joey&gt;')
     expect(m.html).not.toContain('<Joey>')
     expect(bouwMaillinkMail('Joey', 'u', false).onderwerp).toContain('Nieuw wachtwoord')
+  })
+})
+
+describe('resendReden', () => {
+  it('noemt de reden zonder adressen', () => {
+    expect(resendReden({ name: 'validation_error', message: 'Invalid `from` field. The email address needs to follow the `email@example.com` or `Name <email@example.com>` format.' }))
+      .toBe('validation_error: Invalid `from` field. The email address needs to follow the `[adres]` or `Name <[adres]>` format.')
+    expect(resendReden({ name: 'validation_error', message: 'The fitfactorypt.nl domain is not verified.' })).toBe('validation_error: The fitfactorypt.nl domain is not verified.')
+    expect(resendReden({ name: 'x' })).toBe('x')
   })
 })

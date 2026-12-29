@@ -65,3 +65,13 @@ export function bouwAccountMelding(naam: string, rol: string, email: string, pag
   ]
   return { onderwerp, tekst: regels.join('\n\n'), html: regels.map((r) => `<p style="font-family:system-ui,sans-serif">${escape(r)}</p>`).join('') }
 }
+
+/**
+ * De reden die Resend geeft bij een mislukte mail, voor de serverlog: e-mailadressen
+ * vervangen door [adres] (geen persoonsgegevens in logs), hooguit 200 tekens.
+ */
+export function resendReden(fout: { name?: unknown; message?: unknown }): string {
+  const naam = typeof fout.name === 'string' ? fout.name : 'onbekend'
+  const tekst = typeof fout.message === 'string' ? fout.message.replace(/[^\s<>"'`,;:]+@[^\s<>"'`,;:]+/g, '[adres]').slice(0, 200) : ''
+  return tekst ? `${naam}: ${tekst}` : naam
+}

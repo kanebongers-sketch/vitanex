@@ -9,7 +9,7 @@ import { Resend } from 'resend'
 import { wachtwoordProbleem } from '@/lib/lifeos/leads/leads'
 import { maakEersteAccount } from '@/lib/lifeos/leads/links'
 import { inlogAntwoord } from '@/lib/lifeos/leads/inlog-antwoord'
-import { bouwAccountMelding, leesEmail } from '@/lib/lifeos/leads/maillink-regels'
+import { bouwAccountMelding, leesEmail, resendReden } from '@/lib/lifeos/leads/maillink-regels'
 import { eisZelfdeOorsprong, foutAntwoord, ipVan, leesGeheim, linkVoor } from '@/lib/lifeos/leads/toegang'
 import { ontvanger } from '@/lib/lifeos/pt-coaching/verslag-mail'
 import { ptUrl } from '@/lib/fit-factory/domein'
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest, ctx: Context) {
       const { error } = await new Resend(sleutel).emails.send({
         from: process.env.PT_MAIL_VAN?.trim() || TERUGVAL_AFZENDER, to: ontvanger(), subject: m.onderwerp, text: m.tekst, html: m.html,
       })
-      if (error) console.error('[pt-eerste-keer] melding versturen mislukt', error.name)
+      if (error) console.error('[pt-eerste-keer] melding versturen mislukt', resendReden(error))
     })
   }
   return inlogAntwoord(r.link.code, uit)
