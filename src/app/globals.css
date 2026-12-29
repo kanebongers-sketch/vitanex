@@ -4154,7 +4154,8 @@ body {
 /* Pc (besluit Kane 27-12-2026, "alles in het midden"): de inhoud krijgt een
    brede kolom van hooguit 1440px in het midden van het scherm. Op een gewoon
    laptopscherm verandert er niets; op een breed scherm blijft alles bij elkaar
-   in het midden in plaats van tegen de randen. Balk en tabs lijnen mee uit. */
+   in het midden in plaats van tegen de randen. De tabs lijnen mee uit; de balk niet:
+   logo helemaal links en naam helemaal rechts (besluit Kane 29-12-2026). */
 .lifeos-root.ff { --ff-kolom: 1440px; --ff-zij: max(var(--ff-rand), calc((100% - var(--ff-kolom)) / 2)); }
 @media (min-width: 900px) {
   .lifeos-root.ff .ptd:not(.ff-smal) { max-width: calc(var(--ff-kolom) + 2 * var(--ff-rand)); margin-left: auto; margin-right: auto; }
@@ -4163,7 +4164,7 @@ body {
 }
 
 /* De balk bovenaan: logo links, naam + uitloggen rechts. */
-.lifeos-root.ff .ff-balk { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(10px, env(safe-area-inset-top)) var(--ff-zij) 10px; background: rgba(16, 16, 20, 0.88); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.lifeos-root.ff .ff-balk { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(10px, env(safe-area-inset-top)) var(--ff-rand) 10px; background: rgba(16, 16, 20, 0.88); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
 .lifeos-root.ff .ff-logo { display: block; height: 34px; width: auto; }
 .lifeos-root.ff .ff-balk-rechts { display: flex; align-items: center; gap: 10px; }
 .lifeos-root.ff .ff-wie { font-family: var(--ff-kop); font-size: 15px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2); }

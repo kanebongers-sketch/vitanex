@@ -55,10 +55,12 @@ export function bouwMaillinkMail(naam: string, url: string, eerste: boolean): { 
 }
 
 /** Melding aan Kane: iemand maakte de eerste keer zelf een account. Zonder wachtwoord, alleen wie en welk adres. */
-export function bouwAccountMelding(naam: string, rol: string, email: string, paginaUrl: string): { onderwerp: string; tekst: string; html: string } {
-  const onderwerp = `PT-app: ${naam} heeft een account gemaakt`
+export function bouwAccountMelding(naam: string, rol: string, email: string, paginaUrl: string, soort: 'account' | 'vergeten' = 'account'): { onderwerp: string; tekst: string; html: string } {
+  const onderwerp = soort === 'account' ? `PT-app: ${naam} heeft een account gemaakt` : `PT-app: ${naam} heeft een e-mailadres ingevuld bij wachtwoord vergeten`
   const regels = [
-    `${naam} (${rol}) heeft op ${paginaUrl} zelf een account gemaakt met het e-mailadres ${email}.`,
+    soort === 'account'
+      ? `${naam} (${rol}) heeft op ${paginaUrl} zelf een account gemaakt met het e-mailadres ${email}.`
+      : `Bij ${naam} (${rol}) stond nog geen e-mailadres. Bij wachtwoord vergeten op ${paginaUrl} is ${email} ingevuld; de link om een nieuw wachtwoord te kiezen gaat naar dat adres.`,
     'Klopt dit niet? Vraag Claude om dit account terug te zetten: het wachtwoord en e-mailadres gaan dan leeg en alle toestellen worden uitgelogd.',
   ]
   return { onderwerp, tekst: regels.join('\n\n'), html: regels.map((r) => `<p style="font-family:system-ui,sans-serif">${escape(r)}</p>`).join('') }

@@ -8,7 +8,7 @@ import { PtNav } from '@/components/lifeos/pt-dashboard/PtNav'
 import { PinPoort } from '@/components/lifeos/pt-dashboard/PinPoort'
 import { EmailPoort } from '@/components/lifeos/pt-dashboard/EmailPoort'
 import { HoofdaccountLogin } from '@/components/lifeos/pt-dashboard/HoofdaccountLogin'
-import { kijktMee, type LinkRol } from '@/lib/lifeos/leads/links'
+import type { LinkRol } from '@/lib/lifeos/leads/links'
 import { clubsLabel } from '@/lib/lifeos/pt-dashboard/clubs'
 import { FfLogo } from '@/components/lifeos/pt-dashboard/FfLogo'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
@@ -68,7 +68,6 @@ export default async function PtLayout({ children, params }: Props) {
   if (ptDoorsturen(h.get('x-forwarded-host') ?? h.get('host'), process.env.FIT_FACTORY_DOMEIN_ACTIEF === '1')) {
     permanentRedirect(ptUrl(h.get(PAD_HEADER) ?? `/${pt}`))
   }
-  const eigenaar = kijktMee(s.link.rol)
 
   return (
     <main className={`lifeos-root ff ${barlow.variable} ${inter.variable}`}>
@@ -103,25 +102,6 @@ export default async function PtLayout({ children, params }: Props) {
           </>
         )}
         <footer className="ff-voet">
-          {s.link.rol === 'beheerder' ? (
-            <span>Je beheert de PT-app van het hele team. Ga zorgvuldig om met de gegevens van leads en klanten. Gegevens staan in de EU.</span>
-          ) : s.link.rol === 'clubmanager' && s.link.clubs.length > 0 ? (
-            <span>
-              Je kijkt mee met de PT van {clubsLabel(s.link.clubs)}: leads, klanten en prestaties. Aanpassen doen de PT&apos;ers zelf;
-              bedragen en klantdossiers zie je niet. Gegevens staan in de EU.
-            </span>
-          ) : eigenaar ? (
-            <span>
-              Je kijkt mee met wat het PT-team invult; aanpassen doen de PT&apos;ers zelf. Ga zorgvuldig om met de gegevens van
-              leads en klanten. Gegevens staan in de EU.
-            </span>
-          ) : (
-            <span>
-              Zichtbaar voor jou, Kane, de eigenaren van Fit Factory en de clubmanager van de club (leads en klanten, geen
-              dossiers). Vul van leads alleen in wat nodig is om op te volgen, en vraag of je diegene mag benaderen. Gegevens
-              staan in de EU.
-            </span>
-          )}
           <span>Fit Factory Personal Training</span>
           <FfMaker />
         </footer>

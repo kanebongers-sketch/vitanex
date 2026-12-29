@@ -18,7 +18,7 @@ import { ptApi } from './api'
 //    nog niet is) en wachtwoord kiezen, en klaar.
 // Overal een wachtwoordveld met Toon en vinkjes per eis, geen herhaalveld.
 
-type Stap = 'eerste' | 'aanvragen' | 'inloggen' | 'overstappen' | 'verstuurd' | 'nieuw'
+type Stap = 'eerste' | 'aanvragen' | 'inloggen' | 'overstappen' | 'verstuurd' | 'nieuw' | 'vergeten'
 
 const leesStaat = (r: unknown): string | null =>
   typeof r === 'object' && r !== null && typeof (r as { staat?: unknown }).staat === 'string' ? (r as { staat: string }).staat : null
@@ -35,14 +35,16 @@ export function PinPoort({ code, pinStatus, heeftEmail, heeftWachtwoord }: { cod
   const stap: Stap = gekozen ?? (token ? 'nieuw' : pinStatus === 'actief' ? 'inloggen' : heeftEmail ? 'aanvragen' : 'eerste')
   const [bezig, setBezig] = useState(false)
   const [fout, setFout] = useState<string | null>(null)
+  const [naar, setNaar] = useState<string | null>(null)
 
-  async function vraagLink() {
+  async function vraagLink(email?: string) {
     if (bezig) return
     setBezig(true)
     setFout(null)
-    const uit = await ptApi(code, 'maillink', 'POST', {}, leesStaat)
+    const uit = await ptApi(code, 'maillink', 'POST', email ? { email } : {}, leesStaat)
     setBezig(false)
     if (!uit.ok) return setFout(uit.fout)
+    setNaar(email ?? null)
     setGekozen('verstuurd')
   }
 
@@ -51,8 +53,9 @@ export function PinPoort({ code, pinStatus, heeftEmail, heeftWachtwoord }: { cod
       <div role="status" className="ptd-form ptd-smal">
         <h3>Kijk in je mail</h3>
         <p className="ptd-tekst">
-          Staat er een e-mailadres bij je account, dan krijg je binnen een paar minuten een mail met een link. Die werkt een uur. Kijk ook bij
-          ongewenste mail.
+          {naar
+            ? `Je krijgt binnen een paar minuten een mail op ${naar} met een link. Die werkt een uur. Kijk ook bij ongewenste mail.`
+            : 'Staat er een e-mailadres bij je account, dan krijg je binnen een paar minuten een mail met een link. Die werkt een uur. Kijk ook bij ongewenste mail.'}
         </p>
         <p className="ptd-hint">Geen mail gekregen? Vraag Kane om je e-mailadres te controleren.</p>
       </div>
@@ -72,9 +75,30 @@ export function PinPoort({ code, pinStatus, heeftEmail, heeftWachtwoord }: { cod
       </div>
     )
   }
+  if (stap === 'vergeten') return <VergetenZonderEmail bezig={bezig} fout={fout} onVerstuur={(email) => void vraagLink(email)} onTerug={() => setGekozen('inloggen')} />
   if (stap === 'eerste') return <EersteKeer code={code} />
   if (stap === 'nieuw' && token) return <NieuwWachtwoord code={code} token={token} onOpnieuw={() => setGekozen('aanvragen')} />
-  return <Inloggen code={code} heeftEmail={heeftEmail} metPincode={!heeftWachtwoord} overstappen={stap === 'overstappen'} onOverstappen={() => setGekozen('overstappen')} onVergeten={() => void vraagLink()} bezigLink={bezig} foutLink={fout} />
+  return <Inloggen code={code} heeftEmail={heeftEmail} metPincode={!heeftWachtwoord} overstappen={stap === 'overstappen'} onOverstappen={() => setGekozen('overstappen')} onVergeten={() => (heeftEmail ? void vraagLink() : setGekozen('vergeten'))} bezigLink={bezig} foutLink={fout} />
+}
+
+/**
+ * Wachtwoord vergeten zonder e-mailadres bij het account (besluit Kane 29-12-2026):
+ * vul het hier in, de link gaat naar dat adres en Kane krijgt een melding.
+ */
+function VergetenZonderEmail({ bezig, fout, onVerstuur, onTerug }: { bezig: boolean; fout: string | null; onVerstuur: (email: string) => void; onTerug: () => void }) {
+  const [email, setEmail] = useState('')
+  return (
+    <form className="ptd-form ptd-smal" aria-labelledby="vergeten-kop" onSubmit={(e) => { e.preventDefault(); onVerstuur(email.trim()) }}>
+      <h3 id="vergeten-kop">Wachtwoord vergeten</h3>
+      <p className="ptd-tekst">Bij je account staat nog geen e-mailadres. Vul het hier in: je krijgt meteen een mail met een link om een nieuw wachtwoord te kiezen.</p>
+      <EmailVeld id="vergeten-email" waarde={email} onWijzig={setEmail} />
+      <div className="ptd-acties">
+        <button type="submit" className="ptd-knop ptd-knop--primair" disabled={bezig}>{bezig ? 'Bezig…' : 'Stuur me de link'}</button>
+        <button type="button" className="ptd-tekstknop" onClick={onTerug} disabled={bezig}>Terug naar inloggen</button>
+      </div>
+      {fout ? <Foutmelding bericht={fout} /> : null}
+    </form>
+  )
 }
 
 function Inloggen({ code, heeftEmail, metPincode, overstappen, onOverstappen, onVergeten, bezigLink, foutLink }: {

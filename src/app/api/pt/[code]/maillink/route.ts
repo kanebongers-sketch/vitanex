@@ -7,7 +7,9 @@
 import { NextResponse, after, type NextRequest } from 'next/server'
 import { Resend } from 'resend'
 import { maakMaillink } from '@/lib/lifeos/leads/maillink'
-import { bouwMaillinkMail, maillinkUrl } from '@/lib/lifeos/leads/maillink-regels'
+import { bouwAccountMelding, bouwMaillinkMail, leesEmail, maillinkUrl } from '@/lib/lifeos/leads/maillink-regels'
+import { zetEigenEmail } from '@/lib/lifeos/leads/links'
+import { ontvanger } from '@/lib/lifeos/pt-coaching/verslag-mail'
 import { GEEN_CACHE, eisZelfdeOorsprong, foutAntwoord, ipVan, linkVoor } from '@/lib/lifeos/leads/toegang'
 import { ptUrl } from '@/lib/fit-factory/domein'
 import { isRateLimited } from '@/lib/utils/rate-limit'
@@ -36,8 +38,32 @@ export async function POST(req: NextRequest, ctx: Context) {
   if (r instanceof NextResponse) return r
   if (r.link.rol === 'beheerder') return foutAntwoord('Deze pagina heeft geen wachtwoord. Log in met je hoofdaccount.', 403)
 
-  const { admin, link } = r
+  const { admin } = r
+  let link = r.link
+  // Nog geen e-mailadres (besluit Kane 29-12-2026): de persoon vult het hier zelf in.
+  // Alleen als het leeg is; Kane krijgt meteen een melding met naam en adres, net als
+  // bij de eerste keer (src/app/api/pt/[code]/eerste-keer). Wijzigen doet Kane.
+  const body: unknown = await req.json().catch(() => null)
+  const ruw = typeof body === 'object' && body !== null ? (body as { email?: unknown }).email : undefined
+  let gezet: string | null = null
+  if (ruw !== undefined && ruw !== null && ruw !== '') {
+    const email = leesEmail(ruw)
+    if (!email) return foutAntwoord('Dit is geen geldig e-mailadres.', 400)
+    if (!link.email) {
+      const uit = await zetEigenEmail(admin, link, email)
+      if (uit === 'db') return foutAntwoord('Opslaan mislukt. Probeer het opnieuw.', 502)
+      if (uit === 'ok') {
+        link = { ...link, email }
+        gezet = email
+      }
+    }
+  }
   after(async () => {
+    if (gezet) {
+      const m = bouwAccountMelding(link.naam, link.rol, gezet, ptUrl(`/${link.code}`), 'vergeten')
+      const { error } = await new Resend(sleutel).emails.send({ from: afzender, to: ontvanger(), subject: m.onderwerp, text: m.tekst, html: m.html })
+      if (error) console.error('[pt-maillink] melding aan Kane mislukt', error.name)
+    }
     const uit = await maakMaillink(admin, link, new Date())
     if (uit.staat === 'db') console.error('[pt-maillink] link opslaan mislukt')
     if (uit.staat !== 'mail') return
