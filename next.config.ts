@@ -22,7 +22,7 @@ while (
 // een nieuwe MentaForce-pagina er nooit per ongeluk doorheen glipt.
 // Route-groepen kunnen genest zijn: src/app/(hoofd)/(app)/home telt als /home.
 // De groep (aiyourgym) heeft een eigen root layout en is nooit van MentaForce.
-const GEEN_MENTAFORCE_ROUTE = new Set(['[pt]', 'FitFactoryPT', 'lifeoskane', 'clubkane', 'clubinloggen', 'aiyourgym', 'mijn', 'api', 'fonts', 'lead', 'releasev', 'widget'])
+const GEEN_MENTAFORCE_ROUTE = new Set(['[pt]', 'FitFactoryPT', 'lifeoskane', 'testomgeving', 'clubkane', 'clubinloggen', 'aiyourgym', 'mijn', 'api', 'fonts', 'lead', 'releasev', 'widget'])
 const GEEN_MENTAFORCE_GROEP = new Set(['(aiyourgym)'])
 function mentaforceRoutes(): string[] {
   const mappen = (dir: string) =>
