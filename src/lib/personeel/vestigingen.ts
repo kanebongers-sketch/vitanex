@@ -39,3 +39,26 @@ export function isVestiging(v: unknown): v is Vestiging {
 export function vestigingenVanClub(club: Club): Vestiging[] {
   return VESTIGINGEN.filter((v) => PT_CLUB[v] === club)
 }
+
+/** De sleutel van de vestiging in AI Your Gym (`club_vestigingen.vestiging`). */
+export const CLUB_SLUG: Record<Vestiging, string> = {
+  budel: 'budel',
+  bergeijk: 'bergeijk',
+  someren: 'someren',
+  boschdijk: 'eindhoven_boschdijk',
+  tongelre: 'eindhoven_tongelre',
+  eersel: 'eersel',
+  oisterwijk: 'oisterwijk',
+  bladel: 'bladel',
+}
+
+/** Andersom: de sleutel uit AI Your Gym naar de vestiging hier; onbekend = null. */
+export function vestigingVanClubSlug(slug: string): Vestiging | null {
+  return VESTIGINGEN.find((v) => CLUB_SLUG[v] === slug) ?? null
+}
+
+/** `?vestiging=` uit de adresbalk; onbekend of leeg = null (alle). */
+export function leesVestiging(v: unknown): Vestiging | null {
+  const w = Array.isArray(v) ? v[0] : v
+  return isVestiging(w) ? w : null
+}
