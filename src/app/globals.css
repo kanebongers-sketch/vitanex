@@ -4756,3 +4756,22 @@ body {
   .lifeos-root .ccx-form { max-width: none; }
   .lifeos-root .ccx-punten { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ─── Personeelsapp, testomgeving (/testomgeving, opdracht Kane 29-12-2026) ─── */
+.lifeos-root.ff .pa-band { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 10px 14px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--brand) 55%, transparent); background: var(--brand-soft); font-size: 13.5px; color: var(--text-2); }
+.lifeos-root.ff .pa-band strong { color: var(--brand); font-family: var(--ff-kop); letter-spacing: 0.06em; text-transform: uppercase; }
+.lifeos-root.ff .pa-lagen { display: grid; gap: 6px; }
+.lifeos-root.ff .pa-rij, .lifeos-root.ff .pa-nav { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.lifeos-root.ff .pa-nav { position: sticky; top: 64px; z-index: 30; padding: 8px 0; background: var(--bg-app); border-bottom: 1px solid var(--line); }
+.lifeos-root.ff .pa-kaarten { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.lifeos-root.ff .pa-kaarten--klein { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.lifeos-root.ff .pa-kaart { display: grid; gap: 6px; height: 100%; padding: 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); color: var(--text-1); text-decoration: none; transition: border-color 160ms var(--ease); }
+.lifeos-root.ff a.pa-kaart:hover { border-color: var(--line-strong); }
+.lifeos-root.ff a.pa-kaart:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.lifeos-root.ff .pa-kaart strong { font-family: var(--ff-kop); font-size: 17px; letter-spacing: 0.04em; text-transform: uppercase; }
+.lifeos-root.ff .pa-kaart span { color: var(--text-2); font-size: 14px; }
+.lifeos-root.ff .pa-kaart small { color: var(--text-3); font-size: 12.5px; }
+.lifeos-root.ff .pa-leeg { display: grid; gap: 8px; padding: 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); }
+.lifeos-root.ff .pa-leeg h1, .lifeos-root.ff .pa-leeg h2 { margin: 0; font-size: 20px; }
+.lifeos-root.ff .pa-leeg p { margin: 0; }
+.lifeos-root.ff .pa-leeg .ptd-knop { justify-self: start; }
