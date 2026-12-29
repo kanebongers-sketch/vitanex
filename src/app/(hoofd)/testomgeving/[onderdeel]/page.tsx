@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
+import { CLUB_PAD } from '@/lib/personeel/brug'
 import { eisTestToegang } from '@/lib/personeel/toegang'
 import { LAGEN, LAAG_LABEL, ONDERDEEL, SMARTCOM_HOOFDSTUKKEN, isOnderdeel, leesLaag, testPad, zietOnderdeel } from '@/lib/personeel/lagen'
 import { PT_CLUB, VESTIGINGEN, VESTIGING_LABEL } from '@/lib/personeel/vestigingen'
@@ -19,11 +20,15 @@ export async function generateMetadata({ params }: Pick<Props, 'params'>): Promi
 }
 
 export default async function TestOnderdeel({ params, searchParams }: Props) {
-  await eisTestToegang()
+  const kane = await eisTestToegang()
   const [{ onderdeel }, zoek] = await Promise.all([params, searchParams])
   if (!isOnderdeel(onderdeel)) notFound()
   const laag = leesLaag(zoek.als)
   const info = ONDERDEEL[onderdeel]
+  // Het echte scherm: het Fit Factory-gedeelte van AI Your Gym (src/lib/personeel/brug.ts), PT en leads in de PT-app.
+  const echt = CLUB_PAD[onderdeel] ?? `/${kane.ptCode}`
+  // Als regiomanager meteen naar het echte scherm; de andere lagen zie je eerst hier uitgelegd.
+  if (laag === 'regio' && zietOnderdeel(laag, onderdeel)) redirect(echt)
 
   if (!zietOnderdeel(laag, onderdeel)) {
     return (
@@ -44,9 +49,10 @@ export default async function TestOnderdeel({ params, searchParams }: Props) {
       </FfHero>
 
       <section className="pa-leeg" aria-labelledby="pa-straks-kop">
-        <h2 id="pa-straks-kop">Wat je hier straks doet</h2>
+        <h2 id="pa-straks-kop">Wat {LAAG_LABEL[laag].toLowerCase()} hier doet</h2>
         <p>{info.perLaag[laag]}</p>
-        <p className="ptd-meta">Nog geen gegevens in de testomgeving. Bron: {info.bron}.</p>
+        <p className="ptd-meta">Het scherm zelf is het Fit Factory-gedeelte van AI Your Gym. Een eigen inlog per laag komt later; nu open je het als regiomanager.</p>
+        <Link className="ptd-knop" href={echt}>Open {info.titel.toLowerCase()}</Link>
       </section>
 
       {onderdeel === 'smartcom' ? (
