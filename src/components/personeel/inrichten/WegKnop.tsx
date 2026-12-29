@@ -5,7 +5,7 @@ import { useActie } from '../useActie'
 // Een taak van de lijst halen of iemand uit dienst zetten; eerst bevestigen.
 
 interface Props {
-  onderdeel: 'taken' | 'team'
+  onderdeel: 'taken' | 'team' | 'smartcom'
   actie: 'weg' | 'uitDienst'
   id: string
   label: string

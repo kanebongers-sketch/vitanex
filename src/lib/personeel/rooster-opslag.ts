@@ -12,7 +12,7 @@ import { MEDEWERKER_LAGEN, type MedewerkerLaag } from './invoer'
 const MAX = 3000
 
 export interface RoosterGegevens {
-  medewerkers: RoosterMedewerker[]
+  medewerkers: Medewerker[]
   diensten: WeekDienst[]
   notities: DagNotitie[]
 }

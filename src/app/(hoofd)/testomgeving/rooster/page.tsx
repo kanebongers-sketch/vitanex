@@ -15,6 +15,10 @@ import { WeekAgenda } from '@/components/personeel/rooster/WeekAgenda'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
+import { DienstFormulier } from '@/components/personeel/rooster/DienstFormulier'
+import { NotitieFormulier } from '@/components/personeel/rooster/NotitieFormulier'
+import { PlanLijst } from '@/components/personeel/rooster/PlanLijst'
+import { KopieerWeekKnop } from '@/components/personeel/rooster/RoosterActies'
 
 // /testomgeving/rooster: het personeelsrooster per laag, uit de eigen
 // gegevens van de personeelsapp (pa_*, migratie 518).
@@ -79,23 +83,35 @@ export default async function TestRooster({ searchParams }: Props) {
   const notities = zichtbareNotities(gegevens.notities, { laag, vestiging, medewerkerId: wie, vandaag }, gegevens.diensten)
   const cijfers = weekCijfers(zicht)
   const toonDagen = laag === 'clubcomputer' ? [vandaag, plusDagen(vandaag, 1)] : dagen
-  const demo = zicht.some((d) => d.demo)
   const regioAlles = laag === 'regio' && vestiging === null
   const uren = laag === 'regio' || laag === 'clubmanager' ? urenPerMedewerker(zicht) : []
   const { week } = isoWeek(maandag)
+  // Plannen: regiomanager (met een gekozen vestiging) en de clubmanager.
+  const plant = (laag === 'regio' && vestiging !== null) || laag === 'clubmanager'
+  const terug = pad(keuze)
+  const plan = typeof zoek.plan === 'string' ? zoek.plan : null
+  const planDatum = typeof zoek.datum === 'string' && dagen.includes(zoek.datum) ? zoek.datum : (dagen.includes(vandaag) ? vandaag : maandag)
+  const teWijzigen = typeof zoek.dienst === 'string' ? gegevens.diensten.find((d) => d.id === zoek.dienst) : undefined
+  const planHref = (extra: Record<string, string>) => `${terug}&${new URLSearchParams(extra).toString()}`
+  const kiesbaar = gegevens.medewerkers.filter((m) => m.laag !== 'eigenaar').map((m) => ({ id: m.id, naam: m.naam, vestigingen: m.vestigingen }))
+
+  if (plant && vestiging && (plan === 'dienst' || plan === 'notitie' || teWijzigen)) {
+    return (
+      <TestSchil laag={laag} actief="rooster">
+        <FfHero beeld="binnen" klein boventitel={`Rooster · ${VESTIGING_LABEL[vestiging]}`} titel={plan === 'notitie' ? 'Mededeling' : teWijzigen ? 'Dienst wijzigen' : 'Dienst toevoegen'} />
+        {plan === 'notitie' ? <NotitieFormulier vestiging={vestiging} datum={planDatum} terug={terug} /> : (
+          <DienstFormulier medewerkers={kiesbaar} terug={terug} vestiging={vestiging} datum={teWijzigen?.datum ?? planDatum}
+            dienst={teWijzigen ? { id: teWijzigen.id, vestiging: teWijzigen.vestiging, datum: teWijzigen.datum, begin: teWijzigen.begin, eind: teWijzigen.eind, medewerkerId: teWijzigen.medewerkerId, notitie: teWijzigen.notitie, vast: false } : undefined} />
+        )}
+      </TestSchil>
+    )
+  }
 
   return (
     <TestSchil laag={laag} actief="rooster">
       <FfHero beeld="binnen" klein boventitel={`Personeelsapp · ${LAAG_LABEL[laag]}`} titel="Rooster">
         <p className="ff-hero-sub">{ONDERDEEL.rooster.perLaag[laag]}</p>
       </FfHero>
-
-      {demo ? (
-        <p className="pa-band pa-band--demo" role="note">
-          <strong>Voorbeeld</strong>
-          <span>Dit zijn voorbeeldmedewerkers en -diensten uit AI Your Gym. Echte diensten komen erin zodra we het rooster gaan gebruiken.</span>
-        </p>
-      ) : null}
 
       <div className="pa-kiezers">
         {laag !== 'clubcomputer' ? (
@@ -162,6 +178,29 @@ export default async function TestRooster({ searchParams }: Props) {
           )}
         </section>
       )}
+
+      {plant && vestiging ? (
+        <section className="ptd-sectie" aria-labelledby="pa-plan-kop">
+          <div className="ptd-sectiekop">
+            <h2 id="pa-plan-kop">Plannen</h2>
+            <span>{VESTIGING_LABEL[vestiging]}, week {week}</span>
+          </div>
+          <div className="pa-rij">
+            <Link className="ptd-knop ptd-knop--primair ptd-knop--klein" href={planHref({ plan: 'dienst', datum: planDatum })}>Dienst toevoegen</Link>
+            <Link className="ptd-knop ptd-knop--klein" href={planHref({ plan: 'notitie', datum: planDatum })}>Mededeling</Link>
+            <KopieerWeekKnop maandag={maandag} vestiging={vestiging} />
+          </div>
+          <PlanLijst diensten={zicht.filter((d) => d.vestiging === vestiging)} medewerkers={medewerkers} dagen={dagen}
+            wijzigHref={(id) => planHref({ dienst: id })} nieuwHref={(datum) => planHref({ plan: 'dienst', datum })} />
+        </section>
+      ) : null}
+
+      {laag === 'trainer' && wie && zicht.some((d) => d.medewerkerId === null) ? (
+        <section className="ptd-sectie" aria-labelledby="pa-open-kop">
+          <div className="ptd-sectiekop"><h2 id="pa-open-kop">Open diensten</h2><span>pak er een op</span></div>
+          <PlanLijst diensten={zicht.filter((d) => d.medewerkerId === null)} medewerkers={medewerkers} dagen={dagen.filter((d) => zicht.some((x) => x.datum === d && x.medewerkerId === null))} jij={wie} />
+        </section>
+      ) : null}
 
       {uren.length > 0 ? (
         <section className="ptd-sectie" aria-labelledby="pa-uren-kop">

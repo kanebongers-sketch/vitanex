@@ -4935,8 +4935,8 @@ body {
 @media (prefers-reduced-motion: reduce) { .lifeos-root.ff .pa-vak { transition: none; } .lifeos-root.ff .pa-vak:active:not(:disabled) { transform: none; } }
 /* Personeelsapp: team */
 .lifeos-root.ff .pa-mensen { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.lifeos-root.ff .pa-mens { --pa-kleur: var(--text-3); display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); }
-.lifeos-root.ff .pa-mens-stip { width: 12px; height: 12px; border-radius: 999px; background: var(--pa-kleur); flex-shrink: 0; }
+.lifeos-root.ff .pa-mens { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); }
+.lifeos-root.ff .pa-mens-stip { width: 12px; height: 12px; border-radius: 999px; background: var(--pa-kleur, var(--text-3)); flex-shrink: 0; }
 .lifeos-root.ff .pa-mens-tekst { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .lifeos-root.ff .pa-mens-tekst strong { font-size: 15.5px; }
 .lifeos-root.ff .pa-mens-tekst > span { color: var(--text-2); font-size: 14px; }
@@ -4944,3 +4944,49 @@ body {
 .lifeos-root.ff .pa-mens-acties { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .lifeos-root.ff .pa-label { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--brand) 55%, transparent); color: var(--brand); font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; }
 @media (max-width: 599px) { .lifeos-root.ff .pa-mens { flex-wrap: wrap; } .lifeos-root.ff .pa-mens-acties { width: 100%; justify-content: flex-start; } }
+/* Personeelsapp: vestigingen */
+.lifeos-root.ff .pa-vest-kaarten { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.lifeos-root.ff .pa-vest-kaart { position: relative; display: grid; gap: 6px; height: 100%; padding: 20px; border-radius: 18px; border: 1px solid var(--line); background: var(--bg-card); color: inherit; text-decoration: none; transition: border-color .18s ease, transform .18s ease; }
+.lifeos-root.ff .pa-vest-kaart:hover { border-color: color-mix(in srgb, var(--brand) 60%, transparent); transform: translateY(-2px); }
+.lifeos-root.ff .pa-vest-kaart:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+.lifeos-root.ff .pa-vest-kaart.is-premium { border-color: color-mix(in srgb, var(--brand) 55%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--brand) 12%, var(--bg-card)), var(--bg-card) 60%); }
+.lifeos-root.ff .pa-vest-kaart strong { font-family: var(--ff-barlow); text-transform: uppercase; font-size: 24px; letter-spacing: .02em; line-height: 1.1; }
+.lifeos-root.ff .pa-vest-kaart small { color: var(--text-3); font-size: 13.5px; }
+.lifeos-root.ff .pa-vest-soort { justify-self: start; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; border: 1px solid var(--line); color: var(--text-3); }
+.lifeos-root.ff .is-premium .pa-vest-soort { border-color: var(--brand); color: var(--brand); }
+.lifeos-root.ff .pa-vest-vandaag { font-size: 14px; color: var(--text-2); margin-top: 6px; }
+.lifeos-root.ff .pa-vest-cijfers { display: flex; gap: 16px; font-size: 13.5px; color: var(--text-2); }
+.lifeos-root.ff .pa-vest-cijfers span { display: inline-flex; align-items: center; gap: 6px; }
+.lifeos-root.ff .pa-vest-kaart > span:last-child { font-size: 13px; }
+.lifeos-root.ff .pa-vest-detail { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.lifeos-root.ff .pa-feiten { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 10px; }
+.lifeos-root.ff .pa-feiten li { display: flex; align-items: center; gap: 10px; color: var(--text-2); }
+.lifeos-root.ff .pa-feiten svg { color: var(--brand); flex-shrink: 0; }
+.lifeos-root.ff .pa-weektijden { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.lifeos-root.ff .pa-weektijden th, .lifeos-root.ff .pa-weektijden td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.lifeos-root.ff .pa-weektijden thead th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
+.lifeos-root.ff .pa-weektijden tbody th { font-weight: 600; }
+/* Personeelsapp: ziek en verlof, smartcom */
+.lifeos-root.ff .pa-tekstvak { min-height: 260px; resize: vertical; line-height: 1.55; font-family: inherit; }
+.lifeos-root.ff .pa-protocol { max-width: 760px; }
+.lifeos-root.ff .pa-protocol-tekst p { margin: 0 0 14px; white-space: pre-line; line-height: 1.65; font-size: 16px; }
+.lifeos-root.ff .pa-protocollen { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lifeos-root.ff .pa-protocol-rij { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); color: inherit; text-decoration: none; transition: border-color .18s ease; }
+.lifeos-root.ff .pa-protocol-rij:hover { border-color: color-mix(in srgb, var(--brand) 60%, transparent); }
+.lifeos-root.ff .pa-protocol-rij:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.lifeos-root.ff .pa-protocol-rij svg { color: var(--brand); flex-shrink: 0; }
+.lifeos-root.ff .pa-protocol-rij span { display: grid; gap: 2px; }
+.lifeos-root.ff .pa-protocol-rij small { color: var(--text-3); font-size: 13px; }
+.lifeos-root.ff .pa-gelezen { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); }
+.lifeos-root.ff .pa-mensen--klein .pa-mens { padding: 8px 14px; }
+/* Personeelsapp: rooster plannen */
+.lifeos-root.ff .pa-plan { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.lifeos-root.ff .pa-plan-dag { display: grid; align-content: start; gap: 8px; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); }
+.lifeos-root.ff .pa-plan-dag h3 { margin: 0; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
+.lifeos-root.ff .pa-plan-dag ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lifeos-root.ff .pa-plan-dienst { display: grid; gap: 4px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); border-left: 3px solid var(--pa-kleur, var(--text-3)); background: var(--bg-app); font-size: 13.5px; }
+.lifeos-root.ff .pa-plan-dienst.is-open { border-style: dashed; border-left-style: solid; border-left-color: var(--status-aandacht); }
+.lifeos-root.ff .pa-plan-tijd { font-variant-numeric: tabular-nums; font-weight: 600; }
+.lifeos-root.ff .pa-plan-dienst small { color: var(--text-3); }
+.lifeos-root.ff .pa-plan-dienst .ptd-knop { justify-self: start; }
+.lifeos-root.ff .pa-plan-leeg { font-size: 13px; padding: 4px 0; }
