@@ -31,6 +31,7 @@ function maakBouwer(tabellen: Tabellen, tabel: string) {
   let alleenKop = false
   let vorm: 'lijst' | 'single' | 'maybeSingle' = 'lijst'
   let max: number | null = null
+  let vanaf = 0
 
   const rijen = (): Rij[] => (tabellen[tabel] ??= [])
   const past = (r: Rij): boolean => filters.every((f) => f(r))
@@ -56,7 +57,7 @@ function maakBouwer(tabellen: Tabellen, tabel: string) {
       uit = rijen().filter(past)
       tabellen[tabel] = rijen().filter((r) => !past(r))
     }
-    if (max !== null) uit = uit.slice(0, max)
+    if (max !== null) uit = uit.slice(vanaf, max)
     const count = tellen ? uit.length : null
     if (alleenKop) return { data: null, error: null, count }
     if (vorm === 'single') return uit.length === 1 ? { data: uit[0], error: null, count } : { data: null, error: { message: 'niet precies een rij' }, count }
@@ -77,6 +78,14 @@ function maakBouwer(tabellen: Tabellen, tabel: string) {
     eq: (k: string, w: unknown) => (filters.push((r) => r[k] === w), bouwer),
     gte: (k: string, w: unknown) => (filters.push((r) => typeof r[k] === 'string' && typeof w === 'string' && r[k] >= w), bouwer),
     in: (k: string, ws: unknown[]) => (filters.push((r) => ws.includes(r[k])), bouwer),
+    neq: (k: string, w: unknown) => (filters.push((r) => r[k] !== w), bouwer),
+    gt: (k: string, w: string | number) => (filters.push((r) => (r[k] as string | number) > w), bouwer),
+    lt: (k: string, w: string | number) => (filters.push((r) => (r[k] as string | number) < w), bouwer),
+    lte: (k: string, w: string | number) => (filters.push((r) => (r[k] as string | number) <= w), bouwer),
+    is: (k: string, w: unknown) => (filters.push((r) => (r[k] ?? null) === w), bouwer),
+    /** Alleen de vorm `.not(kolom, 'is', null)`. */
+    not: (k: string) => (filters.push((r) => (r[k] ?? null) !== null), bouwer),
+    range: (van: number, tot: number) => ((vanaf = van), (max = tot + 1), bouwer),
     order: () => bouwer,
     limit: (n: number) => ((max = n), bouwer),
     single: () => ((vorm = 'single'), bouwer),

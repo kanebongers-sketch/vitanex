@@ -16,6 +16,7 @@ export function AccountKnop({ wie, naam, heeftWachtwoord }: Props) {
   const { doe, bezig, fout } = useActie('beheer')
   const [uit, setUit] = useState<{ gemaild?: string; link?: string } | null>(null)
   const [gekopieerd, setGekopieerd] = useState(false)
+  const [uitgelogd, setUitgelogd] = useState(false)
 
   async function nodigUit() {
     setGekopieerd(false)
@@ -28,6 +29,12 @@ export function AccountKnop({ wie, naam, heeftWachtwoord }: Props) {
       <button type="button" className="ptd-knop ptd-knop--klein" disabled={bezig} onClick={() => void nodigUit()} aria-label={`${heeftWachtwoord ? 'Nieuwe link' : 'Uitnodigen'}: ${naam}`}>
         {bezig ? 'Bezig…' : heeftWachtwoord ? 'Nieuwe link' : 'Uitnodigen'}
       </button>
+      {heeftWachtwoord ? (
+        <button type="button" className="ptd-tekstknop" disabled={bezig} aria-label={`Overal uitloggen: ${naam}`} onClick={async () => setUitgelogd((await doe('uitloggen', wie)) !== null)}>
+          Overal uitloggen
+        </button>
+      ) : null}
+      {uitgelogd ? <p className="ptd-hint pa-status-af" role="status">Op alle toestellen uitgelogd.</p> : null}
       {uit?.gemaild ? <p className="ptd-hint pa-status-af" role="status">Link gestuurd naar {uit.gemaild}.</p> : null}
       {uit?.link ? (
         <div role="status">
