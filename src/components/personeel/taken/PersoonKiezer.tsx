@@ -5,12 +5,13 @@ import { kortWie } from '@/lib/personeel/taken'
 import { PERSOON_VELD_ID, useAfvinken } from './AfvinkContext'
 
 // "Afvinken als": wie er nu in de club staat. Kies iemand uit het team of vul
-// een naam of initialen in, zoals op het papier. Blijft onthouden op dit apparaat.
+// een naam of initialen in, zoals op het papier. Na 10 minuten zonder gebruik is
+// de naam weg. Met een eigen login valt er niets te kiezen.
 
 const ANDERS = 'anders'
 
 export function PersoonKiezer() {
-  const { persoon, kiesPersoon, medewerkers, fout, meld } = useAfvinken()
+  const { persoon, kiesPersoon, medewerkers, eigen, fout, meld } = useAfvinken()
   const [andersOpen, setAndersOpen] = useState(false)
   const [invoer, setInvoer] = useState('')
   const toonAnders = andersOpen || (persoon !== null && persoon.medewerkerId === null) || medewerkers.length === 0
@@ -31,6 +32,17 @@ export function PersoonKiezer() {
     meld(null)
     kiesPersoon({ naam: naam.length <= 4 ? naam.toUpperCase() : naam, medewerkerId: null })
     setInvoer('')
+    setAndersOpen(false)
+  }
+
+  if (eigen && persoon) {
+    return (
+      <section className="pa-persoon" aria-label="Wie vinkt af">
+        <span className="pa-avatar" aria-hidden>{kortWie(persoon.naam)}</span>
+        <span className="ptd-label">Je vinkt af als {persoon.naam}</span>
+        {fout ? <p className="ptd-fout pa-persoon-fout" role="alert">{fout}</p> : null}
+      </section>
+    )
   }
 
   return (

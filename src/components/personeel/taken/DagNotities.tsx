@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import type { DagNotitie } from '@/lib/personeel/taken-opslag'
 import { klok } from '@/lib/personeel/taken-weergave'
+import { WegKnop } from '../inrichten/WegKnop'
 import { useActie } from '../useActie'
 import { useAfvinken } from './AfvinkContext'
 
@@ -16,7 +17,7 @@ export function DagNotities({ datum, notities }: { datum: string; notities: DagN
 
   async function plaats(e: FormEvent) {
     e.preventDefault()
-    if (await doe('notitie', { vestiging, datum, tekst, naam: persoon?.naam })) setTekst('')
+    if (await doe('notitie', { vestiging, datum, tekst, naam: persoon?.naam, medewerkerId: persoon?.medewerkerId })) setTekst('')
   }
 
   return (
@@ -27,11 +28,11 @@ export function DagNotities({ datum, notities }: { datum: string; notities: DagN
           {notities.map((n) => (
             <li key={n.id} className="pa-taak-rij">
               <span>{n.tekst} <small>{n.door ?? 'Onbekend'} · {klok(n.op)}</small></span>
-              <button type="button" className="ptd-knop ptd-knop--klein" disabled={bezig} onClick={() => void doe('notitieWeg', { id: n.id })}>Weg</button>
+              <WegKnop onderdeel="taken" actie="notitieWeg" id={n.id} label="Weg" vraag="Deze notitie weghalen?" />
             </li>
           ))}
         </ul>
-      ) : <p className="ptd-hint">Nog geen notities vandaag.</p>}
+      ) : <p className="ptd-hint">Nog geen notities op deze dag. Schrijf op wat de volgende dienst moet weten.</p>}
       <form className="pa-persoon-anders" onSubmit={(e) => void plaats(e)}>
         <label className="sr-only" htmlFor="pa-notitie-tekst">Nieuwe notitie</label>
         <input id="pa-notitie-tekst" className="ptd-invoer" value={tekst} onChange={(e) => setTekst(e.target.value)} maxLength={500} placeholder="Bijvoorbeeld: koffie bijna op" autoComplete="off" />

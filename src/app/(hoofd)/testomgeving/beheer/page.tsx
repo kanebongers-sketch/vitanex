@@ -4,7 +4,7 @@ import { Check, Minus } from 'lucide-react'
 import { openPagina, type PaginaProps } from '@/lib/personeel/pagina'
 import { LIVE, appPad } from '@/lib/personeel/paden'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
-import { LAGEN, LAAG_LABEL, ONDERDEEL, ONDERDELEN, zietOnderdeel } from '@/lib/personeel/lagen'
+import { LAGEN, LAAG_LABEL, ONDERDEEL, ONDERDELEN, zietOnderdeel, type Laag } from '@/lib/personeel/lagen'
 import { MEDEWERKER_LAGEN, MEDEWERKER_LAAG_LABEL } from '@/lib/personeel/invoer'
 import { haalTeam } from '@/lib/personeel/rooster-opslag'
 import { haalAccounts } from '@/lib/personeel/accounts'
@@ -23,6 +23,9 @@ import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 
 export const metadata: Metadata = { title: 'Beheer' }
 
+/** Korte kolomkoppen, zodat de hele tabel op een telefoon past. */
+const LAAG_KORT: Record<Laag, string> = { regio: 'Regio', clubmanager: 'Manager', trainer: 'Trainer', clubcomputer: 'Pc' }
+
 export default async function TestBeheer(props: PaginaProps) {
   const { toegang, laag, club } = await openPagina(props, 'beheer')
   if (!zietOnderdeel(laag, 'beheer')) return <GeenToegang toegang={toegang} onderdeel="beheer" club={club} />
@@ -34,7 +37,7 @@ export default async function TestBeheer(props: PaginaProps) {
 
   return (
     <Schil toegang={toegang} actief="beheer" club={club}>
-      <FfHero beeld="binnen" klein boventitel="Personeelsapp · Regiomanager" titel="Beheer">
+      <FfHero beeld="binnen" klein boventitel="Regiomanager" titel="Beheer">
         <p className="ff-hero-sub">{ONDERDEEL.beheer.perLaag.regio}</p>
       </FfHero>
       <div className="ptd-tegels">
@@ -48,7 +51,7 @@ export default async function TestBeheer(props: PaginaProps) {
         <div className="pa-tabel-wrap">
           <table className="pa-weektijden pa-rechten">
             <thead>
-              <tr><th scope="col">Onderdeel</th>{LAGEN.map((l) => <th key={l} scope="col">{LAAG_LABEL[l]}</th>)}</tr>
+              <tr><th scope="col">Onderdeel</th>{LAGEN.map((l) => <th key={l} scope="col"><span className="pa-kop-lang">{LAAG_LABEL[l]}</span><span className="pa-kop-kort">{LAAG_KORT[l]}</span></th>)}</tr>
             </thead>
             <tbody>
               {ONDERDELEN.map((o) => (
@@ -71,7 +74,7 @@ export default async function TestBeheer(props: PaginaProps) {
 
       <section className="ptd-sectie" aria-labelledby="pa-pc-kop">
         <div className="ptd-sectiekop"><h2 id="pa-pc-kop">Clubcomputers</h2><span>inloggen met de naam van de club</span></div>
-        <ul className="pa-mensen pa-mensen--klein">
+        <ul className="pa-mensen pa-mensen--klein pa-beheer-lijst">
           {VESTIGINGEN.map((v) => (
             <li key={v} className="pa-mens">
               <div className="pa-mens-tekst"><strong>{VESTIGING_LABEL[v]}</strong><small>{kanIn.has(v) ? 'Ingesteld' : 'Nog geen wachtwoord'}</small></div>
@@ -92,14 +95,16 @@ export default async function TestBeheer(props: PaginaProps) {
           return (
             <div key={l} className="pa-beheer-groep">
               <h3>{MEDEWERKER_LAAG_LABEL[l]} ({hier.length})</h3>
-              <ul className="pa-mensen pa-mensen--klein">
+              <ul className="pa-mensen pa-mensen--klein pa-beheer-lijst">
                 {hier.map((m) => (
                   <li key={m.id} className={`pa-mens pa-kleur-${m.kleur}`}>
                     <span className="pa-mens-stip" aria-hidden />
-                    <div className="pa-mens-tekst"><strong>{m.naam}</strong><small>{m.email ?? 'Geen e-mailadres'}</small></div>
-                    <span className={kanIn.has(m.id) ? 'pa-status-af' : m.email ? 'pa-zacht' : 'pa-status-open'}>{kanIn.has(m.id) ? 'Kan inloggen' : m.email ? 'Nog niet uitgenodigd of gekozen' : 'Mist e-mail'}</span>
+                    <div className="pa-mens-tekst">
+                      <strong>{m.naam}{m.ptApp ? <span className="pa-label">PT-app</span> : null}</strong>
+                      {m.email ? <small>{m.email}</small> : null}
+                      <small className={kanIn.has(m.id) ? 'pa-status-af' : m.email ? undefined : 'pa-status-open'}>{kanIn.has(m.id) ? 'Kan inloggen' : m.email ? 'Nog geen wachtwoord gekozen' : 'Geen e-mailadres'}</small>
+                    </div>
                     {LIVE && m.email ? <AccountKnop wie={{ id: m.id }} naam={m.naam} heeftWachtwoord={kanIn.has(m.id)} /> : null}
-                    {m.ptApp ? <span className="pa-label">PT-app</span> : null}
                   </li>
                 ))}
               </ul>

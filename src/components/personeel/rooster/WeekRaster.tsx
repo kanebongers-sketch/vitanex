@@ -34,7 +34,7 @@ export function WeekRaster({ dagen, perDag, notities = [], medewerkers, vandaag,
               {feestdagOp(dag) ? <span className="pa-feestdag">{feestdagOp(dag)}</span> : null}
             </h3>
             {notities.filter((n) => n.datum === dag).map((n) => (
-              <p key={n.id} className={n.soort === 'geen_afspraken' ? 'pa-notitie pa-notitie--geen' : 'pa-notitie'}>
+              <p key={n.id} className={n.soort === 'geen_afspraken' ? 'pa-rooster-notitie pa-rooster-notitie--geen' : 'pa-rooster-notitie'}>
                 {n.van && n.tot ? `${n.van} tot ${n.tot}: ` : ''}{n.soort === 'geen_afspraken' ? 'Geen afspraken' : n.tekst}
               </p>
             ))}

@@ -3,12 +3,15 @@ import type { Metadata } from 'next'
 import { openPagina, type PaginaProps } from '@/lib/personeel/pagina'
 import { appPad } from '@/lib/personeel/paden'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
-import { dagSleutelNl } from '@/lib/lifeos/leads/leads'
+import { eigenMedewerker } from '@/lib/personeel/acties/eigen'
 import { LAAG_LABEL, ONDERDEEL, type Laag } from '@/lib/personeel/lagen'
 import { VESTIGING_LABEL, type Vestiging } from '@/lib/personeel/vestigingen'
-import { isDatum, isoWeek, maandagVan, plusDagen } from '@/lib/personeel/tijd'
+import { takenDag } from '@/lib/personeel/taken'
+import { isDatum, isoWeek, maandagVan, nlDelen, plusDagen } from '@/lib/personeel/tijd'
 import { dagLang, weekLabel } from '@/lib/personeel/taken-weergave'
+import '@/components/personeel/taken-clubzaken.css'
 import { Schil } from '@/components/personeel/Schil'
+import { Verversen } from '@/components/personeel/Verversen'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { VestigingTaken, type Weergave } from '@/components/personeel/taken/VestigingTaken'
 import { RegioTaken } from '@/components/personeel/taken/RegioTaken'
@@ -16,17 +19,18 @@ import { RegioTaken } from '@/components/personeel/taken/RegioTaken'
 // /testomgeving/[club/]taken: taken en poetsrooster, overgenomen uit AI Your Gym
 // (opdracht Kane 29-12-2026) op de eigen gegevens. Clubcomputer: vandaag
 // afvinken met je naam. Trainer: dag en week. Clubmanager en regiomanager ook
-// het overzicht; de regiomanager begint bij alle vestigingen.
+// het overzicht en Beheren (de lijst van de club aanpassen); de regiomanager
+// begint bij alle vestigingen. Tot 04:00 hoort alles nog bij de vorige dag.
 
 export const metadata: Metadata = { title: 'Taken' }
 
 const WEERGAVEN: Record<Laag, Weergave[]> = {
-  regio: ['dag', 'week', 'overzicht'],
-  clubmanager: ['dag', 'week', 'overzicht'],
+  regio: ['dag', 'week', 'overzicht', 'beheren'],
+  clubmanager: ['dag', 'week', 'overzicht', 'beheren'],
   trainer: ['dag', 'week'],
   clubcomputer: ['dag'],
 }
-const WEERGAVE_LABEL: Record<Weergave, string> = { dag: 'Dag', week: 'Week', overzicht: 'Overzicht' }
+const WEERGAVE_LABEL: Record<Weergave, string> = { dag: 'Dag', week: 'Week', overzicht: 'Overzicht', beheren: 'Beheren' }
 
 interface Keuze {
   vestiging: Vestiging | null
@@ -55,8 +59,10 @@ function Bladeren({ k, vandaag }: { k: Keuze; vandaag: string }) {
 }
 
 export default async function TestTaken(props: PaginaProps) {
-  const { toegang, laag, club, vestiging, zoek } = await openPagina(props, 'taken')
-  const vandaag = dagSleutelNl(new Date())
+  const { toegang, sessie, laag, club, vestiging, zoek } = await openPagina(props, 'taken')
+  const nu = new Date()
+  const vandaag = takenDag(nu)
+  const nacht = nlDelen(nu).datum !== vandaag
   const mag = WEERGAVEN[laag]
   const gevraagd = eerste(zoek.weergave) as Weergave | undefined
   const weergave = gevraagd && mag.includes(gevraagd) ? gevraagd : mag[0]
@@ -72,6 +78,7 @@ export default async function TestTaken(props: PaginaProps) {
         <p className="ff-hero-sub">{ONDERDEEL.taken.perLaag[laag]}</p>
       </FfHero>
 
+      <Verversen />
       {vestiging === null ? (
         <section className="ptd-sectie" aria-labelledby="pa-regio-kop">
           <div className="ptd-sectiekop"><h2 id="pa-regio-kop">Alle vestigingen</h2><span>deze week, tot en met gisteren</span></div>
@@ -85,14 +92,12 @@ export default async function TestTaken(props: PaginaProps) {
                 {mag.map((w) => (
                   <Link key={w} href={pad({ ...k, weergave: w })} className="ptd-chip" aria-current={w === weergave ? 'true' : undefined}>{WEERGAVE_LABEL[w]}</Link>
                 ))}
-                {laag === 'regio' || laag === 'clubmanager' ? (
-                  <Link href={appPad('inrichten', vestiging, { stap: 'taken' })} className="ptd-chip">Taken instellen</Link>
-                ) : null}
               </nav>
             ) : null}
-            {laag !== 'clubcomputer' ? <Bladeren k={k} vandaag={vandaag} /> : <p className="ptd-label">{dagLang(vandaag)}</p>}
+            {weergave === 'beheren' ? null : laag !== 'clubcomputer' ? <Bladeren k={k} vandaag={vandaag} /> : <p className="ptd-label">{dagLang(vandaag)}</p>}
           </div>
-          <VestigingTaken admin={admin} userId={userId} vestiging={vestiging} weergave={weergave} dag={dag} vandaag={vandaag} magInstellen={laag === 'regio' || laag === 'clubmanager'} />
+          {nacht && dag === vandaag ? <p className="ptd-hint" role="status">Dit is nog de lijst van {dagLang(vandaag)}. Om 04:00 begint de nieuwe dag.</p> : null}
+          <VestigingTaken admin={admin} userId={userId} vestiging={vestiging} weergave={weergave} dag={dag} vandaag={vandaag} laag={laag} eigenId={eigenMedewerker(sessie)} eigenNaam={toegang.naam} />
         </>
       )}
     </Schil>

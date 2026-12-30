@@ -164,3 +164,16 @@ export function dagenVanWeek(maandag: string): string[] {
 export function weekBereik(maandag: string): { van: Date; tot: Date } {
   return { van: nlNaarUtc(maandag, '00:00'), tot: nlNaarUtc(plusDagen(maandag, 7), '00:00') }
 }
+
+const DAG_DATUM = new Intl.DateTimeFormat('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+/** "ma 12 jan": voor lijsten die over meer weken gaan. */
+export function dagDatum(datum: string): string {
+  return DAG_DATUM.format(new Date(`${datum}T12:00:00Z`)).replace(/\./g, '')
+}
+
+/** Is deze dienst op de Nederlandse klok al begonnen? */
+export function isBegonnen(d: { datum: string; begin: string }, nu: Date): boolean {
+  const n = nlDelen(nu)
+  return `${d.datum} ${d.begin.slice(0, 5)}` <= `${n.datum} ${n.tijd}`
+}

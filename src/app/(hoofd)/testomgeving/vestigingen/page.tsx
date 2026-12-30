@@ -7,7 +7,9 @@ import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
 import { LAAG_LABEL, ONDERDEEL, zietOnderdeel } from '@/lib/personeel/lagen'
 import { haalInrichting } from '@/lib/personeel/inricht-opslag'
 import { MEDEWERKER_LAAG_LABEL } from '@/lib/personeel/invoer'
+import { nlDelen } from '@/lib/personeel/tijd'
 import { VESTIGINGEN, VESTIGING_LABEL, isPremium, type Vestiging } from '@/lib/personeel/vestigingen'
+import '@/components/personeel/taken-clubzaken.css'
 import { Schil } from '@/components/personeel/Schil'
 import { GeenToegang } from '@/components/personeel/GeenToegang'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
@@ -32,6 +34,7 @@ export default async function TestVestigingen(props: PaginaProps) {
   const gegevens = (v: Vestiging) => data.vestigingen.find((x) => x.vestiging === v)
     ?? { vestiging: v, adres: null, telefoon: null, email: null, openingstijden: {}, bemand: {}, gecontroleerdOp: null }
   const team = (v: Vestiging) => data.team.filter((m) => m.laag !== 'eigenaar' && m.vestigingen.includes(v))
+  const weekdag = nlDelen(new Date()).weekdag
   const taken = (v: Vestiging) => data.taken.filter((t) => t.vestiging === v).length
 
   if (gekozen) {
@@ -69,8 +72,8 @@ export default async function TestVestigingen(props: PaginaProps) {
         )}
 
         <section className="ptd-sectie" aria-labelledby="pa-vteam-kop">
-          <div className="ptd-sectiekop"><h2 id="pa-vteam-kop">Team</h2><span>{mensen.length} medewerkers</span></div>
-          {mensen.length === 0 ? <p className="ptd-hint">Hier werkt nog niemand.</p> : (
+          <div className="ptd-sectiekop"><h2 id="pa-vteam-kop">Team</h2><span>{mensen.length} {mensen.length === 1 ? 'medewerker' : 'medewerkers'}</span></div>
+          {mensen.length === 0 ? <p className="ptd-hint">Hier werkt nog niemand. Toevoegen kan bij Team.</p> : (
             <ul className="pa-mensen">
               {mensen.map((m) => (
                 <li key={m.id} className={`pa-mens pa-kleur-${m.kleur}`}>
@@ -95,14 +98,14 @@ export default async function TestVestigingen(props: PaginaProps) {
           const g = gegevens(v)
           const mensen = team(v)
           const manager = mensen.find((m) => m.laag === 'clubmanager')
-          const vandaag = g.openingstijden[((new Date().getDay() + 6) % 7) + 1]
+          const vandaag = g.openingstijden[weekdag]
           return (
             <li key={v}>
               <Link href={appPad('vestigingen', v)} className={`pa-vest-kaart${isPremium(v) ? ' is-premium' : ''}`}>
                 <span className="pa-vest-soort">{isPremium(v) ? 'Premium' : 'Basic'}</span>
                 <strong>{VESTIGING_LABEL[v]}</strong>
                 <small>{g.adres ?? 'Nog geen adres'}</small>
-                <span className="pa-vest-vandaag">{vandaag ? `Vandaag open ${vandaag[0]} – ${vandaag[1]}` : 'Vandaag dicht'}</span>
+                <span className="pa-vest-vandaag">{vandaag ? `Vandaag open ${vandaag[0]} tot ${vandaag[1]}` : 'Vandaag dicht'}</span>
                 <span className="pa-vest-cijfers">
                   <span><Users aria-hidden size={14} /> {mensen.length}</span>
                   <span><ListChecks aria-hidden size={14} /> {taken(v)} taken</span>

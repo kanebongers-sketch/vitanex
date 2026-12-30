@@ -3,10 +3,9 @@
 // 518, 520 en 521). Elke query filtert op de eigenaar (user_id).
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { alleRijen } from './alle-rijen'
 import { afvinkingUitRij, taakUitRij, type Afvinking, type Taak } from './taken'
 import type { Vestiging } from './vestigingen'
-
-const MAX = 5000
 
 export interface DagNotitie {
   id: string
@@ -29,12 +28,13 @@ const tekst = (v: unknown): string | null => (typeof v === 'string' && v.trim() 
 
 /** Actieve taken, van een vestiging of van alle. Null = lezen mislukt. */
 export async function haalTaken(admin: SupabaseClient, userId: string, vestiging: Vestiging | null): Promise<Taak[] | null> {
-  let q = admin.from('pa_taken').select('id, vestiging, titel, uitleg, soort, dagen, min_per_week, indien_nodig, moment, volgorde')
-    .eq('user_id', userId).eq('actief', true)
-  if (vestiging) q = q.eq('vestiging', vestiging)
-  const { data, error } = await q.order('volgorde').order('titel').limit(MAX)
-  if (error) return null
-  return rijen(data).flatMap((r) => taakUitRij(r) ?? [])
+  const data = await alleRijen<Rij>((begin, eind) => {
+    let q = admin.from('pa_taken').select('id, vestiging, titel, uitleg, soort, dagen, min_per_week, indien_nodig, moment, volgorde, aangemaakt_op')
+      .eq('user_id', userId).eq('actief', true)
+    if (vestiging) q = q.eq('vestiging', vestiging)
+    return q.order('volgorde').order('titel').order('id').range(begin, eind)
+  })
+  return data?.flatMap((r) => taakUitRij(r) ?? []) ?? null
 }
 
 /** Vinkjes van deze taken van `van` tot en met `tot`. Null = lezen mislukt. */
@@ -44,25 +44,26 @@ export async function haalAfvinkingen(admin: SupabaseClient, userId: string, tak
   const uit: Afvinking[] = []
   // In stukken, zodat de adresregel niet te lang wordt bij veel taken.
   for (let i = 0; i < ids.length; i += 150) {
-    const { data, error } = await admin.from('pa_taak_afvink').select('taak_id, datum, door, medewerker_id, gedaan_op')
-      .eq('user_id', userId).in('taak_id', ids.slice(i, i + 150)).gte('datum', van).lte('datum', tot).limit(MAX)
-    if (error) return null
-    uit.push(...rijen(data).flatMap((r) => afvinkingUitRij(r) ?? []))
+    const data = await alleRijen<Rij>((begin, eind) => admin.from('pa_taak_afvink').select('taak_id, datum, door, medewerker_id, gedaan_op')
+      .eq('user_id', userId).in('taak_id', ids.slice(i, i + 150)).gte('datum', van).lte('datum', tot)
+      .order('datum').order('taak_id').range(begin, eind))
+    if (!data) return null
+    uit.push(...data.flatMap((r) => afvinkingUitRij(r) ?? []))
   }
   return uit
 }
 
 export async function haalNotities(admin: SupabaseClient, userId: string, vestiging: Vestiging, van: string, tot: string): Promise<DagNotitie[] | null> {
-  const { data, error } = await admin.from('pa_taak_notities').select('id, datum, tekst, door, aangemaakt_op')
-    .eq('user_id', userId).eq('vestiging', vestiging).gte('datum', van).lte('datum', tot).order('aangemaakt_op').limit(500)
-  if (error) return null
-  return rijen(data).flatMap((r) => {
+  const data = await alleRijen<Rij>((begin, eind) => admin.from('pa_taak_notities').select('id, datum, tekst, door, aangemaakt_op')
+    .eq('user_id', userId).eq('vestiging', vestiging).gte('datum', van).lte('datum', tot)
+    .order('aangemaakt_op').order('id').range(begin, eind))
+  return data?.flatMap((r) => {
     const id = tekst(r.id)
     const t = tekst(r.tekst)
     const datum = tekst(r.datum)
     const op = tekst(r.aangemaakt_op)
     return id && t && datum && op ? [{ id, tekst: t, datum: datum.slice(0, 10), door: tekst(r.door), op }] : []
-  })
+  }) ?? null
 }
 
 export async function haalAfsluitrondes(admin: SupabaseClient, userId: string, vestiging: Vestiging, van: string, tot: string): Promise<Afsluitronde[] | null> {

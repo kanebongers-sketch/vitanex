@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { leesBedrag, leesClubzaak, leesRoute, meldingMail, openPerSoort, routesVoorAlle, sorteer, type Clubzaak } from './clubzaken'
+import { MAX_DECLARATIE_CENT, isDubbel, leesBedrag, leesClubzaak, leesRoute, meldingMail, openPerSoort, routesVoorAlle, sorteer, type Clubzaak } from './clubzaken'
 
 const z = (id: string, o: Partial<Clubzaak> = {}): Clubzaak => ({
   id, vestiging: 'someren', soort: 'facilitair', titel: id, omschrijving: '', bedragCent: null, datum: null, urgent: false,
@@ -27,6 +27,17 @@ describe('clubzaken', () => {
     expect(leesClubzaak({ vestiging: 'someren', soort: 'declaratie', titel: 'Batterijen' }).ok).toBe(false)
     const goed = leesClubzaak({ vestiging: 'someren', soort: 'declaratie', titel: 'Batterijen', bedrag: '9,99', datum: '2026-12-20' })
     expect(goed.ok && goed.waarde.bedragCent).toBe(999)
+  })
+  it('een declaratie heeft een redelijk maximum', () => {
+    const met = (bedrag: string) => leesClubzaak({ vestiging: 'someren', soort: 'declaratie', titel: 'x', bedrag, datum: '2026-12-20' }).ok
+    expect([met(String(MAX_DECLARATIE_CENT / 100)), met('2500,01'), met('999999')]).toEqual([true, false, false])
+  })
+  it('herkent een dubbele klik: zelfde melding, zelfde persoon, net opgeslagen', () => {
+    const r = leesClubzaak({ vestiging: 'someren', soort: 'klacht', titel: 'Vies' })
+    if (!r.ok) throw new Error('invoer')
+    const rij = { soort: 'klacht', titel: 'Vies', omschrijving: '', bedrag_cent: null, door: 'Kane', aangemaakt_op: '2026-12-20T10:00:00Z' }
+    const na = (s: number) => new Date('2026-12-20T10:00:00Z').getTime() + s * 1000
+    expect([isDubbel(rij, r.waarde, 'Kane', na(5)), isDubbel(rij, r.waarde, 'Lynn', na(5)), isDubbel(rij, r.waarde, 'Kane', na(180))]).toEqual([true, false, false])
   })
   it('negeert bedrag bij andere soorten', () => {
     const r = leesClubzaak({ vestiging: 'budel', soort: 'facilitair', titel: 'Loopband 3 kapot', bedrag: '50', urgent: true })

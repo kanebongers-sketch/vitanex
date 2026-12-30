@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 import { VESTIGINGEN, VESTIGING_LABEL, type Vestiging } from '@/lib/personeel/vestigingen'
 import { minutenNaarTijd, tijdNaarMinuten } from '@/lib/personeel/tijd'
+import { BevestigKnop } from '../BevestigKnop'
 import { useActie } from '../useActie'
 
 // Een dienst toevoegen of wijzigen (regiomanager en clubmanager). Zonder
@@ -24,10 +25,13 @@ interface Props {
   datum: string
   /** Begintijd vooraf (klik in de agenda). */
   begin?: string
-  dienst?: { id: string; vestiging: Vestiging; datum: string; begin: string; eind: string; medewerkerId: string | null; notitie: string | null; vast: boolean }
+  dienst?: { id: string; vestiging: Vestiging; datum: string; begin: string; eind: string; medewerkerId: string | null; notitie: string | null; uurStatus: 'gepland' | 'doorgegeven' | 'goedgekeurd' | 'verwerkt' }
+  /** De pagina Uren, om vaste uren eerst terug te zetten. */
+  urenHref: string
 }
 
-export function DienstFormulier({ medewerkers, terug, vestiging, datum, begin, dienst }: Props) {
+export function DienstFormulier({ medewerkers, terug, vestiging, datum, begin, dienst, urenHref }: Props) {
+  const vast = dienst?.uurStatus === 'goedgekeurd' || dienst?.uurStatus === 'verwerkt'
   // Na een klik in de agenda: standaard 4 uur, hooguit tot 23:00.
   const eindStandaard = begin ? minutenNaarTijd(Math.min(23 * 60, tijdNaarMinuten(begin) + 240)) : '14:00'
   const router = useRouter()
@@ -53,15 +57,20 @@ export function DienstFormulier({ medewerkers, terug, vestiging, datum, begin, d
   }
 
   async function verwijder() {
-    if (!dienst || !window.confirm('Deze dienst verwijderen?')) return
+    if (!dienst) return
     if (await doe('verwijder', { id: dienst.id })) router.push(terug)
   }
 
   return (
     <form className="ptd-form pa-paneel" onSubmit={(e) => void opslaan(e)} aria-labelledby="pa-dienst-kop">
       <h2 id="pa-dienst-kop">{dienst ? 'Dienst wijzigen' : 'Dienst toevoegen'}</h2>
-      {dienst?.vast ? <p className="ptd-hint">De uren van deze dienst zijn al verwerkt; wijzigen kan niet meer.</p> : null}
-      <div className="pa-velden">
+      {vast ? (
+        <p className="ptd-hint">De uren van deze dienst zijn al {dienst?.uurStatus}, daarom ligt de dienst vast. Klopt er iets niet, zet de uren dan eerst terug bij <Link href={urenHref}>Uren</Link>.</p>
+      ) : dienst?.uurStatus === 'doorgegeven' ? (
+        <p className="ptd-hint">Voor deze dienst zijn al uren doorgegeven. Wijzig je de medewerker, dag of tijd, dan moeten die opnieuw.</p>
+      ) : null}
+      <fieldset className="pa-velden pa-veldset" disabled={vast}>
+        <legend className="sr-only">Gegevens van de dienst</legend>
         <label className="ptd-veld">
           <span>Vestiging</span>
           <select className="ptd-invoer" value={vest} onChange={(e) => setVest(e.target.value as Vestiging)} disabled={vestiging !== null}>
@@ -109,12 +118,15 @@ export function DienstFormulier({ medewerkers, terug, vestiging, datum, begin, d
             </select>
           </label>
         ) : null}
-      </div>
+      </fieldset>
       {fout ? <p className="ptd-fout" role="alert">{fout}</p> : null}
       <div className="ptd-acties">
-        <button type="submit" className="ptd-knop ptd-knop--primair" disabled={bezig || dienst?.vast}>{bezig ? 'Opslaan…' : 'Opslaan'}</button>
-        <Link className="ptd-knop" href={terug}>Annuleren</Link>
-        {dienst && !dienst.vast ? <button type="button" className="ptd-tekstknop pa-gevaar" onClick={() => void verwijder()} disabled={bezig}>Verwijderen</button> : null}
+        {vast ? null : <button type="submit" className="ptd-knop ptd-knop--primair" disabled={bezig}>{bezig ? 'Opslaan…' : 'Opslaan'}</button>}
+        <Link className="ptd-knop" href={terug}>{vast ? 'Terug naar het rooster' : 'Annuleren'}</Link>
+        {dienst && !vast ? (
+          <BevestigKnop label="Verwijderen" className="ptd-tekstknop pa-gevaar" bevestig="Verwijderen" onBevestig={verwijder} bezig={bezig}
+            vraag={dienst.uurStatus === 'doorgegeven' ? 'Dienst en doorgegeven uren verwijderen?' : 'Deze dienst verwijderen?'} />
+        ) : null}
       </div>
     </form>
   )

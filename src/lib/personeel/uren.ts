@@ -45,6 +45,25 @@ export function gewerktMin(d: Pick<UrenDienst, 'begin' | 'eind' | 'gewerktBegin'
   return Math.max(0, tijdNaarMinuten(e) - tijdNaarMinuten(b) - (d.gewerktBegin ? d.pauzeMin : 0))
 }
 
+/** Goedgekeurde of verwerkte uren liggen vast: de dienst wijzigt of verdwijnt dan niet meer. */
+export function urenVast(d: { uurStatus: UrenDienst['uurStatus'] }): boolean {
+  return d.uurStatus === 'goedgekeurd' || d.uurStatus === 'verwerkt'
+}
+
+/**
+ * De reden waarom de leiding uren terugstuurde, of null. Terugsturen zet de
+ * dienst op gepland, laat de doorgegeven tijden staan en zet de reden in de
+ * opmerking; een dienst die gewoon gepland is heeft geen gewerkte tijden.
+ */
+export function teruggestuurd(d: Pick<UrenDienst, 'uurStatus' | 'gewerktBegin' | 'urenOpmerking'>): string | null {
+  return d.uurStatus === 'gepland' && d.gewerktBegin ? d.urenOpmerking : null
+}
+
+/** Een lange lijst in stukken: een verzoek is begrensd. */
+export function inStukken<T>(lijst: readonly T[], grootte: number): T[][] {
+  return Array.from({ length: Math.ceil(lijst.length / grootte) }, (_, i) => lijst.slice(i * grootte, (i + 1) * grootte))
+}
+
 export interface UrenStand {
   medewerkerId: string
   gepland: number
@@ -84,8 +103,16 @@ export function exportRegels(diensten: readonly UrenDienst[], naam: (id: string)
   return [kop, ...regels]
 }
 
-/** CSV met puntkomma (Excel in het Nederlands); velden met ; " of regeleinde tussen aanhalingstekens. */
+/**
+ * CSV met puntkomma (Excel in het Nederlands); velden met ; " of regeleinde
+ * tussen aanhalingstekens. Een veld dat Excel als formule zou uitvoeren
+ * (= + - @ tab of regeleinde vooraan) krijgt een ' ervoor.
+ */
 export function naarCsv(regels: readonly (readonly string[])[]): string {
-  const veld = (v: string) => (/[;"\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
+  const veilig = (v: string) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v)
+  const veld = (ruw: string) => {
+    const v = veilig(ruw)
+    return /[;"\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
+  }
   return regels.map((r) => r.map(veld).join(';')).join('\r\n')
 }

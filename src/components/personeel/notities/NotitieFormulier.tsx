@@ -1,11 +1,12 @@
 'use client'
 
-import { useRef } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { PLEK_LABEL, type Notitie, type Plek } from '@/lib/personeel/notities'
 import { useActie } from '../useActie'
 
 // Notitie schrijven of wijzigen, in een van de notitieboeken die deze laag ziet.
+// Wijzigde iemand anders hem intussen, dan weigert de server en blijft je tekst staan.
 
 interface Props {
   bestaand?: Notitie
@@ -17,19 +18,22 @@ interface Props {
 export function NotitieFormulier({ bestaand, plekken, plek, terug }: Props) {
   const { doe, bezig, fout } = useActie('notities')
   const router = useRouter()
+  // De stand waar dit formulier mee begon; verversen mag die niet stil ophogen.
+  const [begonnenOp] = useState(bestaand?.bijgewerktOp)
+  const kopId = useId()
   const formRef = useRef<HTMLFormElement>(null)
 
   async function opslaan() {
     const form = formRef.current
     if (!form || !form.reportValidity()) return
     const f = new FormData(form)
-    const gegevens = { id: bestaand?.id, plek: f.get('plek'), titel: f.get('titel'), inhoud: f.get('inhoud'), vastgezet: f.get('vastgezet') === 'on' }
+    const gegevens = { id: bestaand?.id, plek: f.get('plek'), titel: f.get('titel'), inhoud: f.get('inhoud'), vastgezet: f.get('vastgezet') === 'on', bijgewerktOp: begonnenOp }
     if (await doe(bestaand ? 'wijzig' : 'nieuw', gegevens)) router.push(terug)
   }
 
   return (
-    <form ref={formRef} className="pa-paneel ptd-form" onSubmit={(e) => { e.preventDefault(); void opslaan() }} aria-labelledby="pa-not-kop">
-      <h2 id="pa-not-kop">{bestaand ? 'Notitie wijzigen' : 'Nieuwe notitie'}</h2>
+    <form ref={formRef} className="pa-paneel ptd-form" onSubmit={(e) => { e.preventDefault(); void opslaan() }} aria-labelledby={kopId}>
+      <h2 id={kopId}>{bestaand ? 'Notitie wijzigen' : 'Nieuwe notitie'}</h2>
       <div className="pa-velden">
         {plekken.length > 1 ? (
           <label className="ptd-veld">

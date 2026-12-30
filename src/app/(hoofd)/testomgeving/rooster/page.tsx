@@ -1,26 +1,29 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { openPagina, type PaginaProps } from '@/lib/personeel/pagina'
-import { wieBenJij } from '@/lib/personeel/afscherming'
+import { zichtbareVestigingen } from '@/lib/personeel/afscherming'
 import { appPad } from '@/lib/personeel/paden'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
 import { dagSleutelNl } from '@/lib/lifeos/leads/leads'
-import { dagenVanWeek, maandagUitWeekParam, plusDagen, weekParam, isoWeek, isTijd } from '@/lib/personeel/tijd'
-import { LAAG_LABEL, ONDERDEEL } from '@/lib/personeel/lagen'
+import { dagenVanWeek, maandagUitWeekParam, plusDagen, weekParam, isoWeek } from '@/lib/personeel/tijd'
+import { LAAG_LABEL, ONDERDEEL, type Laag } from '@/lib/personeel/lagen'
 import { VESTIGINGEN, VESTIGING_LABEL, type Vestiging } from '@/lib/personeel/vestigingen'
-import { bezetting, perDag, urenPerMedewerker, urenTekst, weekCijfers, zichtbaar, zichtbareNotities } from '@/lib/personeel/rooster'
-import { haalRooster } from '@/lib/personeel/rooster-opslag'
+import { bezetting, isOpen, perDag, urenPerMedewerker, urenTekst, weekCijfers } from '@/lib/personeel/rooster'
+import { haalRoosterBeeld, type RoosterBeeld } from '@/lib/personeel/rooster-pagina'
+import { ruilbaar } from '@/lib/personeel/ruil-opslag'
 import { Schil } from '@/components/personeel/Schil'
 import { WeekRaster } from '@/components/personeel/rooster/WeekRaster'
 import { BezettingTabel } from '@/components/personeel/rooster/BezettingTabel'
 import { WeekAgenda } from '@/components/personeel/rooster/WeekAgenda'
+import { WeekNav } from '@/components/personeel/rooster/WeekNav'
+import { AfwezigLijst, UrenLijst } from '@/components/personeel/rooster/WeekDelen'
+import { RuilenLeiding, RuilenTrainer } from '@/components/personeel/rooster/RuilBord'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
-import { DienstFormulier } from '@/components/personeel/rooster/DienstFormulier'
-import { NotitieFormulier } from '@/components/personeel/rooster/NotitieFormulier'
+import { PlanSectie, planFormulier, planHrefs } from '@/components/personeel/rooster/Plannen'
 import { PlanLijst } from '@/components/personeel/rooster/PlanLijst'
-import { KopieerWeekKnop } from '@/components/personeel/rooster/RoosterActies'
+import '@/components/personeel/rooster-uren.css'
 
 // /testomgeving/[club/]rooster: het personeelsrooster per laag, uit de eigen
 // gegevens van de personeelsapp (pa_*, migratie 518).
@@ -37,175 +40,149 @@ function pad(k: Keuze): string {
   return appPad('rooster', k.vestiging, { week: k.week, ...(k.wie ? { wie: k.wie } : {}) })
 }
 
+type Mensen = ReadonlyMap<string, RoosterBeeld['team'][number]>
+
+function Tegels({ beeld, laag }: { beeld: RoosterBeeld; laag: Laag }) {
+  const c = weekCijfers(beeld.diensten)
+  const leiding = laag === 'regio' || laag === 'clubmanager'
+  return (
+    <div className="ptd-tegels">
+      <Tegel getal={String(c.diensten - c.open - c.afwezig)} label="Diensten" uitleg={laag === 'trainer' ? 'van jou' : 'ingepland'} />
+      <Tegel getal={urenTekst(c.minuten)} label="Uren" uitleg="ingepland" accent />
+      <Tegel getal={String(c.open)} label="Open diensten" uitleg={c.open > 0 ? 'nog niemand ingepland' : 'alles bezet'} />
+      {leiding ? <Tegel getal={String(new Set(beeld.afwezig.map((a) => a.medewerkerId)).size)} label="Ziek of verlof" uitleg="medewerkers deze week" /> : null}
+    </div>
+  )
+}
+
+interface WeekProps {
+  beeld: RoosterBeeld
+  mensen: Mensen
+  laag: Laag
+  dagen: readonly string[]
+  vandaag: string
+  kop: string
+  waar: string
+  leeg: string | null
+  nieuwHref?: (dag: string) => string
+  wijzigHref?: (id: string) => string
+}
+
+function Week({ beeld, mensen, laag, dagen, vandaag, kop, waar, leeg, nieuwHref, wijzigHref }: WeekProps) {
+  const deel = { dagen, notities: beeld.notities, medewerkers: mensen, vandaag, toonVestiging: laag === 'trainer', jij: beeld.wie }
+  return (
+    <section className="ptd-sectie" aria-labelledby="pa-week-kop">
+      <div className="ptd-sectiekop"><h2 id="pa-week-kop">{kop}</h2><span>{waar}</span></div>
+      {leeg && beeld.diensten.length === 0 && beeld.notities.length === 0 ? <p className="pa-leeg">{leeg}</p> : (
+        <>
+          <div className="pa-alleen-pc"><WeekAgenda {...deel} diensten={beeld.diensten} nieuwHref={nieuwHref} wijzigHref={wijzigHref} /></div>
+          <div className="pa-alleen-tel"><WeekRaster {...deel} perDag={perDag(beeld.diensten, dagen)} /></div>
+        </>
+      )}
+    </section>
+  )
+}
+
+function OpenDiensten({ beeld, mensen, dagen, wie }: { beeld: RoosterBeeld; mensen: Mensen; dagen: readonly string[]; wie: string }) {
+  const open = beeld.diensten.filter(isOpen)
+  if (open.length === 0) return null
+  return (
+    <section className="ptd-sectie" aria-labelledby="pa-open-kop">
+      <div className="ptd-sectiekop"><h2 id="pa-open-kop">Open diensten</h2><span>pak er een op</span></div>
+      <PlanLijst diensten={open} medewerkers={mensen} dagen={dagen.filter((d) => open.some((x) => x.datum === d))} jij={wie} />
+    </section>
+  )
+}
+
+function leegTekst(laag: Laag, club: string): string {
+  if (laag === 'trainer') return 'Je hebt deze week geen diensten en er staat niets open. Kijk een week verder of vraag het je clubmanager.'
+  return `Nog geen diensten voor vandaag en morgen in ${club}. De clubmanager plant ze in het rooster.`
+}
+
+function Kiezers({ beeld, keuze, laag, maandag, vandaag, test }: { beeld: RoosterBeeld; keuze: Keuze; laag: Laag; maandag: string; vandaag: string; test: boolean }) {
+  const naarWeek = (dag: string) => pad({ ...keuze, week: weekParam(dag) })
+  return (
+    <div className="pa-kiezers">
+      {laag !== 'clubcomputer' ? (
+        <WeekNav week={isoWeek(maandag).week} vorige={naarWeek(plusDagen(maandag, -7))} volgende={naarWeek(plusDagen(maandag, 7))} nu={weekParam(vandaag) !== keuze.week ? naarWeek(vandaag) : null} />
+      ) : null}
+      {laag === 'trainer' && test ? (
+        <nav className="pa-rij" aria-label="Bekijk als medewerker">
+          {beeld.vanClub.map((m) => (
+            <Link key={m.id} className="ptd-chip" href={pad({ ...keuze, wie: m.id })} aria-current={m.id === beeld.wie ? 'true' : undefined}>{m.naam}</Link>
+          ))}
+        </nav>
+      ) : null}
+    </div>
+  )
+}
+
+function Bezetting({ beeld, dagen, vandaag, keuze }: { beeld: RoosterBeeld; dagen: readonly string[]; vandaag: string; keuze: Keuze }) {
+  return (
+    <section className="ptd-sectie" aria-labelledby="pa-bez-kop">
+      <div className="ptd-sectiekop"><h2 id="pa-bez-kop">Bezetting</h2><span>diensten per vestiging en dag, klik voor de week</span></div>
+      <BezettingTabel dagen={dagen} rijen={bezetting(beeld.diensten, VESTIGINGEN, dagen)} vandaag={vandaag} hrefVestiging={(v) => pad({ ...keuze, vestiging: v })} />
+    </section>
+  )
+}
+
+function OnderRooster({ beeld, mensen, laag, dagen, clubs, nu }: { beeld: RoosterBeeld; mensen: Mensen; laag: Laag; dagen: readonly string[]; clubs: readonly Vestiging[]; nu: Date }) {
+  const { wie } = beeld
+  if (laag === 'trainer' && wie) {
+    return (
+      <>
+        <OpenDiensten beeld={beeld} mensen={mensen} dagen={dagen} wie={wie} />
+        <RuilenTrainer jij={wie} ruilen={beeld.ruilen} mensen={mensen} eigen={beeld.diensten.filter((d) => clubs.includes(d.vestiging) && ruilbaar(d, wie, nu))} />
+      </>
+    )
+  }
+  if (laag !== 'regio' && laag !== 'clubmanager') return null
+  return (
+    <>
+      <RuilenLeiding ruilen={beeld.ruilen} mensen={mensen} />
+      <AfwezigLijst lijst={beeld.afwezig} mensen={mensen} />
+      <UrenLijst uren={urenPerMedewerker(beeld.diensten)} mensen={mensen} />
+    </>
+  )
+}
+
 export default async function TestRooster(props: PaginaProps) {
   const { toegang, sessie, laag, club, vestiging, zoek } = await openPagina(props, 'rooster')
-  const vandaag = dagSleutelNl(new Date())
+  const nu = new Date()
+  const vandaag = dagSleutelNl(nu)
   const maandag = maandagUitWeekParam(zoek.week, vandaag)
   const dagen = dagenVanWeek(maandag)
-
-  // De clubcomputer kijkt naar vandaag en morgen, ook als die over het weekeinde heen lopen.
-  const van = laag === 'clubcomputer' ? vandaag : maandag
-  const tot = laag === 'clubcomputer' ? plusDagen(vandaag, 2) : plusDagen(maandag, 7)
-  // Een trainer ziet de eigen diensten van alle clubs waar die werkt; de rest alleen deze club.
-  const gelezen = await haalRooster(createLifeosAdminClient(), lifeosUserId(), van, tot, laag === 'trainer' ? null : vestiging)
-  if (!gelezen) {
-    return (
-      <Schil toegang={toegang} actief="rooster" club={club}>
-        <Foutmelding bericht="Het rooster kon niet geladen worden. Vernieuw de pagina." />
-      </Schil>
-    )
+  const beeld = await haalRoosterBeeld(createLifeosAdminClient(), lifeosUserId(), { sessie, vestiging, maandag, vandaag, nu, gevraagd: Array.isArray(zoek.wie) ? zoek.wie[0] : zoek.wie })
+  if (!beeld) {
+    return <Schil toegang={toegang} actief="rooster" club={club}><Foutmelding bericht="Het rooster kon niet geladen worden. Vernieuw de pagina." /></Schil>
   }
 
-  const medewerkers = new Map(gelezen.medewerkers.map((m) => [m.id, m]))
-  const vanClub = gelezen.medewerkers.filter((m) => m.laag !== 'eigenaar' && vestiging !== null && m.vestigingen.includes(vestiging))
-  const metDiensten = vanClub.filter((m) => gelezen.diensten.some((d) => d.medewerkerId === m.id))
-  const wieRuw = Array.isArray(zoek.wie) ? zoek.wie[0] : zoek.wie
-  const wie = laag === 'trainer' ? wieBenJij(sessie, [...metDiensten, ...vanClub].map((m) => m.id), wieRuw) : null
-
-  // Van een andere club alleen de eigen diensten, geen open diensten of mededelingen.
-  const gegevens = laag !== 'trainer' ? gelezen : {
-    ...gelezen,
-    diensten: gelezen.diensten.filter((d) => d.vestiging === vestiging || (wie !== null && d.medewerkerId === wie)),
-    notities: gelezen.notities.filter((n) => n.vestiging === vestiging),
-  }
-
-  const keuze: Keuze = { week: weekParam(maandag), vestiging, wie: sessie.test ? wie : null }
-  const zicht = zichtbaar(gegevens.diensten, { laag, vestiging, medewerkerId: wie, vandaag })
-  const notities = zichtbareNotities(gegevens.notities, { laag, vestiging, medewerkerId: wie, vandaag }, gegevens.diensten)
-  const cijfers = weekCijfers(zicht)
-  const toonDagen = laag === 'clubcomputer' ? [vandaag, plusDagen(vandaag, 1)] : dagen
-  const regioAlles = laag === 'regio' && vestiging === null
-  const uren = laag === 'regio' || laag === 'clubmanager' ? urenPerMedewerker(zicht) : []
+  const mensen: Mensen = new Map(beeld.team.map((m) => [m.id, m]))
+  const keuze: Keuze = { week: weekParam(maandag), vestiging, wie: sessie.test ? beeld.wie : null }
   const { week } = isoWeek(maandag)
-  // Plannen: regiomanager (met een gekozen vestiging) en de clubmanager.
-  const plant = (laag === 'regio' && vestiging !== null) || laag === 'clubmanager'
-  const terug = pad(keuze)
-  const plan = typeof zoek.plan === 'string' ? zoek.plan : null
+  const clubs = zichtbareVestigingen(sessie)
+  const clubNaam = vestiging ? VESTIGING_LABEL[vestiging] : ''
   const planDatum = typeof zoek.datum === 'string' && dagen.includes(zoek.datum) ? zoek.datum : (dagen.includes(vandaag) ? vandaag : maandag)
-  const teWijzigen = typeof zoek.dienst === 'string' ? gegevens.diensten.find((d) => d.id === zoek.dienst) : undefined
-  const planHref = (extra: Record<string, string>) => `${terug}&${new URLSearchParams(extra).toString()}`
-  const kiesbaar = gegevens.medewerkers
-    // Alleen de regiomanager plant iemand uit een andere club in.
-    .filter((m) => m.laag !== 'eigenaar' && (laag === 'regio' || m.id === teWijzigen?.medewerkerId || (vestiging !== null && m.vestigingen.includes(vestiging))))
-    .map((m) => ({ id: m.id, naam: m.naam, vestigingen: m.vestigingen }))
-
-  if (plant && vestiging && (plan === 'dienst' || plan === 'notitie' || teWijzigen)) {
-    return (
-      <Schil toegang={toegang} actief="rooster" club={club}>
-        <FfHero beeld="binnen" klein boventitel={`Rooster · ${VESTIGING_LABEL[vestiging]}`} titel={plan === 'notitie' ? 'Mededeling' : teWijzigen ? 'Dienst wijzigen' : 'Dienst toevoegen'} />
-        {plan === 'notitie' ? <NotitieFormulier vestiging={vestiging} datum={planDatum} terug={terug} /> : (
-          <DienstFormulier medewerkers={kiesbaar} terug={terug} vestiging={vestiging} datum={teWijzigen?.datum ?? planDatum} begin={isTijd(zoek.begin) ? zoek.begin : undefined}
-            dienst={teWijzigen ? { id: teWijzigen.id, vestiging: teWijzigen.vestiging, datum: teWijzigen.datum, begin: teWijzigen.begin, eind: teWijzigen.eind, medewerkerId: teWijzigen.medewerkerId, notitie: teWijzigen.notitie, vast: false } : undefined} />
-        )}
-      </Schil>
-    )
-  }
+  const plant = (laag === 'regio' || laag === 'clubmanager') && vestiging !== null
+  const hrefs = planHrefs(pad(keuze), planDatum)
+  const formulier = plant ? planFormulier({ beeld, vestiging, regio: laag === 'regio', zoek, datum: planDatum, terug: hrefs.terug }) : null
+  if (formulier) return <Schil toegang={toegang} actief="rooster" club={club}>{formulier}</Schil>
 
   return (
     <Schil toegang={toegang} actief="rooster" club={club} clubHref={(v) => pad({ ...keuze, vestiging: v })}>
-      <FfHero beeld="binnen" klein boventitel={`Personeelsapp · ${LAAG_LABEL[laag]}`} titel={vestiging ? `Rooster ${VESTIGING_LABEL[vestiging]}` : 'Rooster'}>
+      <FfHero beeld="binnen" klein boventitel={`Personeelsapp · ${LAAG_LABEL[laag]}`} titel={vestiging ? `Rooster ${clubNaam}` : 'Rooster'}>
         <p className="ff-hero-sub">{ONDERDEEL.rooster.perLaag[laag]}</p>
       </FfHero>
-
-      <div className="pa-kiezers">
-        {laag !== 'clubcomputer' ? (
-          <nav className="pa-weeknav" aria-label="Week kiezen">
-            <Link className="ptd-knop ptd-knop--klein" href={pad({ ...keuze, week: weekParam(plusDagen(maandag, -7)) })}>Vorige</Link>
-            <strong>Week {week}</strong>
-            <Link className="ptd-knop ptd-knop--klein" href={pad({ ...keuze, week: weekParam(plusDagen(maandag, 7)) })}>Volgende</Link>
-            {weekParam(vandaag) !== keuze.week ? (
-              <Link className="ptd-tekstknop" href={pad({ ...keuze, week: weekParam(vandaag) })}>Deze week</Link>
-            ) : null}
-          </nav>
-        ) : null}
-
-        {laag === 'trainer' && sessie.test ? (
-          <nav className="pa-rij" aria-label="Bekijk als medewerker">
-            {vanClub.map((m) => (
-              <Link key={m.id} className="ptd-chip" href={pad({ ...keuze, wie: m.id })} aria-current={m.id === wie ? 'true' : undefined}>{m.naam}</Link>
-            ))}
-          </nav>
-        ) : null}
-      </div>
-
-      <div className="ptd-tegels">
-        <Tegel getal={String(cijfers.diensten - cijfers.open - cijfers.afwezig)} label="Diensten" uitleg={laag === 'trainer' ? 'van jou' : 'ingepland'} />
-        <Tegel getal={urenTekst(cijfers.minuten)} label="Uren" uitleg="ingepland" accent />
-        <Tegel getal={String(cijfers.open)} label="Open diensten" uitleg={cijfers.open > 0 ? 'nog niemand ingepland' : 'alles bezet'} />
-        <Tegel getal={String(cijfers.afwezig)} label="Ziek of verlof" uitleg="deze periode" />
-      </div>
-
-      {regioAlles ? (
-        <section className="ptd-sectie" aria-labelledby="pa-bez-kop">
-          <div className="ptd-sectiekop">
-            <h2 id="pa-bez-kop">Bezetting</h2>
-            <span>diensten per vestiging en dag, klik voor de week</span>
-          </div>
-          <BezettingTabel dagen={dagen} rijen={bezetting(zicht, VESTIGINGEN, dagen)} vandaag={vandaag} hrefVestiging={(v) => pad({ ...keuze, vestiging: v })} />
-        </section>
-      ) : (
-        <section className="ptd-sectie" aria-labelledby="pa-week-kop">
-          <div className="ptd-sectiekop">
-            <h2 id="pa-week-kop">{laag === 'clubcomputer' ? 'Vandaag en morgen' : laag === 'trainer' ? 'Jouw week' : `Week ${week}`}</h2>
-            <span>{laag === 'trainer' ? 'plus open diensten in jouw club' : vestiging ? VESTIGING_LABEL[vestiging] : ''}</span>
-          </div>
-          {zicht.length === 0 && notities.length === 0 && !plant ? (
-            <p className="pa-leeg">Nog geen diensten in deze {laag === 'clubcomputer' ? 'periode' : 'week'}{vestiging ? ` voor ${VESTIGING_LABEL[vestiging]}` : ''}.</p>
-          ) : (
-            <>
-              <div className="pa-alleen-pc">
-                <WeekAgenda dagen={toonDagen} diensten={zicht} notities={notities} medewerkers={medewerkers} vandaag={vandaag} toonVestiging={laag === 'trainer'} jij={wie}
-                  nieuwHref={plant ? (dag) => planHref({ plan: 'dienst', datum: dag }) : undefined}
-                  wijzigHref={plant ? (id) => planHref({ dienst: id }) : undefined} />
-              </div>
-              <div className="pa-alleen-tel">
-                <WeekRaster dagen={toonDagen} perDag={perDag(zicht, toonDagen)} notities={notities} medewerkers={medewerkers} vandaag={vandaag} toonVestiging={laag === 'trainer'} jij={wie} />
-              </div>
-            </>
-          )}
-        </section>
+      <Kiezers beeld={beeld} keuze={keuze} laag={laag} maandag={maandag} vandaag={vandaag} test={sessie.test === true} />
+      <Tegels beeld={beeld} laag={laag} />
+      {laag === 'regio' && !vestiging ? <Bezetting beeld={beeld} dagen={dagen} vandaag={vandaag} keuze={keuze} /> : (
+        <Week beeld={beeld} mensen={mensen} laag={laag} vandaag={vandaag} dagen={laag === 'clubcomputer' ? [vandaag, plusDagen(vandaag, 1)] : dagen}
+          kop={laag === 'clubcomputer' ? 'Vandaag en morgen' : laag === 'trainer' ? 'Jouw week' : `Week ${week}`}
+          waar={laag === 'trainer' ? `plus open diensten in jouw ${clubs.length === 1 ? 'club' : 'clubs'}` : clubNaam}
+          leeg={plant ? null : leegTekst(laag, clubNaam)} nieuwHref={plant ? hrefs.nieuw : undefined} wijzigHref={plant ? hrefs.wijzig : undefined} />
       )}
-
-      {plant && vestiging ? (
-        <section className="ptd-sectie" aria-labelledby="pa-plan-kop">
-          <div className="ptd-sectiekop">
-            <h2 id="pa-plan-kop">Plannen</h2>
-            <span>{VESTIGING_LABEL[vestiging]}, week {week}</span>
-          </div>
-          <div className="pa-rij">
-            <Link className="ptd-knop ptd-knop--primair ptd-knop--klein" href={planHref({ plan: 'dienst', datum: planDatum })}>Dienst toevoegen</Link>
-            <Link className="ptd-knop ptd-knop--klein" href={planHref({ plan: 'notitie', datum: planDatum })}>Mededeling</Link>
-            <KopieerWeekKnop maandag={maandag} vestiging={vestiging} />
-          </div>
-          <PlanLijst diensten={zicht.filter((d) => d.vestiging === vestiging)} medewerkers={medewerkers} dagen={dagen}
-            wijzigHref={(id) => planHref({ dienst: id })} nieuwHref={(datum) => planHref({ plan: 'dienst', datum })} />
-        </section>
-      ) : null}
-
-      {laag === 'trainer' && wie && zicht.some((d) => d.medewerkerId === null) ? (
-        <section className="ptd-sectie" aria-labelledby="pa-open-kop">
-          <div className="ptd-sectiekop"><h2 id="pa-open-kop">Open diensten</h2><span>pak er een op</span></div>
-          <PlanLijst diensten={zicht.filter((d) => d.medewerkerId === null)} medewerkers={medewerkers} dagen={dagen.filter((d) => zicht.some((x) => x.datum === d && x.medewerkerId === null))} jij={wie} />
-        </section>
-      ) : null}
-
-      {uren.length > 0 ? (
-        <section className="ptd-sectie" aria-labelledby="pa-uren-kop">
-          <div className="ptd-sectiekop">
-            <h2 id="pa-uren-kop">Uren ingepland</h2>
-            <span>per medewerker, zonder ziek en verlof</span>
-          </div>
-          <ul className="ptd-lijst">
-            {uren.map((u) => (
-              <li key={u.medewerkerId} className="ptd-rij pa-urenrij">
-                <strong>{medewerkers.get(u.medewerkerId)?.naam ?? 'Onbekend'}</strong>
-                <span className="ptd-meta">{u.diensten} {u.diensten === 1 ? 'dienst' : 'diensten'}</span>
-                <span className="pa-uren">{urenTekst(u.minuten)} uur</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      {plant ? <PlanSectie beeld={beeld} mensen={mensen} vestiging={vestiging} week={week} maandag={maandag} dagen={dagen} planDatum={planDatum} hrefs={hrefs} /> : null}
+      <OnderRooster beeld={beeld} mensen={mensen} laag={laag} dagen={dagen} clubs={clubs} nu={nu} />
     </Schil>
   )
 }

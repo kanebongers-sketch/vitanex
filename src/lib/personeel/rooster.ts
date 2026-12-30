@@ -34,6 +34,8 @@ export interface Kijker {
   vestiging: Vestiging | null
   /** Trainer: wie "jij" bent. */
   medewerkerId: string | null
+  /** Trainer: de clubs waar die werkt (uit het team, niet uit de diensten). */
+  clubs?: readonly Vestiging[]
   vandaag: string
 }
 
@@ -51,13 +53,18 @@ export function duurMin(d: Pick<WeekDienst, 'begin' | 'eind'>): number {
   return Math.max(0, tijdNaarMinuten(d.eind) - tijdNaarMinuten(d.begin))
 }
 
+/** Overlappen twee tijdvakken op dezelfde dag? Aansluitend (12:00 en 12:00) is geen overlap. */
+export function overlapt(a: { begin: string; eind: string }, b: { begin: string; eind: string }): boolean {
+  return tijdNaarMinuten(a.begin) < tijdNaarMinuten(b.eind) && tijdNaarMinuten(b.begin) < tijdNaarMinuten(a.eind)
+}
+
 /**
  * Wat deze laag van het rooster ziet. Regio: alles of een vestiging.
  * Clubmanager: een vestiging (zonder keuze niets). Trainer: alleen de eigen
- * diensten plus de open diensten van de vestigingen waar hij werkt.
+ * diensten plus de open diensten van de eigen clubs, ook zonder eigen dienst daar.
  * Clubcomputer: een vestiging, alleen vandaag en morgen.
  */
-export function zichtbaar(diensten: readonly WeekDienst[], k: Kijker): WeekDienst[] {
+export function zichtbaar<T extends WeekDienst>(diensten: readonly T[], k: Kijker): T[] {
   switch (k.laag) {
     case 'regio':
       return k.vestiging ? diensten.filter((d) => d.vestiging === k.vestiging) : [...diensten]
@@ -65,8 +72,7 @@ export function zichtbaar(diensten: readonly WeekDienst[], k: Kijker): WeekDiens
       return k.vestiging ? diensten.filter((d) => d.vestiging === k.vestiging) : []
     case 'trainer': {
       if (!k.medewerkerId) return []
-      const eigen = diensten.filter((d) => d.medewerkerId === k.medewerkerId)
-      const waar = new Set(eigen.map((d) => d.vestiging))
+      const waar = new Set(k.clubs ?? [])
       return diensten.filter((d) => d.medewerkerId === k.medewerkerId || (isOpen(d) && waar.has(d.vestiging)))
     }
     case 'clubcomputer': {
@@ -160,14 +166,14 @@ export interface DagNotitie {
   tekst: string
 }
 
-/** Notities volgen dezelfde regels als de diensten: de trainer ziet die van de vestigingen waar hij werkt. */
-export function zichtbareNotities(notities: readonly DagNotitie[], k: Kijker, zicht: readonly WeekDienst[]): DagNotitie[] {
+/** Notities volgen dezelfde regels als de diensten: een trainer ziet die van de eigen clubs. */
+export function zichtbareNotities(notities: readonly DagNotitie[], k: Kijker): DagNotitie[] {
   switch (k.laag) {
     case 'regio':
     case 'clubmanager':
       return k.vestiging ? notities.filter((n) => n.vestiging === k.vestiging) : k.laag === 'regio' ? [...notities] : []
     case 'trainer': {
-      const waar = new Set(zicht.filter((d) => d.medewerkerId === k.medewerkerId).map((d) => d.vestiging))
+      const waar = new Set(k.clubs ?? [])
       return notities.filter((n) => waar.has(n.vestiging) && (n.medewerkerId === null || n.medewerkerId === k.medewerkerId))
     }
     case 'clubcomputer': {

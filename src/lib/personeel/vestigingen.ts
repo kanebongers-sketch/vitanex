@@ -21,8 +21,9 @@ export const VESTIGING_LABEL: Record<Vestiging, string> = {
 
 /**
  * Eersel is de premium vestiging (besluit Kane 29-12-2026): met horeca en
- * daardoor eigen openingstijden (ma-do 07:00-23:00, vr 07:00-22:00, za
- * 08:00-16:00, zo 08:00-14:00). De andere zeven zijn basic; taken zijn overal gelijk.
+ * daardoor eigen openingstijden (maandag tot en met donderdag 07:00
+ * tot 23:00, vrijdag 07:00 tot 22:00, zaterdag 08:00 tot 16:00, zondag 08:00
+ * tot 14:00). De andere zeven zijn basic; taken zijn overal gelijk.
  */
 export const PREMIUM: readonly Vestiging[] = ['eersel']
 

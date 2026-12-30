@@ -90,6 +90,12 @@ const eigenDienst: Eis = async (c, b) => {
   return dienst !== undefined && isZelf(c.sessie, dienst.medewerker_id)
 }
 
+/** Een echte trainer geeft ook uren door als die in een andere club inviel; verder alleen de eigen club. */
+const urenVanDienst: Eis = async (c, b) => {
+  if (!(await eigenDienst(c, b))) return false
+  return (c.sessie.laag === 'trainer' && c.sessie.test !== true) || recordVanClub('pa_diensten')(c, b)
+}
+
 /** De melding of aanvraag hoort bij iemand uit een eigen club. */
 const afwezigheidVanClub: Eis = async (c, b) => {
   const a = (await rijen(c, 'pa_afwezigheid', 'id, medewerker_id', [b.id]))?.[0]
@@ -103,6 +109,18 @@ const ziekAlleenLeiding: Eis = (c, b) => c.sessie.laag !== 'trainer' || b.soort 
 const ruilVanClub: Eis = async (c, b) => {
   const r = (await rijen(c, 'pa_ruilverzoeken', 'id, dienst_id', [b.id]))?.[0]
   return r !== undefined && recordVanClub('pa_diensten')(c, { id: r.dienst_id })
+}
+
+/** Een trainer trekt alleen het eigen aanbod in. */
+const eigenRuil: Eis = async (c, b) => {
+  const r = (await rijen(c, 'pa_ruilverzoeken', 'id, van_medewerker', [b.id]))?.[0]
+  return r !== undefined && isZelf(c.sessie, r.van_medewerker)
+}
+
+/** Een trainer trekt alleen de eigen aanvraag in. */
+const eigenAfwezigheid: Eis = async (c, b) => {
+  const a = (await rijen(c, 'pa_afwezigheid', 'id, medewerker_id', [b.id]))?.[0]
+  return a !== undefined && isZelf(c.sessie, a.medewerker_id)
 }
 
 const isVloerLaag = (v: unknown): boolean => v === 'trainer' || v === 'pt'
@@ -147,9 +165,11 @@ export const REGELS: Readonly<Record<string, Readonly<Record<string, Regel>>>> =
     ruilAanbieden: { lagen: TEAM, eisen: [recordVanClub('pa_diensten', 'dienstId'), medewerkerVanClub()] },
     ruilOvernemen: { lagen: TEAM, eisen: [ruilVanClub, medewerkerVanClub()] },
     ruilBeslis: { lagen: LEIDING, eisen: [ruilVanClub] },
+    ruilIntrekken: { lagen: TEAM, eisen: [ruilVanClub, eigenRuil] },
   },
   uren: {
-    doorgeven: { lagen: TEAM, eisen: [dienst, eigenDienst] },
+    doorgeven: { lagen: TEAM, eisen: [urenVanDienst] },
+    terugsturen: { lagen: LEIDING, eisen: [dienst] },
     goedkeuren: { lagen: LEIDING, eisen: [recordVanClub('pa_diensten', 'ids')] },
     terug: { lagen: LEIDING, eisen: [dienst] },
     verwerkt: { lagen: REGIO, eisen: [] },
@@ -158,6 +178,9 @@ export const REGELS: Readonly<Record<string, Readonly<Record<string, Regel>>>> =
     melden: { lagen: TEAM, eisen: [ziekAlleenLeiding, medewerkerVanClub()] },
     beter: { lagen: LEIDING, eisen: [afwezigheidVanClub] },
     beslis: { lagen: LEIDING, eisen: [afwezigheidVanClub] },
+    intrekken: { lagen: TEAM, eisen: [afwezigheidVanClub, eigenAfwezigheid] },
+    annuleer: { lagen: LEIDING, eisen: [afwezigheidVanClub] },
+    ziekWeg: { lagen: LEIDING, eisen: [afwezigheidVanClub] },
   },
   team: {
     nieuw: { lagen: LEIDING, eisen: [nieuwTeamlid] },

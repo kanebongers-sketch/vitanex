@@ -9,6 +9,7 @@ import { haalAccounts } from '@/lib/personeel/accounts'
 import { haalTeam, type Medewerker } from '@/lib/personeel/rooster-opslag'
 import { VESTIGING_LABEL } from '@/lib/personeel/vestigingen'
 import { zonderClubmanager, vestigingenLijst } from '@/lib/personeel/inrichten'
+import '@/components/personeel/taken-clubzaken.css'
 import { Schil } from '@/components/personeel/Schil'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
@@ -62,7 +63,7 @@ export default async function TestTeam(props: PaginaProps) {
       <section className="ptd-sectie" aria-labelledby="pa-team-kop">
         <div className="ptd-sectiekop"><h2 id="pa-team-kop">{hier.length} {hier.length === 1 ? 'medewerker' : 'medewerkers'}</h2><span>op functie en naam</span></div>
         {hier.length === 0 ? (
-          <p className="ptd-hint">Hier werkt nog niemand.</p>
+          <p className="ptd-hint">Hier werkt nog niemand. {magWijzigen ? 'Voeg hieronder de eerste medewerker toe.' : ''}</p>
         ) : (
           <ul className="pa-mensen">
             {MEDEWERKER_LAGEN.flatMap((l) => hier.filter((m) => m.laag === l)).map((m) => <TeamRij key={m.id} m={m} magWijzigen={magRij(m)} account={LIVE ? { heeftWachtwoord: kanIn.has(m.id) } : undefined} vast={isManager ? vestiging ?? undefined : undefined} lagen={isManager ? managerLagen : undefined} />)}

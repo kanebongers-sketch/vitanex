@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { UrenDienst } from './rooster-opslag'
-import { exportRegels, gewerktMin, naarCsv, periodeVan, schuif, urenStand } from './uren'
+import { exportRegels, gewerktMin, inStukken, naarCsv, periodeVan, schuif, teruggestuurd, urenStand, urenVast } from './uren'
 
 const d = (x: Partial<UrenDienst>): UrenDienst => ({
   id: 'd', vestiging: 'someren', datum: '2026-12-22', begin: '09:00', eind: '17:00', medewerkerId: 'm1', status: 'gepland', uursoort: 'werk',
@@ -43,5 +43,30 @@ describe('export', () => {
     expect(r).toHaveLength(2)
     expect(r[1][6]).toBe('8,00')
     expect(naarCsv(r).split('\r\n')[1]).toContain('"later; weg"')
+  })
+})
+
+describe('formules in de export', () => {
+  it('zet een aanhalingsteken voor een cel die Excel als formule leest', () => {
+    for (const x of ['=1+1', '+31', '-2', '@SUM(A1)', '\tx', '\rx']) expect(naarCsv([[x]]).replace(/^"/, ''), JSON.stringify(x)).toMatch(/^'/)
+    expect(naarCsv([['=HYPERLINK("a";"b")']])).toBe('"\'=HYPERLINK(""a"";""b"")"')
+    expect(naarCsv([['Jan', '8,00', '2026-12-21']])).toBe('Jan;8,00;2026-12-21')
+  })
+})
+
+describe('vast en teruggestuurd', () => {
+  it('goedgekeurd en verwerkt liggen vast', () => {
+    expect((['gepland', 'doorgegeven', 'goedgekeurd', 'verwerkt'] as const).map((uurStatus) => urenVast({ uurStatus }))).toEqual([false, false, true, true])
+  })
+  it('teruggestuurd is gepland met gewerkte tijden en een reden', () => {
+    expect(teruggestuurd(d({ gewerktBegin: '09:00', urenOpmerking: 'Pauze vergeten' }))).toBe('Pauze vergeten')
+    expect(teruggestuurd(d({ urenOpmerking: 'los' }))).toBeNull()
+    expect(teruggestuurd(d({ uurStatus: 'doorgegeven', gewerktBegin: '09:00', urenOpmerking: 'x' }))).toBeNull()
+  })
+  it('knipt een lange lijst zonder iets te missen', () => {
+    const lijst = Array.from({ length: 1201 }, (_, i) => i)
+    expect(inStukken(lijst, 500).map((x) => x.length)).toEqual([500, 500, 201])
+    expect(inStukken(lijst, 500).flat()).toEqual(lijst)
+    expect(inStukken([], 500)).toEqual([])
   })
 })

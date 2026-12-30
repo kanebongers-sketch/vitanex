@@ -36,7 +36,7 @@ export function sorteer(lijst: readonly Notitie[]): Notitie[] {
 }
 
 /** Zoeken in titel en tekst, hoofdletters maken niet uit; elk woord moet erin staan. */
-export function zoek(lijst: readonly Notitie[], vraag: string): Notitie[] {
+export function zoek<T extends Pick<Notitie, 'titel' | 'inhoud'>>(lijst: readonly T[], vraag: string): T[] {
   const woorden = vraag.toLowerCase().split(/\s+/).filter(Boolean)
   if (woorden.length === 0) return [...lijst]
   return lijst.filter((n) => {

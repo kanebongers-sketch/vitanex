@@ -3,23 +3,21 @@
 // Gym. Elke query filtert op de eigenaar (user_id).
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { alleRijen } from '@/lib/personeel/alle-rijen'
 import { isKleur, standaardKleur } from '@/lib/personeel/kleuren'
 import { isDatum, normaliseerTijd } from '@/lib/personeel/tijd'
 import type { DagNotitie, RoosterMedewerker, WeekDienst } from './rooster'
 import { isVestiging, type Vestiging } from './vestigingen'
 import { MEDEWERKER_LAGEN, type MedewerkerLaag } from './invoer'
 
-const MAX = 3000
-
 export interface RoosterGegevens {
   medewerkers: Medewerker[]
-  diensten: WeekDienst[]
+  diensten: UrenDienst[]
   notities: DagNotitie[]
 }
 
 type Rij = Record<string, unknown>
 
-const rijen = (x: unknown): Rij[] => (Array.isArray(x) ? (x as Rij[]) : [])
 const tekstOfNull = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : null)
 
 export interface Medewerker extends RoosterMedewerker {
@@ -101,54 +99,54 @@ export function notitieUit(r: Rij): DagNotitie | null {
   }
 }
 
-const DIENST_KOLOMMEN = 'id, vestiging, datum, begin, eind, medewerker_id, soort, notitie, gewerkt_begin, gewerkt_eind, pauze_min, uur_status, uren_opmerking, goedgekeurd_door'
+export const DIENST_KOLOMMEN = 'id, vestiging, datum, begin, eind, medewerker_id, soort, notitie, gewerkt_begin, gewerkt_eind, pauze_min, uur_status, uren_opmerking, goedgekeurd_door'
+
+/** Een vestiging, een lijst (de eigen clubs van iemand) of null = alle. */
+export type Waar = Vestiging | readonly Vestiging[] | null
+
+const lijstVan = (w: Waar | undefined): readonly Vestiging[] | null => (w === null || w === undefined ? null : typeof w === 'string' ? [w] : w)
 
 /** Het hele team (ook uit dienst als `ookOud`), op naam. Null = lezen mislukt. */
 export async function haalTeam(admin: SupabaseClient, userId: string, ookOud = false): Promise<Medewerker[] | null> {
-  let q = admin.from('pa_medewerkers').select('id, naam, email, telefoon, laag, vestigingen, kleur, contracturen, actief, pt_link_id').eq('user_id', userId)
-  if (!ookOud) q = q.eq('actief', true)
-  const { data, error } = await q.order('naam').limit(MAX)
-  if (error) return null
-  return rijen(data).flatMap((r, i) => medewerkerUit(r, i) ?? [])
+  const gelezen = await alleRijen<Rij>((van, tot) => {
+    const q = admin.from('pa_medewerkers').select('id, naam, email, telefoon, laag, vestigingen, kleur, contracturen, actief, pt_link_id').eq('user_id', userId)
+    return (ookOud ? q : q.eq('actief', true)).order('naam').order('id').range(van, tot)
+  })
+  return gelezen?.flatMap((r, i) => medewerkerUit(r, i) ?? []) ?? null
 }
 
-/** Diensten van `van` tot (niet met) `tot`, eventueel van een vestiging. */
-export async function haalDiensten(admin: SupabaseClient, userId: string, van: string, tot: string, vestiging?: Vestiging | null): Promise<UrenDienst[] | null> {
-  let q = admin.from('pa_diensten').select(DIENST_KOLOMMEN).eq('user_id', userId).gte('datum', van).lt('datum', tot)
-  if (vestiging) q = q.eq('vestiging', vestiging)
-  const { data, error } = await q.order('datum').order('begin').limit(MAX)
-  if (error) return null
-  return rijen(data).flatMap((r) => dienstUit(r) ?? [])
+/** Diensten van `van` tot (niet met) `tot`, eventueel van een of meer vestigingen. */
+export async function haalDiensten(admin: SupabaseClient, userId: string, van: string, tot: string, waar?: Waar): Promise<UrenDienst[] | null> {
+  const clubs = lijstVan(waar)
+  const gelezen = await alleRijen<Rij>((a, b) => {
+    const q = admin.from('pa_diensten').select(DIENST_KOLOMMEN).eq('user_id', userId).gte('datum', van).lt('datum', tot)
+    return (clubs ? q.in('vestiging', clubs) : q).order('datum').order('begin').order('id').range(a, b)
+  })
+  return gelezen?.flatMap((r) => dienstUit(r) ?? []) ?? null
 }
 
-/** Medewerkers, diensten en notities van `van` tot (niet met) `tot`, eventueel van een vestiging. Null = lezen mislukt. */
-export async function haalRooster(admin: SupabaseClient, userId: string, van: string, tot: string, vestiging: Vestiging | null = null): Promise<RoosterGegevens | null> {
-  let notities = admin.from('pa_rooster_notities').select('id, vestiging, datum, van, tot, soort, medewerker_id, tekst')
-    .eq('user_id', userId).gte('datum', van).lt('datum', tot)
-  if (vestiging) notities = notities.eq('vestiging', vestiging)
+/** De diensten van een medewerker in elke club, van `van` tot (niet met) `tot`. */
+export async function haalDienstenVan(admin: SupabaseClient, userId: string, medewerkerId: string, van: string, tot: string): Promise<UrenDienst[] | null> {
+  const gelezen = await alleRijen<Rij>((a, b) => admin.from('pa_diensten').select(DIENST_KOLOMMEN)
+    .eq('user_id', userId).eq('medewerker_id', medewerkerId).gte('datum', van).lt('datum', tot).order('datum').order('begin').order('id').range(a, b))
+  return gelezen?.flatMap((r) => dienstUit(r) ?? []) ?? null
+}
+
+/**
+ * Medewerkers, diensten en notities van `van` tot (niet met) `tot`. Met `ookOud`
+ * ook wie uit dienst is, voor de namen bij oude diensten. Null = lezen mislukt.
+ */
+export async function haalRooster(admin: SupabaseClient, userId: string, van: string, tot: string, waar: Waar = null, ookOud = false): Promise<RoosterGegevens | null> {
+  const clubs = lijstVan(waar)
   const [m, d, n] = await Promise.all([
-    haalTeam(admin, userId),
-    haalDiensten(admin, userId, van, tot, vestiging),
-    notities.order('datum').limit(MAX),
+    haalTeam(admin, userId, ookOud),
+    haalDiensten(admin, userId, van, tot, waar),
+    alleRijen<Rij>((a, b) => {
+      const q = admin.from('pa_rooster_notities').select('id, vestiging, datum, van, tot, soort, medewerker_id, tekst')
+        .eq('user_id', userId).gte('datum', van).lt('datum', tot)
+      return (clubs ? q.in('vestiging', clubs) : q).order('datum').order('id').range(a, b)
+    }),
   ])
-  if (!m || !d) return null
-  return { medewerkers: m, diensten: d, notities: n.error ? [] : rijen(n.data).flatMap((r) => notitieUit(r) ?? []) }
-}
-
-export interface Ruil {
-  id: string
-  dienstId: string
-  van: string
-  naar: string | null
-  status: 'open' | 'overgenomen'
-  opmerking: string | null
-}
-
-/** Lopende ruilverzoeken (open of overgenomen, nog niet beslist). */
-export async function haalRuilen(admin: SupabaseClient, userId: string): Promise<Ruil[]> {
-  const { data } = await admin.from('pa_ruilverzoeken').select('id, dienst_id, van_medewerker, naar_medewerker, status, opmerking')
-    .eq('user_id', userId).in('status', ['open', 'overgenomen']).order('aangemaakt_op').limit(500)
-  return rijen(data).flatMap((r) => typeof r.id === 'string' && typeof r.dienst_id === 'string' && typeof r.van_medewerker === 'string'
-    ? [{ id: r.id, dienstId: r.dienst_id, van: r.van_medewerker, naar: typeof r.naar_medewerker === 'string' ? r.naar_medewerker : null, status: r.status === 'overgenomen' ? 'overgenomen' as const : 'open' as const, opmerking: tekstOfNull(r.opmerking) }]
-    : [])
+  if (!m || !d || !n) return null
+  return { medewerkers: m, diensten: d, notities: n.flatMap((r) => notitieUit(r) ?? []) }
 }

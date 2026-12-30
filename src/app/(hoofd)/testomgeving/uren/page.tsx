@@ -6,20 +6,22 @@ import { appPad } from '@/lib/personeel/paden'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
 import { dagSleutelNl } from '@/lib/lifeos/leads/leads'
 import { LAAG_LABEL, ONDERDEEL, zietOnderdeel } from '@/lib/personeel/lagen'
-import { haalDiensten, haalTeam } from '@/lib/personeel/rooster-opslag'
+import { haalDiensten, haalDienstenVan, haalTeam, type UrenDienst } from '@/lib/personeel/rooster-opslag'
 import { urenTekst } from '@/lib/personeel/rooster'
 import { isDatum } from '@/lib/personeel/tijd'
-import { exportRegels, gewerktMin, naarCsv, periodeEind, periodeLabel, periodeVan, schuif, urenStand, type UrenPeriode } from '@/lib/personeel/uren'
+import { exportRegels, naarCsv, periodeEind, periodeLabel, periodeVan, schuif, urenStand, type UrenPeriode } from '@/lib/personeel/uren'
 import { VESTIGING_LABEL, type Vestiging } from '@/lib/personeel/vestigingen'
-import { dagKort } from '@/lib/personeel/taken-weergave'
 import { Schil } from '@/components/personeel/Schil'
 import { GeenToegang } from '@/components/personeel/GeenToegang'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
-import { ExportKnoppen, GoedkeurKnop, TerugKnop, UrenRegel } from '@/components/personeel/uren/UrenActies'
+import { ExportKnoppen } from '@/components/personeel/uren/UrenActies'
+import { Goedkeuren, NogDoorgeven, StandTabel, VasteUren } from '@/components/personeel/uren/UrenLeiding'
+import { UrenTrainer } from '@/components/personeel/uren/UrenTrainer'
+import '@/components/personeel/rooster-uren.css'
 
-// /testomgeving/[club/]uren: gewerkte uren per periode (21e t/m 20e). Trainer geeft
+// /testomgeving/[club/]uren: gewerkte uren per periode (21e tot en met de 20e). Trainer geeft
 // per dienst de echte tijden door; clubmanager keurt goed (eigen vestiging);
 // regiomanager ziet alles, exporteert voor de administratie en markeert als verwerkt.
 
@@ -31,147 +33,84 @@ function pad(k: Keuze): string {
   return appPad('uren', k.vestiging, { periode: k.periode.van, ...(k.wie ? { wie: k.wie } : {}) })
 }
 
-const STATUS: Record<string, string> = { gepland: 'Nog doorgeven', doorgegeven: 'Wacht op goedkeuring', goedgekeurd: 'Goedgekeurd', verwerkt: 'Verwerkt' }
+const isWerk = (d: UrenDienst) => d.medewerkerId !== null && d.uursoort === 'werk'
+
+function PeriodeKeuze({ k, vandaag }: { k: Keuze; vandaag: string }) {
+  const nu = periodeVan(vandaag)
+  return (
+    <nav className="pa-weeknav" aria-label="Periode kiezen">
+      <Link className="ptd-knop ptd-knop--klein" href={pad({ ...k, periode: schuif(k.periode, -1) })}>Vorige</Link>
+      <strong>{periodeLabel(k.periode)}</strong>
+      <Link className="ptd-knop ptd-knop--klein" href={pad({ ...k, periode: schuif(k.periode, 1) })}>Volgende</Link>
+      {nu.van !== k.periode.van ? <Link className="ptd-tekstknop" href={pad({ ...k, periode: nu })}>Deze periode</Link> : null}
+    </nav>
+  )
+}
+
+function Leiding({ diensten, naam, periode, vestiging, vandaag, regio }: { diensten: readonly UrenDienst[]; naam: (id: string | null) => string; periode: UrenPeriode; vestiging: Vestiging | null; vandaag: string; regio: boolean }) {
+  const stand = urenStand(diensten, vandaag).sort((a, b) => naam(a.medewerkerId).localeCompare(naam(b.medewerkerId)))
+  const met = (s: UrenDienst['uurStatus']) => diensten.filter((d) => d.uurStatus === s)
+  const [wachten, goed] = [met('doorgegeven'), met('goedgekeurd')]
+  const teLaat = met('gepland').filter((d) => d.datum < vandaag)
+  return (
+    <>
+      <div className="ptd-tegels">
+        <Tegel getal={String(wachten.length)} label="Wacht op goedkeuring" uitleg="diensten" accent={wachten.length > 0} />
+        <Tegel getal={String(teLaat.length)} label="Nog niet doorgegeven" uitleg="voorbije diensten" />
+        <Tegel getal={urenTekst(stand.reduce((s, x) => s + x.minuten, 0))} label="Uren" uitleg="doorgegeven deze periode" />
+      </div>
+      <Goedkeuren wachten={wachten} naam={naam} waar={vestiging ? VESTIGING_LABEL[vestiging] : 'alle vestigingen'} />
+      <NogDoorgeven diensten={teLaat} naam={naam} perClub={vestiging !== null} />
+      <StandTabel stand={stand} naam={naam} periode={periodeLabel(periode)} />
+      <VasteUren goed={goed} verwerkt={met('verwerkt')} naam={naam} magVerwerkt={regio}>
+        {regio ? <ExportKnoppen csv={naarCsv(exportRegels(diensten, naam))} bestand={`uren-${periode.van}${vestiging ? `-${vestiging}` : ''}.csv`} ids={goed.map((d) => d.id)} /> : null}
+      </VasteUren>
+    </>
+  )
+}
 
 export default async function TestUren(props: PaginaProps) {
   const { toegang, sessie, laag, club, vestiging, zoek } = await openPagina(props, 'uren')
   if (!zietOnderdeel(laag, 'uren')) return <GeenToegang toegang={toegang} onderdeel="uren" club={club} />
-  const vandaag = dagSleutelNl(new Date())
+  const nu = new Date()
+  const vandaag = dagSleutelNl(nu)
   const periode = periodeVan(isDatum(zoek.periode) ? zoek.periode : vandaag)
-  const admin = createLifeosAdminClient()
-  const [team, alle] = await Promise.all([haalTeam(admin, lifeosUserId()), haalDiensten(admin, lifeosUserId(), periode.van, periodeEind(periode), vestiging)])
-  if (!team || !alle) {
+  const [admin, uid, eind] = [createLifeosAdminClient(), lifeosUserId(), periodeEind(periode)]
+  // Ook wie uit dienst is: de naam hoort bij de uren te blijven staan.
+  const [team, alle] = await Promise.all([haalTeam(admin, uid, true), haalDiensten(admin, uid, periode.van, eind, vestiging)])
+  const metDiensten = team && alle ? team.filter((m) => alle.some((d) => d.medewerkerId === m.id && isWerk(d))) : []
+  const wie = laag === 'trainer' ? wieBenJij(sessie, metDiensten.map((m) => m.id), zoek.wie) : null
+  // Een trainer geeft ook uren door van een dienst waarin die in een andere club inviel.
+  const mijn = laag !== 'trainer' || !wie ? [] : await haalDienstenVan(admin, uid, wie, periode.van, eind)
+  if (!team || !alle || !mijn) {
     return <Schil toegang={toegang} actief="uren" club={club}><Foutmelding bericht="De uren konden niet geladen worden. Vernieuw de pagina." /></Schil>
   }
-  const naam = new Map(team.map((m) => [m.id, m.naam]))
-  const werk = alle.filter((d) => d.medewerkerId && d.uursoort === 'werk')
-  const metDiensten = team.filter((m) => werk.some((d) => d.medewerkerId === m.id))
-  const wieRuw = typeof zoek.wie === 'string' ? zoek.wie : null
-  const wie = laag === 'trainer' ? wieBenJij(sessie, metDiensten.map((m) => m.id), wieRuw) : null
+  const namen = new Map(team.map((m) => [m.id, m.naam]))
+  const naam = (id: string | null) => (id ? namen.get(id) : undefined) ?? 'Onbekend'
   const k: Keuze = { periode, vestiging, wie: sessie.test ? wie : null }
+  const stand = urenStand(mijn, vandaag)[0]
 
-  const kop = (
-    <>
+  return (
+    <Schil toegang={toegang} actief="uren" club={club} clubHref={laag === 'trainer' ? undefined : (v) => pad({ ...k, vestiging: v })}>
       <FfHero beeld="team" klein boventitel={`Personeelsapp · ${LAAG_LABEL[laag]}`} titel={vestiging ? `Uren ${VESTIGING_LABEL[vestiging]}` : 'Uren'}>
         <p className="ff-hero-sub">{ONDERDEEL.uren.perLaag[laag]}</p>
       </FfHero>
-      <nav className="pa-weeknav" aria-label="Periode kiezen">
-        <Link className="ptd-knop ptd-knop--klein" href={pad({ ...k, periode: schuif(periode, -1) })}>Vorige</Link>
-        <strong>{periodeLabel(periode)}</strong>
-        <Link className="ptd-knop ptd-knop--klein" href={pad({ ...k, periode: schuif(periode, 1) })}>Volgende</Link>
-        {periodeVan(vandaag).van !== periode.van ? <Link className="ptd-tekstknop" href={pad({ ...k, periode: periodeVan(vandaag) })}>Deze periode</Link> : null}
-      </nav>
-    </>
-  )
-
-  if (laag === 'trainer') {
-    const mijn = werk.filter((d) => d.medewerkerId === wie)
-    const stand = urenStand(mijn, vandaag)[0]
-    return (
-      <Schil toegang={toegang} actief="uren" club={club}>
-        {kop}
-        {sessie.test ? <nav className="pa-rij" aria-label="Bekijk als medewerker">
-          {metDiensten.map((m) => <Link key={m.id} className="ptd-chip" href={pad({ ...k, wie: m.id })} aria-current={m.id === wie ? 'true' : undefined}>{m.naam}</Link>)}
-        </nav> : null}
-        <div className="ptd-tegels">
-          <Tegel getal={String(stand?.teLaat ?? 0)} label="Nog doorgeven" uitleg="diensten die al voorbij zijn" accent={(stand?.teLaat ?? 0) > 0} />
-          <Tegel getal={urenTekst(stand?.minuten ?? 0)} label="Doorgegeven" uitleg="uur deze periode" />
-          <Tegel getal={String((stand?.goedgekeurd ?? 0) + (stand?.verwerkt ?? 0))} label="Goedgekeurd" uitleg="diensten" />
-        </div>
-        <section className="ptd-sectie" aria-labelledby="pa-mijn-kop">
-          <div className="ptd-sectiekop"><h2 id="pa-mijn-kop">Jouw diensten</h2><span>vul de echte tijden in na je dienst</span></div>
-          {mijn.length === 0 ? <p className="ptd-hint">Geen diensten in deze periode{vestiging ? ` in ${VESTIGING_LABEL[vestiging]}` : ''}.</p> : (
-            <ul className="pa-mensen">
-              {mijn.map((d) => (
-                <li key={d.id} className="pa-uren-dienst">
-                  <div className="pa-mens-tekst">
-                    <strong>{dagKort(d.datum)} · {d.begin}–{d.eind}</strong>
-                    <span>{VESTIGING_LABEL[d.vestiging]} · <span className={d.uurStatus === 'gepland' && d.datum < vandaag ? 'pa-status-open' : undefined}>{STATUS[d.uurStatus]}</span></span>
-                  </div>
-                  {(d.uurStatus === 'gepland' || d.uurStatus === 'doorgegeven') && d.datum <= vandaag ? (
-                    <UrenRegel d={{ id: d.id, begin: d.gewerktBegin ?? d.begin, eind: d.gewerktEind ?? d.eind, pauzeMin: d.pauzeMin, opmerking: d.urenOpmerking, doorgegeven: d.uurStatus === 'doorgegeven' }} />
-                  ) : d.uurStatus !== 'gepland' ? <small className="pa-zacht">{urenTekst(gewerktMin(d))} uur{d.goedgekeurdDoor ? ` · goedgekeurd door ${d.goedgekeurdDoor}` : ''}</small> : <small className="pa-zacht">Nog niet geweest</small>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </Schil>
-    )
-  }
-
-  const stand = urenStand(werk, vandaag).sort((a, b) => (naam.get(a.medewerkerId) ?? '').localeCompare(naam.get(b.medewerkerId) ?? ''))
-  const wachten = werk.filter((d) => d.uurStatus === 'doorgegeven')
-  const goed = werk.filter((d) => d.uurStatus === 'goedgekeurd')
-  const totaal = stand.reduce((s, x) => s + x.minuten, 0)
-
-  return (
-    <Schil toegang={toegang} actief="uren" club={club} clubHref={(v) => pad({ ...k, vestiging: v })}>
-      {kop}
-      <div className="ptd-tegels">
-        <Tegel getal={String(wachten.length)} label="Wacht op goedkeuring" uitleg="diensten" accent={wachten.length > 0} />
-        <Tegel getal={String(stand.reduce((s, x) => s + x.teLaat, 0))} label="Nog niet doorgegeven" uitleg="voorbije diensten" />
-        <Tegel getal={urenTekst(totaal)} label="Uren" uitleg="doorgegeven deze periode" />
-      </div>
-
-      <section className="ptd-sectie" aria-labelledby="pa-wacht-kop">
-        <div className="ptd-sectiekop"><h2 id="pa-wacht-kop">Goedkeuren</h2><span>{vestiging ? VESTIGING_LABEL[vestiging] : 'alle vestigingen'}</span></div>
-        {wachten.length === 0 ? <p className="ptd-hint">Niets dat op goedkeuring wacht.</p> : (
-          <>
-            <GoedkeurKnop ids={wachten.map((d) => d.id)} label={`Alles goedkeuren (${wachten.length})`} />
-            <ul className="pa-mensen pa-mensen--klein">
-              {wachten.map((d) => (
-                <li key={d.id} className="pa-mens">
-                  <div className="pa-mens-tekst">
-                    <strong>{naam.get(d.medewerkerId as string) ?? 'Onbekend'} · {dagKort(d.datum)}</strong>
-                    <span>{d.gewerktBegin}–{d.gewerktEind}{d.pauzeMin ? `, ${d.pauzeMin} min pauze` : ''} · {urenTekst(gewerktMin(d))} uur (gepland {d.begin}–{d.eind})</span>
-                    {d.urenOpmerking ? <small>{d.urenOpmerking}</small> : null}
-                  </div>
-                  <GoedkeurKnop ids={[d.id]} label="Goedkeuren" />
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </section>
-
-      <section className="ptd-sectie" aria-labelledby="pa-stand-kop">
-        <div className="ptd-sectiekop"><h2 id="pa-stand-kop">Per medewerker</h2><span>{periodeLabel(periode)}</span></div>
-        {stand.length === 0 ? <p className="ptd-hint">Nog geen ingeplande diensten in deze periode. Uren komen uit het rooster.</p> : (
-          <div className="pa-tabel-wrap">
-            <table className="pa-weektijden">
-              <thead><tr><th scope="col">Medewerker</th><th scope="col">Uren</th><th scope="col">Nog doorgeven</th><th scope="col">Wacht</th><th scope="col">Goedgekeurd</th><th scope="col">Verwerkt</th></tr></thead>
-              <tbody>
-                {stand.map((s) => (
-                  <tr key={s.medewerkerId}>
-                    <th scope="row">{naam.get(s.medewerkerId) ?? 'Onbekend'}</th>
-                    <td>{urenTekst(s.minuten)}</td>
-                    <td className={s.teLaat > 0 ? 'pa-status-open' : undefined}>{s.gepland}{s.teLaat > 0 ? ` (${s.teLaat} te laat)` : ''}</td>
-                    <td>{s.doorgegeven}</td><td>{s.goedgekeurd}</td><td>{s.verwerkt}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      {goed.length > 0 ? (
-        <section className="ptd-sectie" aria-labelledby="pa-goed-kop">
-          <div className="ptd-sectiekop"><h2 id="pa-goed-kop">Goedgekeurd</h2><span>{goed.length} diensten</span></div>
-          {laag === 'regio' ? (
-            <ExportKnoppen csv={naarCsv(exportRegels(alle, (id) => naam.get(id) ?? 'Onbekend'))} bestand={`uren-${periode.van}${vestiging ? `-${vestiging}` : ''}.csv`} ids={goed.map((d) => d.id)} />
+      <PeriodeKeuze k={k} vandaag={vandaag} />
+      {laag !== 'trainer' ? <Leiding diensten={alle.filter(isWerk)} naam={naam} periode={periode} vestiging={vestiging} vandaag={vandaag} regio={laag === 'regio'} /> : (
+        <>
+          {sessie.test && metDiensten.length > 1 ? (
+            <nav className="pa-rij" aria-label="Bekijk als medewerker">
+              {metDiensten.map((m) => <Link key={m.id} className="ptd-chip" href={pad({ ...k, wie: m.id })} aria-current={m.id === wie ? 'true' : undefined}>{m.naam}</Link>)}
+            </nav>
           ) : null}
-          <ul className="pa-mensen pa-mensen--klein">
-            {goed.slice(0, 40).map((d) => (
-              <li key={d.id} className="pa-mens">
-                <div className="pa-mens-tekst"><strong>{naam.get(d.medewerkerId as string) ?? 'Onbekend'} · {dagKort(d.datum)}</strong><span>{urenTekst(gewerktMin(d))} uur · door {d.goedgekeurdDoor ?? 'onbekend'}</span></div>
-                <TerugKnop id={d.id} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+          <div className="ptd-tegels">
+            <Tegel getal={String(stand?.teLaat ?? 0)} label="Nog doorgeven" uitleg="diensten die al voorbij zijn" accent={(stand?.teLaat ?? 0) > 0} />
+            <Tegel getal={urenTekst(stand?.minuten ?? 0)} label="Doorgegeven" uitleg="uur deze periode" />
+            <Tegel getal={String((stand?.goedgekeurd ?? 0) + (stand?.verwerkt ?? 0))} label="Goedgekeurd" uitleg="diensten" />
+          </div>
+          <UrenTrainer diensten={mijn.filter(isWerk)} nu={nu} vandaag={vandaag} />
+        </>
+      )}
     </Schil>
   )
 }

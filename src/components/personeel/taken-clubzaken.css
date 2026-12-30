@@ -1,0 +1,43 @@
+/* Personeelsapp: taken, inrichten, Smartcom, clubzaken en notities. Alleen wat
+   nog niet in globals.css staat; kleuren via de tokens van Fit Factory. */
+
+/* Uitleg bij een taak: dicht tot je hem nodig hebt. */
+.lifeos-root.ff.pa-app .pa-uitleg { margin-top: 2px; font-weight: 400; }
+.lifeos-root.ff.pa-app .pa-uitleg > summary { display: inline-flex; align-items: center; min-height: 32px; color: var(--brand); font-size: 13px; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: 3px; }
+.lifeos-root.ff.pa-app .pa-uitleg > summary::-webkit-details-marker { display: none; }
+.lifeos-root.ff.pa-app .pa-uitleg > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+.lifeos-root.ff.pa-app .pa-uitleg > p { margin: 0 0 6px; color: var(--text-2); font-size: 13.5px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* De naam blijft in beeld terwijl je de lijst afgaat, met de melding erbij. */
+.lifeos-root.ff.pa-app .pa-persoon { position: sticky; top: 8px; z-index: 3; }
+
+/* Een taak in Beheren: tekst links, knoppen rechts, op de telefoon eronder. */
+.lifeos-root.ff.pa-app .pa-taak-tekst { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.lifeos-root.ff.pa-app .pa-taak-tekst small { white-space: normal; }
+.lifeos-root.ff.pa-app .pa-taak-acties { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.lifeos-root.ff.pa-app li.pa-taak-open { list-style: none; }
+
+/* Zoeken met knop. */
+.lifeos-root.ff.pa-app .pa-zoek { display: flex; gap: 8px; }
+.lifeos-root.ff.pa-app .pa-zoek .ptd-invoer { flex: 1; min-width: 0; }
+
+@media (max-width: 599px) {
+  .lifeos-root.ff.pa-app .pa-raster { min-width: 640px; }
+  .lifeos-root.ff.pa-app .pa-raster .pa-taaknaam { width: 168px; padding: 8px 10px; }
+  .lifeos-root.ff.pa-app .pa-raster[data-een-dag] { min-width: 0; }
+  .lifeos-root.ff.pa-app .pa-raster[data-een-dag] .pa-taaknaam { width: auto; }
+  .lifeos-root.ff.pa-app .pa-raster[data-een-dag] .pa-dagkop { width: 84px; }
+  .lifeos-root.ff.pa-app .pa-raster[data-een-dag] .pa-weekkolom { width: 54px; padding: 6px 4px; }
+  .lifeos-root.ff.pa-app .pa-taaknaam > span { hyphens: auto; overflow-wrap: break-word; }
+  .lifeos-root.ff.pa-app .pa-taak-rij { flex-wrap: wrap; }
+  .lifeos-root.ff.pa-app .pa-taak-rij > :first-child { flex: 1 1 200px; }
+  .lifeos-root.ff.pa-app .pa-taak-acties { justify-content: flex-start; }
+}
+
+/* Aanraken: ook vinkjes, velden en uitleg minstens 44px (knoppen en chips staan al in globals.css). */
+@media (pointer: coarse) {
+  .lifeos-root.ff.pa-app .ptd-form .ptd-vink { min-height: 44px; }
+  .lifeos-root.ff.pa-app .ptd-form .ptd-vink input { width: 22px; height: 22px; }
+  .lifeos-root.ff.pa-app .pa-uitleg > summary { min-height: 44px; }
+  .lifeos-root.ff.pa-app .ptd-invoer { min-height: 44px; }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { LAGEN, ONDERDELEN, isLaag, isOnderdeel, onderdelenVan, zietOnderdeel } from './lagen'
+import { LAGEN, ONDERDEEL, ONDERDELEN, isLaag, isOnderdeel, onderdelenVan, zietOnderdeel } from './lagen'
 import { PT_CLUB, VESTIGINGEN, VESTIGING_LABEL, vestigingenVanClub } from './vestigingen'
 import { CLUBS } from '@/lib/lifeos/pt-dashboard/clubs'
 
@@ -31,6 +31,14 @@ describe('lagen', () => {
   })
   test('trainer ziet geen team, vestigingen of beheer', () => {
     expect(onderdelenVan('trainer')).toEqual(['rooster', 'uren', 'taken', 'notities', 'smartcom', 'pt', 'afwezig'])
+  })
+  test('geen beloftes over wat er niet is', () => {
+    const teksten = ONDERDELEN.flatMap((o) => [ONDERDEEL[o].kort, ONDERDEEL[o].bron, ...Object.values(ONDERDEEL[o].perLaag)])
+    for (const t of teksten) {
+      expect(t).not.toMatch(/straks|binnenkort|publiceren, ruilen|club check|maand\b|accounts aanmaken|vervanging/i)
+      expect(t).not.toMatch(/[\u2013\u2014]| - /)
+      expect(t).not.toBe('Nieuw')
+    }
   })
   test('lezers', () => {
     expect(isLaag('regio')).toBe(true)

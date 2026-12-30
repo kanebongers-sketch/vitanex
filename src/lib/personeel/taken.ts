@@ -3,14 +3,15 @@
 // met taken"), op de eigen tabellen pa_taken en pa_taak_afvink. Geen database
 // en geen klok: vandaag en de dagen van de week komen als argument binnen.
 // Datums zijn Nederlandse kalenderdagen ("2026-12-29"); als tekst vergelijken
-// klopt dus.
+// klopt dus. Het overzicht (achterstand, historie, score) staat in
+// `taken-overzicht.ts`.
 //
 // Een taak heeft een van drie ritmes:
 //   dag    vaste dagen (`dagen`, 1 = maandag): op die dagen moet hij gebeuren
 //   week   minimaal `minPerWeek` keer per week, welke dag maakt niet uit
 //   vrij   indien nodig: geen minimum, telt nooit als achter
 
-import { dagenVanWeek, isoWeekdag, plusDagen } from './tijd'
+import { isoWeekdag, nlDelen, plusDagen } from './tijd'
 import { MOMENTEN, TAAK_SOORTEN, type Moment, type TaakSoort } from './invoer'
 import { isVestiging, type Vestiging } from './vestigingen'
 
@@ -27,6 +28,8 @@ export interface Taak {
   indienNodig: boolean
   moment: Moment
   volgorde: number
+  /** De Nederlandse dag waarop de taak is aangemaakt; leeg = al langer. */
+  sinds?: string | null
 }
 
 export interface Afvinking {
@@ -35,6 +38,18 @@ export interface Afvinking {
   door: string
   medewerkerId: string | null
   gedaanOp: string
+}
+
+/** Tot hoe laat 's nachts alles nog bij de vorige dag hoort (in minuten): na sluitingstijd, ruim voor opening. */
+const NACHT_TOT = 4 * 60
+
+/**
+ * De dag van de takenlijst. Tot 04:00 is dat nog de vorige dag: wie na
+ * middernacht afsluit en afvinkt, doet dat voor de avond ervoor.
+ */
+export function takenDag(nu: Date): string {
+  const { datum, minuten } = nlDelen(nu)
+  return minuten < NACHT_TOT ? plusDagen(datum, -1) : datum
 }
 
 export type Ritme = 'dag' | 'week' | 'vrij'
@@ -47,6 +62,19 @@ export function ritme(t: Pick<Taak, 'minPerWeek' | 'indienNodig'>): Ritme {
 /** Moet deze dagtaak op deze dag? Weektaken en vrije taken: nooit verplicht op een vaste dag. */
 export function aanDeBeurt(t: Taak, datum: string): boolean {
   return ritme(t) === 'dag' && t.dagen.includes(isoWeekdag(datum))
+}
+
+/**
+ * Telt deze dag mee als gemist zonder vinkje? Een nieuwe taak niet voor de dag
+ * waarop hij is aangemaakt en alles daarvoor.
+ */
+export function teltMee(t: Taak, datum: string): boolean {
+  return aanDeBeurt(t, datum) && (!t.sinds || datum > t.sinds)
+}
+
+/** Bestond een weektaak deze hele week al? Anders kan hij niet achterlopen. */
+export function heleWeek(t: Taak, dagen: readonly string[]): boolean {
+  return !t.sinds || t.sinds < dagen[0]
 }
 
 /** Hoe vaak per week minimaal: het aantal vaste dagen, het minimum, of null (indien nodig). */
@@ -62,6 +90,12 @@ export function normPerWeek(t: Taak): number | null {
 type Rij = Record<string, unknown>
 const tekst = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : null)
 
+/** De Nederlandse dag van een tijdstip uit de database, of null. */
+function dagVan(v: unknown): string | null {
+  const d = typeof v === 'string' ? new Date(v) : null
+  return d && !Number.isNaN(d.getTime()) ? nlDelen(d).datum : null
+}
+
 export function taakUitRij(r: Rij): Taak | null {
   const id = tekst(r.id)
   const titel = tekst(r.titel)
@@ -75,6 +109,7 @@ export function taakUitRij(r: Rij): Taak | null {
     dagen, minPerWeek: indienNodig ? null : min, indienNodig,
     moment: (MOMENTEN as readonly string[]).includes(String(r.moment)) ? (r.moment as Moment) : 'vrij',
     volgorde: typeof r.volgorde === 'number' ? r.volgorde : 0,
+    sinds: dagVan(r.aangemaakt_op),
   }
 }
 
@@ -114,23 +149,26 @@ export interface WeekTeller {
  * De weekstand van een taak ("2 van 3"). Een weektaak loopt achter als het
  * minimum niet meer met speling te halen is: op elke resterende dag moet er
  * iets gebeuren, of meer. Een dagtaak loopt achter zodra een vaste dag voor
- * vandaag zonder vinkje is.
+ * vandaag zonder vinkje is. Geef altijd de hele week mee, ook als het scherm
+ * maar een dag toont.
  */
 export function weekTeller(t: Taak, afvinkingen: readonly Afvinking[], dagen: readonly string[], vandaag: string): WeekTeller {
   const gedaan = telGedaan(t.id, afvinkingen, dagen)
   const r = ritme(t)
   if (r === 'vrij') return { gedaan, minimum: null, status: 'vrij' }
   if (r === 'dag') {
-    const minimum = t.dagen.length
     const index = afvinkIndex(afvinkingen)
-    const gemist = dagen.some((d) => d < vandaag && aanDeBeurt(t, d) && !index.has(vakSleutel(t.id, d)))
-    const nodig = dagen.filter((d) => aanDeBeurt(t, d)).every((d) => index.has(vakSleutel(t.id, d)))
-    return { gedaan, minimum, status: nodig ? 'gehaald' : gemist ? 'achter' : 'bezig' }
+    const af = (d: string) => index.has(vakSleutel(t.id, d))
+    // De dag van aanmaken telt mee zolang hij nog kan, maar is daarna nooit gemist.
+    const nodig = dagen.filter((d) => teltMee(t, d) || (aanDeBeurt(t, d) && d === t.sinds && (d >= vandaag || af(d))))
+    const open = nodig.filter((d) => !af(d))
+    const status = open.some((d) => d < vandaag) ? 'achter' : open.length > 0 || nodig.length === 0 ? 'bezig' : 'gehaald'
+    return { gedaan, minimum: nodig.length, status }
   }
   const minimum = t.minPerWeek ?? 1
   if (gedaan >= minimum) return { gedaan, minimum, status: 'gehaald' }
   const rest = dagen.filter((d) => d >= vandaag).length
-  return { gedaan, minimum, status: minimum - gedaan >= rest ? 'achter' : 'bezig' }
+  return { gedaan, minimum, status: heleWeek(t, dagen) && minimum - gedaan >= rest ? 'achter' : 'bezig' }
 }
 
 // ── Vandaag ─────────────────────────────────────────────────────────────────
@@ -179,94 +217,7 @@ export function afsluitStand(items: readonly VandaagTaak[]): { klaar: number; to
   return { klaar: af.filter((i) => i.afgevinkt).length, totaal: af.length }
 }
 
-// ── Overzicht voor clubmanager en regiomanager ──────────────────────────────
-
-export interface AchterstandRegel {
-  taak: Taak
-  /** Dagtaken: de vaste dagen voor vandaag zonder vinkje. */
-  gemisteDagen: string[]
-  /** Hoeveel keer er te weinig is gedaan. */
-  tekort: number
-  /** De week is voorbij: niet meer in te halen. */
-  definitief: boolean
-}
-
-/** Wat er deze week niet gedaan is. Vandaag telt nog niet als gemist; taken indien nodig nooit. */
-export function achterstand(taken: readonly Taak[], afvinkingen: readonly Afvinking[], dagen: readonly string[], vandaag: string): AchterstandRegel[] {
-  const index = afvinkIndex(afvinkingen)
-  const voorbij = dagen.every((d) => d < vandaag)
-  const uit: AchterstandRegel[] = []
-  for (const taak of taken) {
-    const r = ritme(taak)
-    if (r === 'dag') {
-      const gemisteDagen = dagen.filter((d) => d < vandaag && aanDeBeurt(taak, d) && !index.has(vakSleutel(taak.id, d)))
-      if (gemisteDagen.length > 0) uit.push({ taak, gemisteDagen, tekort: gemisteDagen.length, definitief: true })
-    } else if (r === 'week') {
-      const t = weekTeller(taak, afvinkingen, dagen, vandaag)
-      if (t.status === 'achter' && t.minimum !== null) uit.push({ taak, gemisteDagen: [], tekort: t.minimum - t.gedaan, definitief: voorbij })
-    }
-  }
-  return uit
-}
-
-export interface TaakHistorie {
-  taak: Taak
-  perWeek: number[]
-  norm: number | null
-  wekenGehaald: number
-  /** Gedaan gedeeld door nodig (0 tot 1); null = geen minimum. */
-  score: number | null
-}
-
-/** Per taak hoe vaak gedaan per week tegenover het minimum. */
-export function historie(taken: readonly Taak[], afvinkingen: readonly Afvinking[], maandagen: readonly string[]): TaakHistorie[] {
-  const weken = maandagen.map(dagenVanWeek)
-  return taken.map((taak) => {
-    const norm = normPerWeek(taak)
-    // Een dagtaak telt alleen op zijn eigen dagen mee: extra vinkjes vullen geen gemiste dag.
-    const perWeek = weken.map((dagen) => (ritme(taak) === 'dag' ? telGedaan(taak.id, afvinkingen, dagen.filter((d) => aanDeBeurt(taak, d))) : telGedaan(taak.id, afvinkingen, dagen)))
-    const totaal = perWeek.reduce((s, n) => s + Math.min(n, norm ?? n), 0)
-    const nodig = norm === null ? 0 : norm * weken.length
-    return {
-      taak, perWeek, norm,
-      wekenGehaald: norm === null ? 0 : perWeek.filter((n) => n >= norm).length,
-      score: norm === null || nodig === 0 ? null : Math.min(1, totaal / nodig),
-    }
-  })
-}
-
-/** De maandagen van de n volle weken voor de week van `maandag`, oudste eerst. */
-export function vorigeMaandagen(maandag: string, n: number): string[] {
-  return Array.from({ length: n }, (_, i) => plusDagen(maandag, -7 * (n - i)))
-}
-
-/**
- * Hoeveel van wat er tot en met gisteren moest, is gedaan (0 tot 1): voor de
- * regiomanager per vestiging. Weektaken tellen pas mee als de week voorbij is
- * of het minimum gehaald is; null = er moest nog niets.
- */
-export function weekScore(taken: readonly Taak[], afvinkingen: readonly Afvinking[], dagen: readonly string[], vandaag: string): number | null {
-  const index = afvinkIndex(afvinkingen)
-  const voorbij = dagen.every((d) => d < vandaag)
-  let nodig = 0
-  let gedaan = 0
-  for (const taak of taken) {
-    const r = ritme(taak)
-    if (r === 'dag') {
-      const moest = dagen.filter((d) => d < vandaag && aanDeBeurt(taak, d))
-      nodig += moest.length
-      gedaan += moest.filter((d) => index.has(vakSleutel(taak.id, d))).length
-    } else if (r === 'week') {
-      const min = taak.minPerWeek ?? 1
-      const keer = Math.min(min, telGedaan(taak.id, afvinkingen, dagen))
-      if (voorbij || keer >= min) {
-        nodig += min
-        gedaan += keer
-      }
-    }
-  }
-  return nodig === 0 ? null : gedaan / nodig
-}
+// ── Tonen ───────────────────────────────────────────────────────────────────
 
 /** Kort voor in een vakje: "Lynn Maas" wordt "LM", "kane" wordt "KA". */
 export function kortWie(wie: string): string {
@@ -280,4 +231,12 @@ export function kortWie(wie: string): string {
 export function opMoment<T extends Pick<Taak, 'moment' | 'volgorde' | 'titel'>>(taken: readonly T[]): T[] {
   const plek = (m: Moment) => MOMENTEN.indexOf(m)
   return [...taken].sort((a, b) => plek(a.moment) - plek(b.moment) || a.volgorde - b.volgorde || a.titel.localeCompare(b.titel, 'nl'))
+}
+
+/** Hoe lang een gekozen naam op de clubcomputer blijft staan zonder gebruik. */
+export const NAAM_BLIJFT_MS = 10 * 60_000
+
+/** Moet de gekozen naam weg? Onbekend wanneer hij gebruikt is = weg. */
+export function naamVerlopen(laatstGebruikt: number | null, nu: number): boolean {
+  return laatstGebruikt === null || !Number.isFinite(laatstGebruikt) || nu - laatstGebruikt >= NAAM_BLIJFT_MS
 }

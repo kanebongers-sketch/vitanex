@@ -3,7 +3,6 @@ import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import { eisToegang } from '@/lib/personeel/toegang'
 import { LIVE } from '@/lib/personeel/paden'
-import { Uitloggen } from '@/components/personeel/inloggen/Uitloggen'
 import { FfLogo } from '@/components/lifeos/pt-dashboard/FfLogo'
 import { FfMaker } from '@/components/lifeos/pt-dashboard/FfMaker'
 import { FIT_FACTORY } from '@/components/marketing/theme'
@@ -27,13 +26,12 @@ export const viewport: Viewport = { themeColor: FIT_FACTORY.zwart }
 export default async function TestLayout({ children }: { children: ReactNode }) {
   const t = await eisToegang()
   return (
-    <main className={`lifeos-root ff ${barlow.variable} ${inter.variable}`}>
+    <main className={`lifeos-root ff pa-app ${barlow.variable} ${inter.variable}`}>
       <header className="ff-balk">
         <FfLogo prioriteit />
         <div className="ff-balk-rechts">
           <span className="ff-wie">{t.naam}</span>
           {t.ptCode ? <Link href={`/${t.ptCode}`} prefetch={false} className="ff-lifeos">PT-app</Link> : null}
-          {t.kane ? null : <Uitloggen />}
         </div>
       </header>
       <div className="ptd ff-inhoud">

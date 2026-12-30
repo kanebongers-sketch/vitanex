@@ -38,9 +38,9 @@ export function isOnderdeel(v: unknown): v is Onderdeel {
 export interface OnderdeelInfo {
   titel: string
   kort: string
-  /** Waar het straks vandaan komt (bestaande code), eerlijk benoemd. */
+  /** Waar de gegevens vandaan komen, eerlijk benoemd. */
   bron: string
-  /** Wat elke laag hier straks kan; geen regel = ziet het onderdeel niet. */
+  /** Wat elke laag hier nu kan, nooit een belofte; geen regel = ziet het onderdeel niet. */
   perLaag: Partial<Record<Laag, string>>
 }
 
@@ -51,7 +51,7 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
     bron: 'Rooster van de personeelsapp',
     perLaag: {
       regio: 'Alle roosters, bezetting per vestiging, gaten in de week.',
-      clubmanager: 'Rooster van de eigen vestiging maken en publiceren, ruilen goedkeuren.',
+      clubmanager: 'Rooster van de eigen vestiging maken (meteen zichtbaar voor het team) en ruilen goedkeuren.',
       trainer: 'Eigen diensten, ruil aanvragen, open diensten oppakken.',
       clubcomputer: 'Wie er vandaag en morgen werkt (alleen lezen).',
     },
@@ -71,16 +71,16 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
     kort: 'Dagelijkse taken, afsluitronde en poetsrooster.',
     bron: 'De takenlijst van Budel, bij alle vestigingen',
     perLaag: {
-      regio: 'Per vestiging hoeveel taken af zijn, week en maand.',
-      clubmanager: 'Takenlijsten en poetsrooster van de eigen vestiging instellen.',
-      trainer: 'Taken van de eigen dienst afvinken.',
+      regio: 'Per vestiging hoeveel er deze week gedaan is, en de takenlijsten beheren.',
+      clubmanager: 'Taken en poetsrooster van de eigen vestiging: afvinken, terugkijken en beheren.',
+      trainer: 'Taken van de eigen club afvinken.',
       clubcomputer: 'Taken van vandaag afvinken met je naam.',
     },
   },
   notities: {
     titel: 'Notities',
     kort: 'Een notitieboek per club, plus een voor personal training.',
-    bron: 'Nieuw',
+    bron: 'Zelf ingevoerd in de personeelsapp',
     perLaag: {
       regio: 'Alle notitieboeken: 8 vestigingen en PT.',
       clubmanager: 'Notitieboek van de eigen vestiging: schrijven, vastzetten, opruimen.',
@@ -90,41 +90,41 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
   },
   smartcom: {
     titel: 'Smartcom',
-    kort: 'Alle protocollen van Fit Factory: abonnementen, ziek melden, openen en sluiten.',
-    bron: 'Nieuw; de inhoud komt van de eigenaar',
+    kort: 'De protocollen van Fit Factory, per hoofdstuk en doorzoekbaar.',
+    bron: 'Zelf geschreven; de inhoud komt van de eigenaar',
     perLaag: {
-      regio: 'Protocollen schrijven, wijzigen en versies bijhouden.',
-      clubmanager: 'Alles lezen, zien wie een wijziging heeft gelezen.',
-      trainer: 'Alles lezen, wijzigingen bevestigen.',
-      clubcomputer: 'Alles lezen (zoeken op de balie).',
+      regio: 'Protocollen schrijven, wijzigen en publiceren, en zien wie een versie heeft gelezen.',
+      clubmanager: 'Alles lezen, zoeken en zien wie van de club een versie heeft gelezen.',
+      trainer: 'Alles lezen, zoeken en bevestigen dat je het gelezen hebt.',
+      clubcomputer: 'Alles lezen en zoeken aan de balie.',
     },
   },
   pt: {
     titel: 'PT en leads',
-    kort: 'Leads, klanten, sessies en coaching.',
+    kort: 'Leads, klanten en sessies staan in de PT-app.',
     bron: 'De PT-app zoals die nu draait',
     perLaag: {
-      regio: 'Alle PT-cijfers, teamoverzicht en Financials.',
-      clubmanager: 'PT van de eigen vestiging meekijken.',
-      trainer: 'Eigen leads, klanten en sessies (alleen als PT).',
+      regio: 'Vanaf hier open je de PT-app met alle cijfers en het team.',
+      clubmanager: 'Vanaf hier open je je eigen PT-app, als je er een hebt.',
+      trainer: 'Personal trainer? Vanaf hier open je je eigen PT-app met leads, klanten en sessies.',
     },
   },
   afwezig: {
     titel: 'Ziek en verlof',
     kort: 'Ziekmeldingen (na het telefoontje) en verlof.',
-    bron: 'Nieuw',
+    bron: 'Zelf ingevoerd in de personeelsapp',
     perLaag: {
       regio: 'Overzicht van ziekte en verlof over alle vestigingen.',
-      clubmanager: 'Ziekmelding invoeren na het telefoontje, verlof goedkeuren, vervanging regelen.',
+      clubmanager: 'Ziekmelding invoeren na het telefoontje en verlof goedkeuren.',
       trainer: 'Ziek? Altijd bellen met je clubmanager. Verlof vraag je hier aan.',
     },
   },
   clubzaken: {
     titel: 'Clubzaken',
     kort: 'Facilitair, inkopen, declaraties en klachten.',
-    bron: 'Nieuw',
+    bron: 'Zelf ingevoerd in de personeelsapp',
     perLaag: {
-      regio: 'Alle zaken van alle vestigingen oppakken en afhandelen.',
+      regio: 'Alle zaken van alle vestigingen oppakken en afhandelen, en kiezen wie een soort afhandelt.',
       clubmanager: 'Storingen, bestellingen, declaraties en klachten van de eigen vestiging melden en volgen.',
     },
   },
@@ -133,7 +133,7 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
     kort: 'Medewerkers, functies en contactgegevens.',
     bron: 'Medewerkers uit de PT-app en zelf toegevoegd',
     perLaag: {
-      regio: 'Iedereen van alle vestigingen, accounts aanmaken.',
+      regio: 'Iedereen van alle vestigingen toevoegen en wijzigen.',
       clubmanager: 'Het team van de eigen vestiging: trainers en PT\'ers toevoegen en wijzigen.',
     },
   },
@@ -142,8 +142,8 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
     kort: 'De 8 clubs met adres, openingstijden en bemande uren.',
     bron: 'De 8 vestigingen van Fit Factory',
     perLaag: {
-      regio: 'Alle 8 vestigingen, club check per vestiging.',
-      clubmanager: 'De eigen vestiging.',
+      regio: 'Alle 8 vestigingen bekijken en de gegevens wijzigen.',
+      clubmanager: 'Gegevens, tijden en team van de eigen vestiging (alleen lezen).',
     },
   },
   beheer: {

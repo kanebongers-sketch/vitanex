@@ -8,9 +8,11 @@ import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
 import { LAAG_LABEL, ONDERDEEL, zietOnderdeel } from '@/lib/personeel/lagen'
 import { PLEK_LABEL, magVerwijderen, sorteer, voorbeeld, zoek, type Notitie, type Plek } from '@/lib/personeel/notities'
 import { haalNotities } from '@/lib/personeel/notities-opslag'
-import { klok, dagKort } from '@/lib/personeel/taken-weergave'
+import { opMoment } from '@/lib/personeel/taken-weergave'
+import '@/components/personeel/taken-clubzaken.css'
 import { Schil } from '@/components/personeel/Schil'
 import { GeenToegang } from '@/components/personeel/GeenToegang'
+import { Verversen } from '@/components/personeel/Verversen'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 import { NotitieFormulier } from '@/components/personeel/notities/NotitieFormulier'
@@ -41,7 +43,7 @@ function Boeken({ alles, plekken, href }: { alles: readonly Notitie[]; plekken: 
             <Link href={href(p)} className="pa-kaart">
               <strong>{PLEK_LABEL[p]}</strong>
               <span>{hier.length === 0 ? 'Nog geen notities' : `${hier.length} ${hier.length === 1 ? 'notitie' : 'notities'}`}</span>
-              {laatste ? <small>Laatst: {laatste.titel}, {dagKort(laatste.bijgewerktOp.slice(0, 10))}</small> : null}
+              {laatste ? <small>Laatst: {laatste.titel}, {opMoment(laatste.bijgewerktOp)}</small> : null}
             </Link>
           </li>
         )
@@ -66,6 +68,7 @@ export default async function TestNotities(props: PaginaProps) {
         <FfHero beeld="binnen" klein boventitel={`Personeelsapp · ${LAAG_LABEL[laag]}`} titel="Notities">
           <p className="ff-hero-sub">{ONDERDEEL.notities.perLaag[laag]}</p>
         </FfHero>
+        <Verversen />
         <Boeken alles={alles} plekken={plekken} href={(p) => appPad('notities', p)} />
       </Schil>
     )
@@ -83,20 +86,21 @@ export default async function TestNotities(props: PaginaProps) {
   )
 
   if (zoekParams.nieuw === '1' || (open && zoekParams.wijzig === '1')) {
-    return <Schil toegang={toegang} actief="notities" club={club}>{kop}<NotitieFormulier bestaand={open ?? undefined} plekken={[plek]} plek={plek} terug={open ? pad(plek, { notitie: open.id }) : terug} /></Schil>
+    return <Schil toegang={toegang} actief="notities" club={club}>{kop}<NotitieFormulier key={open?.id ?? 'nieuw'} bestaand={open ?? undefined} plekken={[plek]} plek={plek} terug={open ? pad(plek, { notitie: open.id }) : terug} /></Schil>
   }
 
   if (open) {
     return (
       <Schil toegang={toegang} actief="notities" club={club}>
         {kop}
+        <Verversen />
         <nav className="pa-rij" aria-label="Acties">
           <Link className="ptd-chip" href={pad(plek)}>Terug naar {PLEK_LABEL[open.plek]}</Link>
           <Link className="ptd-chip" href={pad(plek, { notitie: open.id, wijzig: '1' })}>Wijzigen</Link>
           <VastzetKnop id={open.id} vastgezet={open.vastgezet} />
         </nav>
         <article className="pa-paneel pa-protocol">
-          <p className="ptd-meta">Bijgewerkt {dagKort(open.bijgewerktOp.slice(0, 10))} {klok(open.bijgewerktOp)}{open.door ? ` door ${open.door}` : ''}</p>
+          <p className="ptd-meta">Bijgewerkt {opMoment(open.bijgewerktOp)}{open.door ? ` door ${open.door}` : ''}</p>
           {open.inhoud ? <Alineas inhoud={open.inhoud} /> : <p className="ptd-hint">Nog geen tekst.</p>}
         </article>
         {magVerwijderen(laag) ? <WegKnop onderdeel="notities" actie="weg" id={open.id} label="Notitie verwijderen" vraag={`"${open.titel}" verwijderen? Dit kan niet terug.`} /> : null}
@@ -108,6 +112,7 @@ export default async function TestNotities(props: PaginaProps) {
   return (
     <Schil toegang={toegang} actief="notities" club={club}>
       {kop}
+      <Verversen />
       {plekken.length > 1 ? (
         <nav className="ptd-keuzes" aria-label="Notitieboek">
           {plekken.map((p) => (
@@ -120,13 +125,14 @@ export default async function TestNotities(props: PaginaProps) {
       <div className="pa-rij pa-notitie-balk">
         <form className="pa-zoek" role="search" action={appPad('notities', plek)}>
           <input className="ptd-invoer" type="search" name="q" defaultValue={vraag} placeholder={`Zoeken in ${PLEK_LABEL[plek]}`} aria-label="Zoeken in notities" />
+          <button type="submit" className="ptd-knop">Zoeken</button>
         </form>
         <Link className="ptd-knop ptd-knop--primair" href={pad(plek, { nieuw: '1' })}>Nieuwe notitie</Link>
       </div>
       {hier.length === 0 ? (
         <section className="pa-leeg">
           <h2>{vraag ? 'Niets gevonden' : 'Nog geen notities'}</h2>
-          <p>{vraag ? `Geen notitie met "${vraag}" in ${PLEK_LABEL[plek]}.` : 'Zet hier wat iedereen in de club moet kunnen terugvinden: codes, leveranciers, afspraken, overdracht.'}</p>
+          <p>{vraag ? `Geen notitie met "${vraag}" in ${PLEK_LABEL[plek]}. Probeer een ander of korter woord.` : 'Zet hier wat iedereen in de club moet kunnen terugvinden: leveranciers, afspraken, overdracht. Begin met Nieuwe notitie.'}</p>
         </section>
       ) : (
         <ul className="pa-notities">
@@ -138,7 +144,7 @@ export default async function TestNotities(props: PaginaProps) {
                   <strong>{n.titel}</strong>
                 </span>
                 {n.inhoud ? <span className="pa-notitie-tekst">{voorbeeld(n.inhoud)}</span> : null}
-                <small>{dagKort(n.bijgewerktOp.slice(0, 10))}{n.door ? ` · ${n.door}` : ''}</small>
+                <small>{opMoment(n.bijgewerktOp)}{n.door ? ` · ${n.door}` : ''}</small>
               </Link>
             </li>
           ))}

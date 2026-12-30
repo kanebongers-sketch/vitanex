@@ -63,10 +63,11 @@ const OP_BUDEL: [string, string, Record<string, unknown>][] = [
   ['rooster', 'verwijder', { id: B.dienst }], ['rooster', 'neem', { id: B.openDienst, medewerkerId: S.trainer }], ['rooster', 'neem', { id: S.openDienst, medewerkerId: B.trainer }],
   ['rooster', 'kopieerWeek', { maandag: '2026-11-30', vestiging: 'budel' }], ['rooster', 'notitie', { vestiging: 'budel', datum: '2026-12-01', tekst: 'x' }],
   ['rooster', 'notitieWeg', { id: B.mededeling }], ['rooster', 'ruilAanbieden', { dienstId: B.dienst, medewerkerId: B.trainer }],
-  ['rooster', 'ruilOvernemen', { id: B.ruil, medewerkerId: S.trainer }], ['rooster', 'ruilBeslis', { id: B.ruil, goed: false }],
+  ['rooster', 'ruilOvernemen', { id: B.ruil, medewerkerId: S.trainer }], ['rooster', 'ruilBeslis', { id: B.ruil, goed: false }], ['rooster', 'ruilIntrekken', { id: B.ruil }],
   ['uren', 'doorgeven', { id: B.dienst, begin: '08:00', eind: '12:00', pauzeMin: 0 }], ['uren', 'goedkeuren', { ids: [B.dienst] }], ['uren', 'goedkeuren', { ids: [S.dienst, B.dienst] }],
-  ['uren', 'terug', { id: B.dienst }], ['uren', 'verwerkt', { ids: [B.dienst] }],
+  ['uren', 'terugsturen', { id: B.dienst, reden: 'x' }], ['uren', 'terug', { id: B.dienst }], ['uren', 'verwerkt', { ids: [B.dienst] }],
   ['afwezig', 'melden', { medewerkerId: B.trainer, soort: 'verlof', van: '2026-12-01', tot: '2026-12-02' }], ['afwezig', 'beter', { id: B.afwezig, datum: '2026-12-02' }], ['afwezig', 'beslis', { id: B.afwezig, goed: true }],
+  ['afwezig', 'intrekken', { id: B.afwezig }], ['afwezig', 'annuleer', { id: B.afwezig }], ['afwezig', 'ziekWeg', { id: B.afwezig }],
   ['team', 'nieuw', lid(['budel'])], ['team', 'nieuw', lid(['someren', 'budel'])], ['team', 'wijzig', { id: B.trainer, ...lid(['someren']) }], ['team', 'wijzig', { id: S.trainer, ...lid(['someren', 'budel']) }],
   ['team', 'wijzig', { id: BEIDE, ...lid(['someren']) }], ['team', 'uitDienst', { id: B.trainer }], ['team', 'uitDienst', { id: BEIDE }],
   ['taken', 'nieuw', taak('budel')], ['taken', 'wijzig', { id: B.taak, ...taak('someren') }], ['taken', 'wijzig', { id: S.taak, ...taak('budel') }], ['taken', 'weg', { id: B.taak }],
@@ -128,9 +129,24 @@ describe('binnen de eigen club', () => {
     expect((await doe(trainer, 'afwezig', 'melden', { medewerkerId: BEIDE, soort: 'verlof', van: '2026-12-01', tot: '2026-12-02' })).uit).toBeNull()
     expect((await doe({ ...trainer, id: undefined }, 'rooster', 'neem', { id: S.openDienst, medewerkerId: S.trainer })).uit).toBeNull()
   })
+  it('een invaller geeft de eigen uren in een andere club door, van een ander nooit', async () => {
+    const uren = { begin: '08:00', eind: '12:00', pauzeMin: 0 }
+    const invaller: Sessie = { ...trainer, id: B.trainer }
+    expect((await doe(invaller, 'uren', 'doorgeven', { id: B.dienst, ...uren })).uit?.ok).toBe(true)
+    expect((await doe(invaller, 'uren', 'doorgeven', { id: S.dienst, ...uren })).uit).toBeNull()
+    expect((await doe(trainer, 'uren', 'doorgeven', { id: B.openDienst, ...uren })).uit).toBeNull()
+    expect((await doe({ ...m, id: MANAGER_S, test: undefined }, 'uren', 'doorgeven', { id: B.dienst, ...uren })).uit).toBeNull()
+  })
   it('een trainer meldt zich nooit ziek via de app, de clubmanager voert het in', async () => {
     const ziek = { medewerkerId: S.trainer, soort: 'ziek', van: '2026-12-01', tot: null }
     expect((await doe(trainer, 'afwezig', 'melden', ziek)).uit).toBeNull()
+  })
+  it('een trainer trekt alleen het eigen verlof en het eigen ruilaanbod in', async () => {
+    const collega: Sessie = { ...trainer, id: BEIDE }
+    expect((await doe(trainer, 'afwezig', 'intrekken', { id: S.afwezig })).uit?.ok).toBe(true)
+    expect((await doe(trainer, 'rooster', 'ruilIntrekken', { id: S.ruil })).uit?.ok).toBe(true)
+    expect((await doe(collega, 'afwezig', 'intrekken', { id: S.afwezig })).uit).toBeNull()
+    expect((await doe(collega, 'rooster', 'ruilIntrekken', { id: S.ruil })).uit).toBeNull()
   })
   it('een trainer plant, keurt en beheert niets', async () => {
     for (const [o, a, b] of [['rooster', 'nieuw', dienst('someren', null)], ['uren', 'goedkeuren', { ids: [S.dienst] }], ['team', 'nieuw', lid(['someren'])], ['afwezig', 'beslis', { id: S.afwezig, goed: true }], ['taken', 'weg', { id: S.taak }], ['clubzaken', 'nieuw', zaak('someren')]] as const) {

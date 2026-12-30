@@ -13,8 +13,8 @@ import { PERSOON_VELD_ID, useAfvinken } from './AfvinkContext'
 // vraagt de knop eerst of het toch klaar is. Overgenomen uit AI Your Gym.
 
 export function AfsluitKnop({ taken, dagen, ronde }: { taken: Taak[]; dagen: string[]; ronde: Afsluitronde | null }) {
-  const { afvinkingen, vandaag, persoon, vestiging, meld } = useAfvinken()
-  const { doe, bezig } = useActie('taken')
+  const { afvinkingen, vandaag, persoon, eigen, kiesPersoon, vestiging, meld } = useAfvinken()
+  const { doe, bezig, fout } = useActie('taken')
   const [bevestig, setBevestig] = useState(false)
   const stand = useMemo(() => afsluitStand(takenVanVandaag(taken, afvinkingen, dagen, vandaag)), [taken, afvinkingen, dagen, vandaag])
   if (stand.totaal === 0) return null
@@ -26,6 +26,7 @@ export function AfsluitKnop({ taken, dagen, ronde }: { taken: Taak[]; dagen: str
       document.getElementById(PERSOON_VELD_ID)?.focus()
       return
     }
+    if (!eigen) kiesPersoon(persoon)
     if (open > 0 && !bevestig) return setBevestig(true)
     if (await doe('afsluitronde', { vestiging, naam: persoon.naam, medewerkerId: persoon.medewerkerId })) setBevestig(false)
   }
@@ -44,6 +45,7 @@ export function AfsluitKnop({ taken, dagen, ronde }: { taken: Taak[]; dagen: str
           </p>
         ) : null}
         {bevestig ? <p className="ptd-fout" role="alert">Er {open === 1 ? 'staat nog 1 taak' : `staan nog ${open} taken`} open. Toch afsluiten?</p> : null}
+        {fout ? <p className="ptd-fout" role="alert">{fout}</p> : null}
       </div>
       <div className="ptd-acties">
         {bevestig ? <button type="button" className="ptd-knop" onClick={() => setBevestig(false)}>Terug</button> : null}

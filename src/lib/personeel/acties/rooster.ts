@@ -1,74 +1,91 @@
 // ─── Personeelsapp, wijzigen: het rooster (SERVER-ONLY) ───
 // Alleen aanroepen via `voerUit` (../acties.ts): die controleert eerst de rechten.
+// Ruilen staat in `ruilen.ts`, een week kopiëren in `week-kopie.ts`.
 
-import { isId, leesDienst, leesNotitie } from '../invoer'
-import { isDatum } from '../tijd'
-import { isVestiging } from '../vestigingen'
+import { isId, leesDienst, leesNotitie, type DienstInvoer } from '../invoer'
+import type { UrenDienst } from '../rooster-opslag'
+import { isBegonnen, plusDagen } from '../tijd'
+import { INTUSSEN, LEESFOUT, bezetFout, leesDienstRij, vastTekst, vervalRuilen } from './dienst'
 import { MISLUKT, medewerkerBestaat, nee, nu, ok, type Handler } from './kern'
+import { ruilen } from './ruilen'
+import { kopieerWeek } from './week-kopie'
+
+/** De gewerkte tijden horen niet meer bij deze dienst: terug naar gepland. */
+const ZONDER_UREN = { uur_status: 'gepland', gewerkt_begin: null, gewerkt_eind: null, pauze_min: 0, uren_opmerking: null }
+
+function watVerandert(oud: UrenDienst, nieuw: DienstInvoer) {
+  const persoon = oud.medewerkerId !== nieuw.medewerkerId
+  return { persoon, moment: persoon || oud.datum !== nieuw.datum || oud.begin !== nieuw.begin || oud.eind !== nieuw.eind }
+}
 
 export const rooster: Record<string, Handler> = {
+  ...ruilen,
+  kopieerWeek,
   async nieuw(c, b) {
     const d = leesDienst(b)
     if (!d.ok) return d
-    if (!(await medewerkerBestaat(c, d.waarde.medewerkerId))) return nee('Onbekende medewerker.')
-    const herhaal = Math.min(Math.max(Number(b.weken) || 1, 1), 12)
-    const rijen = Array.from({ length: herhaal }, (_, i) => {
-      const datum = new Date(`${d.waarde.datum}T12:00:00Z`)
-      datum.setUTCDate(datum.getUTCDate() + i * 7)
-      return {
-        user_id: c.userId, vestiging: d.waarde.vestiging, datum: datum.toISOString().slice(0, 10), begin: d.waarde.begin, eind: d.waarde.eind,
-        medewerker_id: d.waarde.medewerkerId, notitie: d.waarde.notitie,
-      }
-    })
-    const { error } = await c.admin.from('pa_diensten').insert(rijen)
-    return error ? nee(MISLUKT) : ok({ aantal: rijen.length })
+    const { medewerkerId, datum, begin, eind, vestiging, notitie } = d.waarde
+    if (!(await medewerkerBestaat(c, medewerkerId))) return nee('Onbekende medewerker.')
+    const weken = Math.min(Math.max(Math.floor(Number(b.weken)) || 1, 1), 12)
+    const dagen = Array.from({ length: weken }, (_, i) => plusDagen(datum, i * 7))
+    if (medewerkerId) {
+      const fout = await bezetFout(c, dagen.map((dag) => ({ id: null, medewerkerId, datum: dag, begin, eind })))
+      if (fout) return nee(fout)
+    }
+    const { error } = await c.admin.from('pa_diensten').insert(dagen.map((dag) => ({ user_id: c.userId, vestiging, datum: dag, begin, eind, medewerker_id: medewerkerId, notitie })))
+    return error ? nee(MISLUKT) : ok({ aantal: dagen.length })
   },
   async wijzig(c, b) {
     if (!isId(b.id)) return nee('Onbekende dienst.')
     const d = leesDienst(b)
     if (!d.ok) return d
-    if (!(await medewerkerBestaat(c, d.waarde.medewerkerId))) return nee('Onbekende medewerker.')
-    const { error } = await c.admin.from('pa_diensten').update({
-      vestiging: d.waarde.vestiging, datum: d.waarde.datum, begin: d.waarde.begin, eind: d.waarde.eind,
-      medewerker_id: d.waarde.medewerkerId, notitie: d.waarde.notitie, bijgewerkt_op: nu(),
-    }).eq('user_id', c.userId).eq('id', b.id).neq('uur_status', 'verwerkt')
-    return error ? nee(MISLUKT) : ok()
+    const oud = await leesDienstRij(c, b.id)
+    if (oud === 'fout') return nee(LEESFOUT)
+    if (!oud) return nee('Onbekende dienst.')
+    const vast = vastTekst(oud)
+    if (vast) return nee(vast)
+    const { medewerkerId, datum, begin, eind, vestiging, notitie } = d.waarde
+    const anders = watVerandert(oud, d.waarde)
+    if (anders.persoon && !(await medewerkerBestaat(c, medewerkerId))) return nee('Onbekende medewerker.')
+    if (medewerkerId && anders.moment) {
+      const fout = await bezetFout(c, [{ id: oud.id, medewerkerId, datum, begin, eind }])
+      if (fout) return nee(fout)
+    }
+    const q = c.admin.from('pa_diensten').update({
+      vestiging, datum, begin, eind, medewerker_id: medewerkerId, notitie, bijgewerkt_op: nu(), ...(anders.moment ? ZONDER_UREN : {}),
+    }).eq('user_id', c.userId).eq('id', oud.id).eq('uur_status', oud.uurStatus)
+    // Alleen als de dienst nog van dezelfde persoon is: iemand kan hem net opgepakt hebben.
+    const { data, error } = await (oud.medewerkerId ? q.eq('medewerker_id', oud.medewerkerId) : q.is('medewerker_id', null)).select('id')
+    if (error) return nee(MISLUKT)
+    if (!data?.length) return nee(INTUSSEN)
+    if (anders.moment) await vervalRuilen(c, [oud.id])
+    return ok({ urenTerug: anders.moment && oud.uurStatus === 'doorgegeven' })
   },
   async verwijder(c, b) {
     if (!isId(b.id)) return nee('Onbekende dienst.')
-    const { error } = await c.admin.from('pa_diensten').delete().eq('user_id', c.userId).eq('id', b.id).in('uur_status', ['gepland', 'doorgegeven'])
-    return error ? nee(MISLUKT) : ok()
+    const oud = await leesDienstRij(c, b.id)
+    if (oud === 'fout') return nee(LEESFOUT)
+    if (!oud) return nee('Deze dienst bestaat niet meer.')
+    const vast = vastTekst(oud)
+    if (vast) return nee(vast)
+    const { data, error } = await c.admin.from('pa_diensten').delete().eq('user_id', c.userId).eq('id', oud.id).eq('uur_status', oud.uurStatus).select('id')
+    if (error) return nee(MISLUKT)
+    return data?.length ? ok() : nee(INTUSSEN)
   },
   /** Een open dienst oppakken (trainer) of iemand toewijzen. */
   async neem(c, b) {
     if (!isId(b.id) || !isId(b.medewerkerId)) return nee('Onbekende dienst of medewerker.')
     if (!(await medewerkerBestaat(c, b.medewerkerId))) return nee('Onbekende medewerker.')
+    const d = await leesDienstRij(c, b.id)
+    if (d === 'fout') return nee(LEESFOUT)
+    if (!d || d.medewerkerId) return nee('Iemand anders heeft deze dienst al.')
+    if (c.sessie.laag === 'trainer' && isBegonnen(d, new Date())) return nee('Deze dienst is al begonnen. Overleg met je clubmanager.')
+    const fout = await bezetFout(c, [{ id: d.id, medewerkerId: b.medewerkerId, datum: d.datum, begin: d.begin, eind: d.eind }])
+    if (fout) return nee(fout)
     const { data, error } = await c.admin.from('pa_diensten').update({ medewerker_id: b.medewerkerId, bijgewerkt_op: nu() })
-      .eq('user_id', c.userId).eq('id', b.id).is('medewerker_id', null).select('id')
+      .eq('user_id', c.userId).eq('id', d.id).is('medewerker_id', null).eq('datum', d.datum).eq('begin', d.begin).eq('eind', d.eind).select('id')
     if (error) return nee(MISLUKT)
-    return data && data.length > 0 ? ok() : nee('Iemand anders heeft deze dienst al.')
-  },
-  /** Kopieer alle diensten van een week (maandag) naar de week erna, zonder medewerker als `open` waar is. */
-  async kopieerWeek(c, b) {
-    if (!isDatum(b.maandag) || !isVestiging(b.vestiging)) return nee('Kies een week en vestiging.')
-    const tot = new Date(`${b.maandag}T12:00:00Z`)
-    tot.setUTCDate(tot.getUTCDate() + 7)
-    const { data, error } = await c.admin.from('pa_diensten').select('datum, begin, eind, medewerker_id, notitie')
-      .eq('user_id', c.userId).eq('vestiging', b.vestiging).eq('soort', 'werk').gte('datum', b.maandag).lt('datum', tot.toISOString().slice(0, 10))
-    if (error) return nee(MISLUKT)
-    const bron = (data ?? []) as { datum: string; begin: string; eind: string; medewerker_id: string | null; notitie: string | null }[]
-    if (bron.length === 0) return nee('Deze week heeft nog geen diensten om te kopieren.')
-    const { count } = await c.admin.from('pa_diensten').select('id', { count: 'exact', head: true })
-      .eq('user_id', c.userId).eq('vestiging', b.vestiging).gte('datum', tot.toISOString().slice(0, 10))
-      .lt('datum', new Date(tot.getTime() + 7 * 86400000).toISOString().slice(0, 10))
-    if ((count ?? 0) > 0) return nee('De volgende week heeft al diensten. Kopieren zou dubbel plannen.')
-    const rijen = bron.map((d) => {
-      const dag = new Date(`${d.datum}T12:00:00Z`)
-      dag.setUTCDate(dag.getUTCDate() + 7)
-      return { user_id: c.userId, vestiging: b.vestiging, datum: dag.toISOString().slice(0, 10), begin: d.begin, eind: d.eind, medewerker_id: d.medewerker_id, notitie: d.notitie }
-    })
-    const { error: e2 } = await c.admin.from('pa_diensten').insert(rijen)
-    return e2 ? nee(MISLUKT) : ok({ aantal: rijen.length })
+    return data?.length ? ok() : nee('Iemand anders heeft deze dienst al.')
   },
   async notitie(c, b) {
     const n = leesNotitie(b)
@@ -78,40 +95,8 @@ export const rooster: Record<string, Handler> = {
   },
   async notitieWeg(c, b) {
     if (!isId(b.id)) return nee('Onbekende mededeling.')
-    const { error } = await c.admin.from('pa_rooster_notities').delete().eq('user_id', c.userId).eq('id', b.id)
-    return error ? nee(MISLUKT) : ok()
-  },
-  /** Ruilen: de dienst aanbieden (iedereen van de vestiging mag hem overnemen). */
-  async ruilAanbieden(c, b) {
-    if (!isId(b.dienstId) || !isId(b.medewerkerId)) return nee('Onbekende dienst.')
-    const { data: d } = await c.admin.from('pa_diensten').select('id').eq('user_id', c.userId).eq('id', b.dienstId).eq('medewerker_id', b.medewerkerId).maybeSingle()
-    if (!d) return nee('Dit is niet jouw dienst.')
-    const opm = typeof b.opmerking === 'string' ? b.opmerking.trim().slice(0, 300) || null : null
-    await c.admin.from('pa_ruilverzoeken').update({ status: 'ingetrokken', bijgewerkt_op: nu() }).eq('user_id', c.userId).eq('dienst_id', b.dienstId).in('status', ['open', 'overgenomen'])
-    const { error } = await c.admin.from('pa_ruilverzoeken').insert({ user_id: c.userId, dienst_id: b.dienstId, van_medewerker: b.medewerkerId, opmerking: opm })
-    return error ? nee(MISLUKT) : ok()
-  },
-  async ruilOvernemen(c, b) {
-    if (!isId(b.id) || !isId(b.medewerkerId)) return nee('Onbekend verzoek.')
-    const { data, error } = await c.admin.from('pa_ruilverzoeken').update({ naar_medewerker: b.medewerkerId, status: 'overgenomen', bijgewerkt_op: nu() })
-      .eq('user_id', c.userId).eq('id', b.id).eq('status', 'open').neq('van_medewerker', b.medewerkerId).select('id')
+    const { data, error } = await c.admin.from('pa_rooster_notities').delete().eq('user_id', c.userId).eq('id', b.id).select('id')
     if (error) return nee(MISLUKT)
-    return data && data.length > 0 ? ok() : nee('Deze ruil is al door iemand anders opgepakt.')
-  },
-  /** Clubmanager of regio keurt de ruil goed: de dienst gaat naar de nieuwe medewerker. */
-  async ruilBeslis(c, b) {
-    if (!isId(b.id)) return nee('Onbekend verzoek.')
-    const { data } = await c.admin.from('pa_ruilverzoeken').select('dienst_id, naar_medewerker, status').eq('user_id', c.userId).eq('id', b.id).maybeSingle()
-    const r = data as { dienst_id: string; naar_medewerker: string | null; status: string } | null
-    if (!r) return nee('Onbekend verzoek.')
-    if (b.goed !== true) {
-      const { error } = await c.admin.from('pa_ruilverzoeken').update({ status: 'afgewezen', bijgewerkt_op: nu() }).eq('user_id', c.userId).eq('id', b.id)
-      return error ? nee(MISLUKT) : ok()
-    }
-    if (r.status !== 'overgenomen' || !r.naar_medewerker) return nee('Nog niemand heeft deze dienst overgenomen.')
-    const { error } = await c.admin.from('pa_diensten').update({ medewerker_id: r.naar_medewerker, bijgewerkt_op: nu() }).eq('user_id', c.userId).eq('id', r.dienst_id)
-    if (error) return nee(MISLUKT)
-    await c.admin.from('pa_ruilverzoeken').update({ status: 'goedgekeurd', bijgewerkt_op: nu() }).eq('user_id', c.userId).eq('id', b.id)
-    return ok()
+    return data?.length ? ok() : nee('Deze mededeling is al weg.')
   },
 }

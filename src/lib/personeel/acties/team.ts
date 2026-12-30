@@ -26,11 +26,12 @@ export const team: Record<string, Handler> = {
   /** Uit dienst: niet meer in te plannen; geplande diensten vanaf vandaag worden open. */
   async uitDienst(c, b) {
     if (!isId(b.id)) return nee('Onbekende medewerker.')
-    const { error } = await c.admin.from('pa_medewerkers').update({ actief: false, bijgewerkt_op: nu() }).eq('user_id', c.userId).eq('id', b.id)
+    const { data, error } = await c.admin.from('pa_medewerkers').update({ actief: false, bijgewerkt_op: nu() }).eq('user_id', c.userId).eq('id', b.id).select('id')
     if (error) return nee(MISLUKT)
-    await c.admin.from('pa_diensten').update({ medewerker_id: null, bijgewerkt_op: nu() })
+    if (data?.length !== 1) return nee('Deze medewerker bestaat niet meer.')
+    const { error: f } = await c.admin.from('pa_diensten').update({ medewerker_id: null, bijgewerkt_op: nu() })
       .eq('user_id', c.userId).eq('medewerker_id', b.id).gte('datum', dagSleutelNl(new Date())).eq('uur_status', 'gepland')
-    return ok()
+    return f ? nee('De medewerker is uit dienst, maar de geplande diensten staan nog op naam. Zet ze in het rooster open.') : ok()
   },
 }
 

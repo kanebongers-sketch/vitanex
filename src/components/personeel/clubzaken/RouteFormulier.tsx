@@ -35,6 +35,7 @@ export function RouteFormulier({ route, mensen }: Props) {
       </label>
       <fieldset className="pa-route-mensen">
         <legend>Mag afhandelen (naast jou)</legend>
+        {mensen.length === 0 ? <p className="ptd-hint">Nog geen clubmanagers of eigenaren. Voeg ze toe bij Team.</p> : null}
         {mensen.map((m) => (
           <label key={m.id} className="ptd-vink">
             <input type="checkbox" name="behandelaar" value={m.id} defaultChecked={route.behandelaars.includes(m.id)} /> {m.naam} <small>{m.rol}</small>

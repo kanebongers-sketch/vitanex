@@ -1,16 +1,16 @@
 'use client'
 
-import { feestdagOp } from '@/lib/personeel/feestdagen'
-
 import { Check } from 'lucide-react'
+import { feestdagOp } from '@/lib/personeel/feestdagen'
 import { MOMENT_LABEL, aanDeBeurt, kortWie, ritme, telGedaan, weekTeller, type Taak, type WeekTeller } from '@/lib/personeel/taken'
-import { dagKort, dagLang, klok } from '@/lib/personeel/taken-weergave'
+import { dagKort, dagLang, klok, wanneerTekst } from '@/lib/personeel/taken-weergave'
 import { useAfvinken } from './AfvinkContext'
 
 // Een lijst als raster, zoals het tabblad in de Excel van Budel en de takenlijst
 // in AI Your Gym: taken onder elkaar, de dagen naast elkaar. Een tik op een vakje
 // vinkt af (wie en hoe laat); nogmaals tikken haalt het weg. Dagen in de
-// toekomst zijn dicht; een vaste dag van een taak heeft een rand.
+// toekomst zijn dicht; een vaste dag van een taak heeft een rand. De kolom Week
+// telt altijd de hele week, ook als je maar een dag ziet.
 
 const STATUS: Record<WeekTeller['status'], string> = { gehaald: 'gehaald', bezig: 'nog te doen', achter: 'loopt achter', vrij: '' }
 
@@ -54,31 +54,32 @@ function Vakje({ taak, datum }: { taak: Taak; datum: string }) {
 
 function wanneer(t: Taak): string | null {
   const r = ritme(t)
-  if (r === 'vrij') return 'Indien nodig'
-  if (r === 'week') return `Minimaal ${t.minPerWeek}x per week`
-  if (t.dagen.length < 7) return `Op ${t.dagen.map((d) => ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'][d - 1]).join(', ')}`
+  if (r !== 'dag') return wanneerTekst(t)
+  if (t.dagen.length < 7) return `op ${wanneerTekst(t)}`
   return t.moment !== 'vrij' && t.moment !== 'afsluiten' ? MOMENT_LABEL[t.moment] : null
 }
 
-function Rij({ taak, dagen }: { taak: Taak; dagen: string[] }) {
+function Rij({ taak, dagen, week }: { taak: Taak; dagen: string[]; week: string[] }) {
   const { afvinkingen, vandaag } = useAfvinken()
-  const teller = weekTeller(taak, afvinkingen, dagen, vandaag)
+  const teller = weekTeller(taak, afvinkingen, week, vandaag)
   const extra = wanneer(taak)
   return (
     <tr className="pa-rasterrij" data-status={teller.status}>
       <th scope="row" className="pa-taaknaam">
         <span>{taak.titel}</span>
         {extra ? <small>{extra}</small> : null}
+        {taak.uitleg ? <details className="pa-uitleg"><summary>Uitleg<span className="sr-only"> bij {taak.titel}</span></summary><p>{taak.uitleg}</p></details> : null}
       </th>
       {dagen.map((d) => <Vakje key={d} taak={taak} datum={d} />)}
       <td className="pa-weekkolom">
-        {teller.minimum !== null && ritme(taak) === 'week' ? <Teller teller={teller} /> : <span className="pa-zacht">{telGedaan(taak.id, afvinkingen, dagen)}x</span>}
+        {teller.minimum !== null && ritme(taak) === 'week' ? <Teller teller={teller} /> : <span className="pa-zacht">{telGedaan(taak.id, afvinkingen, week)}x</span>}
       </td>
     </tr>
   )
 }
 
-export function TakenRaster({ titel, taken, dagen }: { titel: string; taken: Taak[]; dagen: string[] }) {
+/** `dagen` = de kolommen op het scherm, `week` = alle zeven dagen om te tellen. */
+export function TakenRaster({ titel, taken, dagen, week }: { titel: string; taken: Taak[]; dagen: string[]; week: string[] }) {
   const { vandaag } = useAfvinken()
   const kopId = `pa-raster-${titel.toLowerCase().replace(/[^a-z]+/g, '-')}`
   if (taken.length === 0) return null
@@ -100,7 +101,7 @@ export function TakenRaster({ titel, taken, dagen }: { titel: string; taken: Taa
             </tr>
           </thead>
           <tbody>
-            {taken.map((t) => <Rij key={t.id} taak={t} dagen={dagen} />)}
+            {taken.map((t) => <Rij key={t.id} taak={t} dagen={dagen} week={week} />)}
           </tbody>
         </table>
       </div>

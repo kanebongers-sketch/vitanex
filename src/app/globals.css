@@ -4759,11 +4759,7 @@ body {
 }
 
 /* ─── Personeelsapp, testomgeving (/testomgeving, opdracht Kane 29-12-2026) ─── */
-.lifeos-root.ff .pa-band { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 10px 14px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--brand) 55%, transparent); background: var(--brand-soft); font-size: 13.5px; color: var(--text-2); }
-.lifeos-root.ff .pa-band strong { color: var(--brand); font-family: var(--ff-kop); letter-spacing: 0.06em; text-transform: uppercase; }
-.lifeos-root.ff .pa-lagen { display: grid; gap: 6px; }
-.lifeos-root.ff .pa-rij, .lifeos-root.ff .pa-nav { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-.lifeos-root.ff .pa-nav { position: sticky; top: 64px; z-index: 30; padding: 8px 0; background: var(--bg-app); border-bottom: 1px solid var(--line); }
+.lifeos-root.ff .pa-rij { display: flex; flex-wrap: wrap; gap: 8px; }
 .lifeos-root.ff .pa-kaarten { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .lifeos-root.ff .pa-kaarten--klein { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .lifeos-root.ff .pa-kaart { display: grid; gap: 6px; height: 100%; padding: 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); color: var(--text-1); text-decoration: none; transition: border-color 160ms var(--ease); }
@@ -4777,8 +4773,6 @@ body {
 .lifeos-root.ff .pa-leeg p { margin: 0; }
 .lifeos-root.ff .pa-leeg .ptd-knop { justify-self: start; }
 /* Rooster (testomgeving) */
-.lifeos-root.ff .pa-band--demo { border-style: solid; border-color: var(--line-strong); background: var(--bg-card); }
-.lifeos-root.ff .pa-band--demo strong { color: var(--text-1); }
 .lifeos-root.ff .pa-kiezers { display: grid; gap: 10px; }
 .lifeos-root.ff .pa-weeknav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .lifeos-root.ff .pa-weeknav strong { font-family: var(--ff-kop); font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase; min-width: 80px; text-align: center; }
@@ -4797,7 +4791,7 @@ body {
 .lifeos-root.ff .pa-dienst-label { justify-self: start; font-size: 11.5px; font-weight: 600; color: var(--status-aandacht); }
 .lifeos-root.ff .pa-dienst--open { --pa-kleur: var(--status-aandacht); border-style: dashed; border-left-style: solid; }
 .lifeos-root.ff .pa-dienst--open strong { color: var(--status-aandacht); }
-.lifeos-root.ff .pa-dienst--afwezig { opacity: 0.7; }
+.lifeos-root.ff .pa-dienst--afwezig { background: transparent; }
 .lifeos-root.ff .pa-dienst--afwezig strong { text-decoration: line-through; }
 .lifeos-root.ff .pa-dienst--jij { border-color: color-mix(in srgb, var(--brand) 55%, transparent); background: var(--brand-soft); }
 .lifeos-root.ff .pa-tabelrand { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-card); }
@@ -4832,13 +4826,13 @@ body {
 .lifeos-root.ff .pa-blok strong { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lifeos-root.ff .pa-blok span, .lifeos-root.ff .pa-blok small { color: var(--text-2); font-size: 11px; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lifeos-root.ff .pa-blok--open { --pa-kleur: #8a8a90; background: color-mix(in srgb, #8a8a90 30%, var(--bg-card)); }
-.lifeos-root.ff .pa-blok--afwezig { opacity: 0.55; }
+.lifeos-root.ff .pa-blok--afwezig { background: color-mix(in srgb, var(--pa-kleur) 14%, var(--bg-card)); }
 .lifeos-root.ff .pa-blok--afwezig strong { text-decoration: line-through; }
 .lifeos-root.ff .pa-blok--jij { outline: 2px solid var(--brand); outline-offset: -2px; }
 .lifeos-root.ff .pa-blok--geen { --pa-kleur: var(--status-aandacht); background: color-mix(in srgb, var(--status-aandacht) 45%, var(--bg-card)); z-index: 1; }
 .lifeos-root.ff .pa-blok--mededeling { --pa-kleur: #5b6fc7; background: color-mix(in srgb, #5b6fc7 45%, var(--bg-card)); z-index: 1; }
-.lifeos-root.ff .pa-notitie { margin: 0; padding: 6px 10px; border-radius: 8px; font-size: 12.5px; border-left: 3px solid #5b6fc7; background: color-mix(in srgb, #5b6fc7 22%, var(--bg-app)); }
-.lifeos-root.ff .pa-notitie--geen { border-left-color: var(--status-aandacht); background: color-mix(in srgb, var(--status-aandacht) 22%, var(--bg-app)); }
+.lifeos-root.ff .pa-rooster-notitie { margin: 0; padding: 6px 10px; border-radius: 8px; font-size: 12.5px; border-left: 3px solid #5b6fc7; background: color-mix(in srgb, #5b6fc7 22%, var(--bg-app)); }
+.lifeos-root.ff .pa-rooster-notitie--geen { border-left-color: var(--status-aandacht); background: color-mix(in srgb, var(--status-aandacht) 22%, var(--bg-app)); }
 /* Kleur per medewerker (na .pa-dienst en .pa-blok, zodat hij wint) */
 .lifeos-root.ff .pa-kleur-amber { --pa-kleur: #e8a33f; }
 .lifeos-root.ff .pa-kleur-blauw { --pa-kleur: #6c9be0; }
@@ -4848,7 +4842,6 @@ body {
 .lifeos-root.ff .pa-kleur-geel { --pa-kleur: #e3cf5b; }
 .lifeos-root.ff .pa-kleur-lila { --pa-kleur: #a98ad8; }
 .lifeos-root.ff .pa-kleur-zand { --pa-kleur: #c9b28f; }
-.lifeos-root.ff .pa-actie { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin: 0 0 1.25rem; }
 /* Personeelsapp: formulieren en de intake (Inrichten, opdracht Kane 29-12-2026) */
 .lifeos-root.ff .pa-paneel { display: grid; gap: 14px; padding: 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); }
 .lifeos-root.ff .pa-paneel h2 { margin: 0; font-size: 20px; }
@@ -4958,7 +4951,7 @@ body {
 .lifeos-root.ff .pa-vest-cijfers { display: flex; gap: 16px; font-size: 13.5px; color: var(--text-2); }
 .lifeos-root.ff .pa-vest-cijfers span { display: inline-flex; align-items: center; gap: 6px; }
 .lifeos-root.ff .pa-vest-kaart > span:last-child { font-size: 13px; }
-.lifeos-root.ff .pa-vest-detail { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.lifeos-root.ff .pa-vest-detail { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 .lifeos-root.ff .pa-feiten { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 10px; }
 .lifeos-root.ff .pa-feiten li { display: flex; align-items: center; gap: 10px; color: var(--text-2); }
 .lifeos-root.ff .pa-feiten svg { color: var(--brand); flex-shrink: 0; }
@@ -5004,7 +4997,7 @@ body {
 /* Personeelsapp: vandaag */
 .lifeos-root.ff .pa-voortgang { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--text-3) 25%, transparent); overflow: hidden; }
 .lifeos-root.ff .pa-voortgang span { display: block; height: 100%; background: var(--brand); transform-origin: left; transition: transform .4s cubic-bezier(.16,1,.3,1); }
-.lifeos-root.ff .pa-vandaag-twee { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.lifeos-root.ff .pa-vandaag-twee { display: grid; gap: 16px; align-items: stretch; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 .lifeos-root.ff .pa-vandaag-twee .ptd-knop { justify-self: start; display: inline-flex; align-items: center; gap: 8px; }
 .lifeos-root.ff .pa-groot { margin: 0; font-family: var(--ff-barlow); font-size: 48px; line-height: 1; }
 .lifeos-root.ff .pa-groot small { font-family: inherit; font-size: 18px; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; }
@@ -5028,7 +5021,7 @@ body {
 .lifeos-root.ff .pa-notitie-balk { justify-content: space-between; align-items: center; }
 .lifeos-root.ff .pa-zoek { flex: 1 1 260px; max-width: 520px; }
 .lifeos-root.ff .pa-zoek .ptd-invoer { width: 100%; }
-.lifeos-root.ff .pa-notities { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.lifeos-root.ff .pa-notities { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
 .lifeos-root.ff .pa-notitie { display: grid; gap: 8px; height: 100%; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); color: inherit; text-decoration: none; transition: border-color .15s ease, transform .15s ease; }
 .lifeos-root.ff .pa-notitie:hover { border-color: var(--brand); transform: translateY(-1px); }
 .lifeos-root.ff .pa-notitie:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
@@ -5050,8 +5043,151 @@ body {
 .lifeos-root.ff .pa-tegel-link { color: inherit; text-decoration: none; border-radius: 16px; }
 .lifeos-root.ff .pa-tegel-link[aria-current="true"] .ptd-tegel { border-color: var(--brand); }
 .lifeos-root.ff .pa-tegel-link:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.lifeos-root.ff .pa-routes { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.lifeos-root.ff .pa-routes { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
 .lifeos-root.ff .pa-route h3 { margin: 0; }
 .lifeos-root.ff .pa-route-mensen { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 220px; overflow-y: auto; }
 .lifeos-root.ff .pa-route-mensen legend { font-size: 13px; color: var(--text-3); margin-bottom: 6px; }
 .lifeos-root.ff .pa-route-mensen small { color: var(--text-3); }
+/* ─── Personeelsapp: schil (.pa-app = de layout en het inlogscherm van de personeelsapp) ─── */
+/* Kolommen mogen krimpen: een brede tabel schuift in zijn eigen vak, nooit de hele pagina. */
+.lifeos-root.ff.pa-app .ptd, .lifeos-root.ff.pa-app .ptd-sectie, .lifeos-root.ff.pa-app .pa-paneel:not(.ptd-form), .lifeos-root.ff.pa-app .pa-raster-blok { grid-template-columns: minmax(0, 1fr); }
+.lifeos-root.ff.pa-app .ff-balk-rechts { min-width: 0; }
+.lifeos-root.ff.pa-app .ff-logo { flex: none; }
+.lifeos-root.ff.pa-app .ff-wie { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lifeos-root.ff.pa-app .ff-lifeos { flex: none; }
+.lifeos-root.ff.pa-app .ptd-tegel { align-content: start; }
+.lifeos-root.ff.pa-app .ptd-tegel .ptd-uitleg { color: var(--text-3); }
+.lifeos-root.ff.pa-app .ff-voet { color: var(--text-3); }
+.lifeos-root.ff.pa-app .ptd-hint { font-size: 13.5px; }
+.lifeos-root.ff.pa-app [aria-disabled='true'] { opacity: 0.6; cursor: default; }
+/* De kop is klein op elke werkpagina; alleen Vandaag houdt de grote foto. */
+.lifeos-root.ff.pa-app .ff-hero h1 { font-size: clamp(28px, 8vw, 40px); overflow-wrap: anywhere; }
+.lifeos-root.ff.pa-app .pa-hero-vandaag .ff-hero h1 { font-size: clamp(40px, 11vw, 56px); }
+.lifeos-root.ff.pa-app .pa-datum::first-letter { text-transform: uppercase; }
+@media (max-width: 899px) {
+  .lifeos-root.ff.pa-app .ff-hero { min-height: 112px; margin-bottom: 0; }
+  .lifeos-root.ff.pa-app .pa-hero-vandaag .ff-hero { min-height: 180px; }
+  /* Kleine kop: de tekst vult bijna de hele foto, dus de foto donkerder. */
+  .lifeos-root.ff.pa-app .ff-hero::after { background: linear-gradient(180deg, color-mix(in srgb, var(--bg-app) 80%, transparent) 0%, color-mix(in srgb, var(--bg-app) 92%, transparent) 100%); }
+  .lifeos-root.ff.pa-app .pa-hero-vandaag .ff-hero::after { background: linear-gradient(180deg, color-mix(in srgb, var(--bg-app) 20%, transparent) 0%, color-mix(in srgb, var(--bg-app) 80%, transparent) 40%, color-mix(in srgb, var(--bg-app) 95%, transparent) 100%); }
+  .lifeos-root.ff.pa-app .ff-boventitel { letter-spacing: 0.12em; }
+}
+/* Navigatie: telefoon onderin met Meer, vanaf 820px een rij bovenaan, vanaf 1180px alles naast elkaar. */
+.lifeos-root.ff .pa-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 6px 6px max(8px, env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--bg-app) 95%, transparent); backdrop-filter: blur(16px); border-top: 1px solid var(--line); }
+.lifeos-root.ff .pa-tabs--leeg { min-height: 67px; }
+.lifeos-root.ff .pa-tabs > a, .lifeos-root.ff .pa-meer > summary { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 52px; padding: 4px 1px; border-radius: 10px; list-style: none; cursor: pointer; text-decoration: none; white-space: nowrap; color: var(--text-3); font-family: var(--ff-kop); font-size: clamp(11px, 3.3vw, 12.5px); font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; transition: color 160ms var(--ease), background-color 160ms var(--ease); }
+.lifeos-root.ff .pa-meer > summary::-webkit-details-marker { display: none; }
+.lifeos-root.ff .pa-tabs > a svg, .lifeos-root.ff .pa-meer > summary svg { width: 22px; height: 22px; }
+.lifeos-root.ff .pa-tabs > a:hover, .lifeos-root.ff .pa-meer > summary:hover, .lifeos-root.ff .pa-meer[open] > summary { color: var(--text-1); }
+.lifeos-root.ff .pa-tabs > a[aria-current='page'], .lifeos-root.ff .pa-meer > summary[data-actief] { color: var(--brand); }
+.lifeos-root.ff .pa-tabs a:focus-visible, .lifeos-root.ff .pa-meer > summary:focus-visible, .lifeos-root.ff .pa-meer-knop:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.lifeos-root.ff .pa-tabs > .pa-tab-breed, .lifeos-root.ff .pa-meer-lang, .lifeos-root.ff .pa-meer-weg { display: none; }
+.lifeos-root.ff .pa-meer-paneel { position: fixed; left: 8px; right: 8px; bottom: calc(74px + env(safe-area-inset-bottom)); display: grid; gap: 2px; max-height: calc(100dvh - 160px); overflow-y: auto; overscroll-behavior: contain; padding: 6px; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--bg-card); box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.45); }
+.lifeos-root.ff .pa-meer-paneel > a, .lifeos-root.ff .pa-meer-knop { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 10px 12px; border: 0; border-radius: 10px; background: none; color: var(--text-1); font: inherit; font-size: 16px; font-weight: 500; text-align: left; text-decoration: none; cursor: pointer; }
+.lifeos-root.ff .pa-meer-paneel svg { flex: none; width: 20px; height: 20px; color: var(--text-3); }
+.lifeos-root.ff .pa-meer-paneel > a:hover, .lifeos-root.ff .pa-meer-knop:hover { background: var(--bg-raised); }
+.lifeos-root.ff .pa-meer-paneel > a[aria-current='page'], .lifeos-root.ff .pa-meer-paneel > a[aria-current='page'] svg { color: var(--brand); }
+.lifeos-root.ff .pa-meer-paneel > a[aria-current='page'] { background: var(--brand-soft); }
+.lifeos-root.ff .pa-tab-paneel + .pa-meer-knop { border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; }
+@media (min-width: 820px) {
+  .lifeos-root.ff .pa-tabs { position: sticky; top: 64px; bottom: auto; padding: 4px; border: 1px solid var(--line); border-radius: 14px; }
+  .lifeos-root.ff .pa-tabs--leeg { min-height: 54px; }
+  /* Vult de strook tussen balk en tabs, zodat inhoud daar niet doorschemert. */
+  .lifeos-root.ff .pa-tabs::before { content: ''; position: absolute; left: -2px; right: -2px; bottom: 100%; height: 16px; background: var(--bg-app); pointer-events: none; }
+  .lifeos-root.ff .pa-tabs > a, .lifeos-root.ff .pa-meer > summary { grid-auto-flow: column; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 4px 10px; font-size: 15px; }
+  .lifeos-root.ff .pa-tabs > a svg, .lifeos-root.ff .pa-meer > summary svg { width: 18px; height: 18px; }
+  .lifeos-root.ff .pa-tabs > a[aria-current='page'], .lifeos-root.ff .pa-meer > summary[data-actief] { background: var(--brand-soft); }
+  .lifeos-root.ff .pa-meer { position: relative; }
+  .lifeos-root.ff .pa-meer-paneel { position: absolute; left: auto; right: 0; bottom: auto; top: calc(100% + 8px); width: 280px; box-shadow: 0 16px 32px rgba(0, 0, 0, 0.45); }
+}
+@media (min-width: 1180px) {
+  .lifeos-root.ff .pa-tabs { grid-auto-columns: auto; }
+  .lifeos-root.ff .pa-tabs > .pa-tab-breed { display: grid; }
+  .lifeos-root.ff .pa-meer--smal, .lifeos-root.ff .pa-meer-paneel > .pa-tab-paneel, .lifeos-root.ff .pa-meer-kort { display: none; }
+  .lifeos-root.ff .pa-meer-lang { display: inline; }
+  .lifeos-root.ff .pa-meer > summary[data-actief] { color: var(--text-3); background: none; }
+  .lifeos-root.ff .pa-tab-paneel + .pa-meer-knop { border-top: 0; border-radius: 10px; }
+}
+/* Twaalf onderdelen op een gewone laptop: dan zonder iconen, zodat elke naam past. */
+@media (min-width: 1180px) and (max-width: 1439px) { .lifeos-root.ff .pa-tabs:has(> a:nth-of-type(10)) > a svg { display: none; } }
+@media (max-width: 359px) { .lifeos-root.ff .pa-tabs { padding-left: 2px; padding-right: 2px; } .lifeos-root.ff .pa-tabs > a, .lifeos-root.ff .pa-meer > summary { letter-spacing: 0; padding-left: 0; padding-right: 0; } }
+/* Club kiezen en "Bekijk als": een regel hoog. */
+.lifeos-root.ff .pa-kiesbalk { display: flex; align-items: end; gap: 10px; }
+.lifeos-root.ff .pa-kies { display: grid; gap: 4px; flex: 1 1 0; min-width: 0; }
+.lifeos-root.ff .pa-kies > span { font-size: 12.5px; font-weight: 600; color: var(--text-3); }
+.lifeos-root.ff .pa-kies select { padding: 8px 10px; text-overflow: ellipsis; }
+.lifeos-root.ff .pa-kies--test select { border-style: dashed; border-color: color-mix(in srgb, var(--brand) 55%, transparent); }
+.lifeos-root.ff .pa-club-breed { display: none; }
+@media (min-width: 820px) {
+  .lifeos-root.ff .pa-kiesbalk { align-items: center; justify-content: space-between; }
+  .lifeos-root.ff .pa-club-smal { display: none; }
+  .lifeos-root.ff .pa-club-breed { display: flex; flex-wrap: wrap; gap: 8px; }
+  .lifeos-root.ff .pa-kies--test { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; margin-left: auto; }
+  .lifeos-root.ff .pa-kies--test > span { white-space: nowrap; }
+}
+/* Bevestigen op dezelfde plek (BevestigKnop) */
+.lifeos-root.ff .pa-bevestig { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; max-width: 100%; padding: 8px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--status-aandacht) 45%, var(--line)); background: var(--bg-raised); color: var(--text-1); font-size: 14px; line-height: 1.4; }
+.lifeos-root.ff .pa-bevestig-knoppen { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+.lifeos-root.ff .pa-bevestig .ptd-chip { color: var(--text-1); border-color: var(--line-strong); }
+.lifeos-root.ff .pa-bevestig .pa-bevestig-ja { color: var(--status-aandacht); border-color: color-mix(in srgb, var(--status-aandacht) 60%, transparent); }
+/* Melding over de hele pagina (fout, niet gevonden) en het skelet */
+.lifeos-root.ff .pa-melding { display: grid; justify-items: start; gap: 12px; max-width: 560px; padding: 24px 20px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); }
+.lifeos-root.ff .pa-melding h1 { margin: 0; font-size: 26px; line-height: 1.15; }
+.lifeos-root.ff .pa-melding p { margin: 0; color: var(--text-2); line-height: 1.55; }
+.lifeos-root.ff .pa-skelet-kop { height: 112px; }
+/* Inloggen */
+.lifeos-root.ff .pa-inlog { gap: 18px; padding: 22px 20px; border-color: var(--line); }
+.lifeos-root.ff .pa-inlog h2 { margin: 0; font-size: 24px; line-height: 1.15; }
+.lifeos-root.ff .pa-inlog .ptd-veld > label { font-size: 14px; color: var(--text-2); }
+.lifeos-root.ff .pa-inlog .ptd-fout { margin: 0; font-size: 14px; line-height: 1.45; }
+.lifeos-root.ff .pa-inlog .ptd-invoer { min-height: 48px; }
+.lifeos-root.ff .pa-inlog .ptd-invoer[aria-invalid='true'] { border-color: var(--status-aandacht); }
+.lifeos-root.ff .pa-inlog .ptd-invoer[readonly] { background: transparent; color: var(--text-2); }
+.lifeos-root.ff .pa-inlog .ptd-knop--primair { min-height: 48px; flex: 1 1 100%; }
+.lifeos-root.ff .pa-wachtwoord { position: relative; }
+.lifeos-root.ff .pa-wachtwoord .ptd-invoer { padding-right: 52px; }
+.lifeos-root.ff .pa-wachtwoord-toon { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 10px; background: none; color: var(--text-3); cursor: pointer; }
+.lifeos-root.ff .pa-wachtwoord-toon:hover, .lifeos-root.ff .pa-wachtwoord-toon[aria-pressed='true'] { color: var(--text-1); }
+.lifeos-root.ff .pa-wachtwoord-toon:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.lifeos-root.ff .pa-eisen { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; color: var(--text-3); }
+.lifeos-root.ff .pa-eisen li { display: flex; align-items: center; gap: 8px; }
+.lifeos-root.ff .pa-eisen li[data-ok] { color: var(--brand); }
+.lifeos-root.ff .pa-eisen svg { flex: none; }
+/* Uitnodigen (AccountKnop): de knop rechts, een link om door te sturen op een eigen regel. */
+.lifeos-root.ff .pa-account { display: grid; justify-items: end; gap: 8px; min-width: 0; }
+.lifeos-root.ff .pa-account p { margin: 0; }
+.lifeos-root.ff .pa-account > div { display: grid; justify-items: start; gap: 8px; width: min(100%, 340px); }
+.lifeos-root.ff .pa-account .ptd-invoer { font-size: 16px; text-overflow: ellipsis; }
+/* Beheer */
+.lifeos-root.ff .pa-kop-kort { display: none; }
+@media (max-width: 699px) {
+  .lifeos-root.ff .pa-kop-lang { display: none; }
+  .lifeos-root.ff .pa-kop-kort { display: inline; }
+  .lifeos-root.ff .pa-rechten { table-layout: fixed; }
+  .lifeos-root.ff .pa-tabel-wrap { padding: 4px 6px; }
+  .lifeos-root.ff .pa-rechten th:first-child { width: 32%; }
+  .lifeos-root.ff .pa-rechten tbody th { padding-left: 4px; font-size: 14px; }
+  .lifeos-root.ff .pa-rechten thead th { padding: 8px 0; font-size: 11.5px; letter-spacing: 0; text-transform: none; }
+  .lifeos-root.ff .pa-account { width: 100%; justify-items: start; }
+  .lifeos-root.ff .pa-account > div { width: 100%; }
+}
+@media (min-width: 900px) { .lifeos-root.ff .pa-beheer-lijst { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); } }
+/* Vandaag */
+.lifeos-root.ff .pa-vandaag-twee > .pa-paneel { align-content: start; }
+.lifeos-root.ff .pa-vandaag-twee .pa-paneel > p:not([class]) { margin: 0; color: var(--text-2); line-height: 1.5; }
+.lifeos-root.ff .pa-eigen { border-color: color-mix(in srgb, var(--brand) 50%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--brand) 12%, var(--bg-card)), var(--bg-card) 60%); }
+.lifeos-root.ff .pa-eigen .pa-groot { font-size: clamp(30px, 9.5vw, 44px); font-variant-numeric: tabular-nums; }
+.lifeos-root.ff .pa-eigen-waar { margin: 0; color: var(--text-2); }
+.lifeos-root.ff .pa-eigen-waar::first-letter { text-transform: uppercase; }
+.lifeos-root.ff .pa-mededelingen h2 { margin: 0; font-size: 17px; }
+.lifeos-root.ff .pa-mededelingen p { line-height: 1.5; overflow-wrap: anywhere; }
+.lifeos-root.ff .pa-tegel-link { display: grid; }
+/* Aanraken: elk tikvlak minstens 44px. */
+@media (pointer: coarse) {
+  .lifeos-root.ff.pa-app .ptd-chip, .lifeos-root.ff.pa-app .ptd-knop, .lifeos-root.ff.pa-app .ptd-tekstknop, .lifeos-root.ff.pa-app .ff-lifeos { min-height: 44px; }
+  .lifeos-root.ff.pa-app .ptd-tekstknop { display: inline-flex; align-items: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lifeos-root.ff .pa-tabs > a, .lifeos-root.ff .pa-meer > summary, .lifeos-root.ff .pa-kaart, .lifeos-root.ff .pa-vest-kaart, .lifeos-root.ff .pa-notitie, .lifeos-root.ff .pa-protocol-rij { transition: none; }
+  .lifeos-root.ff .pa-vest-kaart:hover, .lifeos-root.ff .pa-notitie:hover { transform: none; }
+}

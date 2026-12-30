@@ -1,37 +1,41 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
-import { ArrowRight } from 'lucide-react'
 import { openPagina, type PaginaProps } from '@/lib/personeel/pagina'
+import { wieBenJij } from '@/lib/personeel/afscherming'
 import { appPad } from '@/lib/personeel/paden'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
-import { dagSleutelNl } from '@/lib/lifeos/leads/leads'
-import { LAAG_LABEL, LAAG_UITLEG, ONDERDEEL, onderdelenVan } from '@/lib/personeel/lagen'
-import { VESTIGINGEN, VESTIGING_LABEL, isPremium, type Vestiging } from '@/lib/personeel/vestigingen'
+import type { Onderdeel } from '@/lib/personeel/lagen'
+import { VESTIGING_LABEL, type Vestiging } from '@/lib/personeel/vestigingen'
 import { haalRooster, type Medewerker } from '@/lib/personeel/rooster-opslag'
-import { isOpen, type WeekDienst } from '@/lib/personeel/rooster'
-import { afsluitStand, moetVandaag, takenVanVandaag, type Afvinking, type Taak } from '@/lib/personeel/taken'
+import { isAfwezig, isOpen, type WeekDienst } from '@/lib/personeel/rooster'
+import { afsluitStand, moetVandaag, takenDag, takenVanVandaag, type Afvinking, type Taak } from '@/lib/personeel/taken'
 import { haalAfvinkingen, haalTaken } from '@/lib/personeel/taken-opslag'
 import { haalAfwezigheid } from '@/lib/personeel/afwezig-opslag'
 import { deelIn, vanVestiging } from '@/lib/personeel/afwezig'
-import { dagenVanWeek, maandagVan, plusDagen } from '@/lib/personeel/tijd'
+import { dagenVanWeek, maandagVan, nlDelen, plusDagen } from '@/lib/personeel/tijd'
 import { dagLang } from '@/lib/personeel/taken-weergave'
 import { feestdagOp, komendeFeestdagen } from '@/lib/personeel/feestdagen'
 import { BelClubmanager } from '@/components/personeel/afwezig/BelClubmanager'
 import { Schil } from '@/components/personeel/Schil'
+import { Verversen } from '@/components/personeel/Verversen'
+import { EigenDienst, Mededelingen, PerVestiging, TakenPaneel, WieWerkt, type Stand } from '@/components/personeel/VandaagDelen'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 
-// /testomgeving (alle clubs) en /testomgeving/<club>: Vandaag. De stand van nu uit de eigen gegevens: wie werkt er,
-// open diensten, taken die vandaag nog moeten, ziek en verlof.
+// /testomgeving (alle clubs) en /testomgeving/<club>: Vandaag, uit de eigen
+// gegevens. De volgorde volgt het werk: een trainer ziet eerst de eigen dienst,
+// de clubcomputer eerst de taken, de leiding eerst de cijfers. Alleen de leiding
+// ziet hoeveel mensen er ziek zijn.
 
 export const metadata: Metadata = { title: 'Vandaag' }
 
-interface Stand { werk: WeekDienst[]; open: number; nog: number; af: number; totaal: number; afsluit: { klaar: number; totaal: number } }
+/** Hoe ver een trainer vooruit kijkt voor de volgende dienst. */
+const VOORUIT = 14
 
-function standVan(v: Vestiging | null, diensten: readonly WeekDienst[], taken: readonly Taak[], vinkjes: readonly Afvinking[], week: readonly string[], vandaag: string): Stand {
-  const hier = diensten.filter((d) => d.datum === vandaag && (!v || d.vestiging === v) && d.uursoort === 'werk')
-  const t = takenVanVandaag(taken.filter((x) => !v || x.vestiging === v), vinkjes, week, vandaag)
+function standVan(v: Vestiging | null, diensten: readonly WeekDienst[], taken: readonly Taak[], vinkjes: readonly Afvinking[], dag: string, vandaag: string): Stand {
+  const hier = diensten.filter((d) => d.datum === vandaag && (!v || d.vestiging === v) && !isAfwezig(d))
+  const t = takenVanVandaag(taken.filter((x) => !v || x.vestiging === v), vinkjes, dagenVanWeek(maandagVan(dag)), dag)
   const verplicht = t.filter((i) => i.soort === 'verplicht')
   return {
     werk: hier.filter((d) => !isOpen(d)).sort((a, b) => a.begin.localeCompare(b.begin)),
@@ -43,132 +47,103 @@ function standVan(v: Vestiging | null, diensten: readonly WeekDienst[], taken: r
   }
 }
 
-function Voortgang({ af, totaal }: { af: number; totaal: number }) {
-  const pct = totaal === 0 ? 0 : Math.round((af / totaal) * 100)
-  return (
-    <div className="pa-voortgang" role="img" aria-label={`${af} van ${totaal} taken af`}>
-      <span style={{ transform: `scaleX(${pct / 100})` }} />
-    </div>
-  )
+function LinkTegel({ naar, club, ...tegel }: { naar: Onderdeel; club: Vestiging | null; getal: string; label: string; uitleg: string; accent?: boolean }) {
+  return <Link className="pa-tegel-link" href={appPad(naar, club)}><Tegel {...tegel} /></Link>
 }
 
 export default async function TestVandaag(props: PaginaProps) {
-  const { toegang, laag, club, vestiging } = await openPagina(props, null)
-  const onderdelen = onderdelenVan(laag)
-  const vandaag = dagSleutelNl(new Date())
-  const week = dagenVanWeek(maandagVan(vandaag))
+  const { toegang, sessie, laag, club, vestiging } = await openPagina(props, null)
+  const moment = new Date()
+  const { datum: vandaag, tijd: nu } = nlDelen(moment)
+  // Na middernacht hoort de takenlijst nog bij de avond ervoor, net als op de pagina Taken.
+  const dag = takenDag(moment)
+  const week = dagenVanWeek(maandagVan(dag))
+  const trainer = laag === 'trainer'
+  const leiding = laag === 'regio' || laag === 'clubmanager'
   const admin = createLifeosAdminClient()
   const uid = lifeosUserId()
   const [rooster, taken, afw] = await Promise.all([
-    haalRooster(admin, uid, vandaag, plusDagen(vandaag, 1), vestiging), haalTaken(admin, uid, vestiging), haalAfwezigheid(admin, uid, vandaag),
+    // Een trainer kan ook in een andere club staan; daarvan blijft hieronder alleen de eigen dienst over.
+    haalRooster(admin, uid, vandaag, plusDagen(vandaag, trainer ? VOORUIT : 1), trainer ? null : vestiging),
+    haalTaken(admin, uid, vestiging),
+    leiding ? haalAfwezigheid(admin, uid, vandaag) : [],
   ])
   const vinkjes = taken ? await haalAfvinkingen(admin, uid, taken, week[0], week[6]) : null
   if (!rooster || !taken || !vinkjes || !afw) {
     return <Schil toegang={toegang} actief={null} club={club}><Foutmelding bericht="Vandaag kon niet geladen worden. Vernieuw de pagina." /></Schil>
   }
-  const mensen = new Map<string, Medewerker>(rooster.medewerkers.map((m) => [m.id, m]))
-  const totaal = standVan(vestiging, rooster.diensten, taken, vinkjes, week, vandaag)
-  const indeling = deelIn(vanVestiging(afw, rooster.medewerkers, vestiging), vandaag)
-  const mededelingen = rooster.notities.filter((n) => n.datum === vandaag && n.soort === 'mededeling' && (!vestiging || n.vestiging === vestiging))
+
+  const team = rooster.medewerkers
+  const mensen = new Map<string, Medewerker>(team.map((m) => [m.id, m]))
+  const vanClub = team.filter((m) => m.laag !== 'eigenaar' && vestiging !== null && m.vestigingen.includes(vestiging))
+  const metDienst = vanClub.filter((m) => rooster.diensten.some((d) => d.medewerkerId === m.id))
+  const wie = trainer ? wieBenJij(sessie, [...metDienst, ...vanClub].map((m) => m.id), null) : null
+  const eigen = wie === null ? [] : rooster.diensten
+    .filter((d) => d.medewerkerId === wie && !isAfwezig(d) && (d.datum > vandaag || d.eind > nu))
+    .sort((a, b) => a.datum.localeCompare(b.datum) || a.begin.localeCompare(b.begin))
+
+  const van = (v: Vestiging | null) => standVan(v, rooster.diensten, taken, vinkjes, dag, vandaag)
+  const stand = van(vestiging)
+  const indeling = deelIn(vanVestiging(afw, team, vestiging), vandaag)
+  // Een mededeling voor een persoon ziet alleen die persoon zelf en de leiding.
+  const mededelingen = rooster.notities.filter((n) => n.datum === vandaag && n.soort === 'mededeling' && (!vestiging || n.vestiging === vestiging)
+    && (leiding || n.medewerkerId === null || n.medewerkerId === wie))
+  const feestdag = feestdagOp(vandaag)
+
+  const mededelingBlok = <Mededelingen lijst={mededelingen} metClub={vestiging === null} />
+  const tegels = (
+    <div className="ptd-tegels">
+      <LinkTegel naar="rooster" club={vestiging} getal={String(stand.werk.length)} label="Diensten" uitleg="ingepland vandaag" />
+      <LinkTegel naar="rooster" club={vestiging} getal={String(stand.open)} label="Open diensten" uitleg={stand.open > 0 ? 'nog niemand ingepland' : 'geen vandaag'} accent={stand.open > 0} />
+      <LinkTegel naar="taken" club={vestiging} getal={String(stand.nog)} label="Taken nog vandaag" uitleg={stand.totaal > 0 ? `${stand.af} van ${stand.totaal} af` : 'geen verplichte taken'} accent={stand.nog > 0} />
+      <LinkTegel naar="afwezig" club={vestiging} getal={String(indeling.ziek.length)} label="Ziek" uitleg={indeling.aanvragen.length > 0 ? `${indeling.aanvragen.length} verlof wacht op besluit` : 'nu gemeld'} />
+    </div>
+  )
 
   return (
     <Schil toegang={toegang} actief={null} club={club}>
-      <FfHero beeld="team" boventitel={`${dagLang(vandaag)}${feestdagOp(vandaag) ? ` · ${feestdagOp(vandaag)}` : ''} · ${vestiging ? VESTIGING_LABEL[vestiging] : 'Alle vestigingen'}`} titel="Vandaag">
-        {laag === 'regio' && vestiging ? null : <p className="ff-hero-sub">{LAAG_UITLEG[laag]}</p>}
-      </FfHero>
-
-      {vestiging && (laag === 'trainer' || laag === 'clubcomputer') ? (
-        <BelClubmanager vestiging={VESTIGING_LABEL[vestiging]}
-          managers={rooster.medewerkers.filter((m) => m.actief && m.laag === 'clubmanager' && m.vestigingen.includes(vestiging)).map((m) => ({ id: m.id, naam: m.naam, telefoon: m.telefoon }))} />
-      ) : null}
-
-      <div className="ptd-tegels">
-        <Tegel getal={String(totaal.werk.length)} label="Werken vandaag" uitleg="ingeplande diensten" />
-        <Tegel getal={String(totaal.open)} label="Open diensten" uitleg={totaal.open > 0 ? 'nog niemand ingepland' : 'alles bezet'} accent={totaal.open > 0} />
-        <Tegel getal={String(totaal.nog)} label="Taken nog vandaag" uitleg={`${totaal.af} van ${totaal.totaal} af`} accent={totaal.nog > 0} />
-        <Tegel getal={String(indeling.ziek.length)} label="Ziek" uitleg={indeling.aanvragen.length > 0 ? `${indeling.aanvragen.length} verlof wacht op besluit` : 'nu gemeld'} />
+      <Verversen />
+      <div className="pa-hero-vandaag">
+        <FfHero beeld="team" boventitel={vestiging ? VESTIGING_LABEL[vestiging] : 'Alle vestigingen'} titel="Vandaag">
+          <p className="ff-hero-sub pa-datum">{dagLang(vandaag)}{feestdag ? `, ${feestdag}` : ''}</p>
+        </FfHero>
       </div>
 
-      {mededelingen.length > 0 ? (
-        <section className="pa-mededelingen" aria-label="Mededelingen van vandaag">
-          {mededelingen.map((n) => <p key={n.id}><strong>{vestiging === null ? `${VESTIGING_LABEL[n.vestiging]}: ` : ''}</strong>{n.van ? `${n.van} ` : ''}{n.tekst}</p>)}
-        </section>
-      ) : null}
-
       {vestiging === null ? (
-        <section className="ptd-sectie" aria-labelledby="pa-vandaag-vest">
-          <div className="ptd-sectiekop"><h2 id="pa-vandaag-vest">Per vestiging</h2><span>klik voor de club</span></div>
-          <ul className="pa-vest-kaarten">
-            {VESTIGINGEN.map((v) => {
-              const s = standVan(v, rooster.diensten, taken, vinkjes, week, vandaag)
-              const ziek = vanVestiging(indeling.ziek, rooster.medewerkers, v).length
-              return (
-                <li key={v}>
-                  <Link href={appPad(null, v)} className={`pa-vest-kaart${isPremium(v) ? ' is-premium' : ''}`}>
-                    <span className="pa-vest-soort">{isPremium(v) ? 'Premium' : 'Basic'}</span>
-                    <strong>{VESTIGING_LABEL[v]}</strong>
-                    <Voortgang af={s.af} totaal={s.totaal} />
-                    <span className="pa-vest-vandaag">{s.totaal === 0 ? 'Geen taken vandaag' : `${s.af} van ${s.totaal} taken af · nog ${s.nog}`}</span>
-                    <span className="pa-vest-cijfers">
-                      <span>{s.werk.length} aan het werk</span>
-                      {s.open > 0 ? <span className="pa-status-open">{s.open} open</span> : null}
-                      {ziek > 0 ? <span className="pa-status-open">{ziek} ziek</span> : null}
-                    </span>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
+        <>
+          {tegels}
+          {mededelingBlok}
+          <PerVestiging standVan={van} ziekIn={(v) => vanVestiging(indeling.ziek, team, v).length} />
+        </>
+      ) : trainer ? (
+        <>
+          <div className="pa-vandaag-twee">
+            <EigenDienst diensten={eigen} vandaag={vandaag} vestiging={vestiging} voorbeeld={sessie.test && wie ? mensen.get(wie)?.naam ?? null : null} />
+            <TakenPaneel stand={stand} vestiging={vestiging} />
+          </div>
+          {mededelingBlok}
+        </>
       ) : (
-        <div className="pa-vandaag-twee">
-          <section className="pa-paneel" aria-labelledby="pa-vandaag-taken">
-            <h2 id="pa-vandaag-taken">Taken</h2>
-            <Voortgang af={totaal.af} totaal={totaal.totaal} />
-            <p className="pa-groot">{totaal.af} <small>van {totaal.totaal} af</small></p>
-            <p className="ptd-meta">{totaal.nog === 0 ? 'Alles wat vandaag moet is gedaan.' : `Nog ${totaal.nog} ${totaal.nog === 1 ? 'taak' : 'taken'} die vandaag moeten.`}{totaal.afsluit.totaal > 0 ? ` Afsluitronde ${totaal.afsluit.klaar} van ${totaal.afsluit.totaal}.` : ''}</p>
-            <Link className="ptd-knop ptd-knop--primair" href={appPad('taken', vestiging)}>Naar de takenlijst <ArrowRight aria-hidden size={16} /></Link>
-          </section>
-          <section className="pa-paneel" aria-labelledby="pa-vandaag-wie">
-            <h2 id="pa-vandaag-wie">Wie werkt er</h2>
-            {totaal.werk.length === 0 ? <p className="ptd-hint">Nog niemand ingepland vandaag.</p> : (
-              <ul className="pa-mensen pa-mensen--klein">
-                {totaal.werk.map((d) => {
-                  const m = d.medewerkerId ? mensen.get(d.medewerkerId) : undefined
-                  return (
-                    <li key={d.id} className={`pa-mens pa-kleur-${m?.kleur ?? 'zand'}`}>
-                      <span className="pa-mens-stip" aria-hidden />
-                      <div className="pa-mens-tekst"><strong>{m?.naam ?? 'Onbekend'}</strong><span>{d.begin} – {d.eind}</span></div>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-            {totaal.open > 0 ? <p className="pa-status-open">{totaal.open} open {totaal.open === 1 ? 'dienst' : 'diensten'} vandaag</p> : null}
-            <Link className="ptd-knop" href={appPad('rooster', vestiging)}>Naar het rooster</Link>
-          </section>
-        </div>
+        <>
+          {leiding ? tegels : null}
+          {mededelingBlok}
+          <div className="pa-vandaag-twee">
+            <TakenPaneel stand={stand} vestiging={vestiging} />
+            <WieWerkt stand={stand} mensen={mensen} vestiging={vestiging} />
+          </div>
+        </>
       )}
+
+      {vestiging && !leiding ? (
+        <BelClubmanager vestiging={VESTIGING_LABEL[vestiging]}
+          managers={team.filter((m) => m.actief && m.laag === 'clubmanager' && m.vestigingen.includes(vestiging)).map((m) => ({ id: m.id, naam: m.naam, telefoon: m.telefoon }))} />
+      ) : null}
 
       <section className="ptd-sectie" aria-labelledby="pa-feest-kop">
         <div className="ptd-sectiekop"><h2 id="pa-feest-kop">Komende feestdagen</h2><span>openingstijden kunnen afwijken</span></div>
         <ul className="pa-feestlijst">
           {komendeFeestdagen(vandaag, 4).map((f) => (
             <li key={f.datum}><strong>{f.naam}</strong><span>{dagLang(f.datum)}</span></li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="ptd-sectie" aria-labelledby="pa-onderdelen-kop">
-        <div className="ptd-sectiekop"><h2 id="pa-onderdelen-kop">Snel naar</h2><span>{LAAG_LABEL[laag]}</span></div>
-        <ul className="pa-kaarten pa-kaarten--klein">
-          {onderdelen.map((o) => (
-            <li key={o}>
-              <Link href={appPad(o, vestiging)} className="pa-kaart">
-                <strong>{ONDERDEEL[o].titel}</strong>
-                <small>{ONDERDEEL[o].kort}</small>
-              </Link>
-            </li>
           ))}
         </ul>
       </section>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
 import { MEDEWERKER_LAGEN, MEDEWERKER_LAAG_LABEL, type MedewerkerLaag } from '@/lib/personeel/invoer'
 import { KLEUREN, KLEUR_LABEL, type Kleur } from '@/lib/personeel/kleuren'
 import type { Medewerker } from '@/lib/personeel/rooster-opslag'
@@ -27,6 +27,10 @@ export function MedewerkerFormulier({ vestiging, bestaand, klaarMet, vast, lagen
   const { doe, bezig, fout } = useActie('team')
   const [laag, setLaag] = useState<MedewerkerLaag>(bestaand?.laag ?? lagen[0] ?? 'trainer')
   const [klaar, setKlaar] = useState<string | null>(null)
+  const [email, setEmail] = useState(bestaand?.email ?? '')
+  const kopId = useId()
+  // De database logt iemand met een ander adres overal uit en wist het wachtwoord.
+  const anderAdres = Boolean(bestaand?.email) && email.trim().toLowerCase() !== bestaand?.email?.toLowerCase()
   const formRef = useRef<HTMLFormElement>(null)
 
   async function opslaan(e: FormEvent<HTMLFormElement>) {
@@ -41,14 +45,15 @@ export function MedewerkerFormulier({ vestiging, bestaand, klaarMet, vast, lagen
     if (ok && bestaand) klaarMet?.()
     else if (ok) {
       formRef.current?.reset()
+      setEmail('')
       setKlaar(`${naam} staat in het team.`)
     }
   }
 
   return (
-    <form ref={formRef} className="ptd-form pa-paneel" onSubmit={(e) => void opslaan(e)} aria-labelledby="pa-mw-kop">
-      <h2 id="pa-mw-kop">{bestaand ? `${bestaand.naam} wijzigen` : 'Iemand toevoegen'}</h2>
-      <div className="ptd-keuzes" role="radiogroup" aria-label="Functie">
+    <form ref={formRef} className="ptd-form pa-paneel" onSubmit={(e) => void opslaan(e)} aria-labelledby={kopId}>
+      <h2 id={kopId}>{bestaand ? `${bestaand.naam} wijzigen` : 'Iemand toevoegen'}</h2>
+      <div className="ptd-keuzes" role="group" aria-label="Functie">
         {lagen.map((l) => (
           <button key={l} type="button" className="ptd-chip" aria-pressed={laag === l} onClick={() => setLaag(l)}>
             {MEDEWERKER_LAAG_LABEL[l]}
@@ -62,7 +67,7 @@ export function MedewerkerFormulier({ vestiging, bestaand, klaarMet, vast, lagen
         </label>
         <label className="ptd-veld">
           <span>E-mail (optioneel)</span>
-          <input className="ptd-invoer" name="email" type="email" maxLength={120} autoComplete="off" defaultValue={bestaand?.email ?? ''} />
+          <input className="ptd-invoer" name="email" type="email" maxLength={120} autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         <label className="ptd-veld">
           <span>Telefoon (optioneel)</span>
@@ -93,6 +98,7 @@ export function MedewerkerFormulier({ vestiging, bestaand, klaarMet, vast, lagen
           ))}
         </fieldset>
       )}
+      {anderAdres ? <p className="ptd-hint pa-status-open" role="status">Met een ander e-mailadres wordt {bestaand?.naam} overal uitgelogd en moet opnieuw een wachtwoord kiezen. Stuur daarna een nieuwe uitnodiging.</p> : null}
       {fout ? <p className="ptd-fout" role="alert">{fout}</p> : null}
       {klaar ? <p className="ptd-hint pa-status-af" role="status">{klaar}</p> : null}
       <div className="ptd-acties">

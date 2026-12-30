@@ -20,8 +20,14 @@ export async function mailClubzaak(z: ClubzaakInvoer, door: string, emails: read
   const mail = meldingMail({ ...z, door }, VESTIGING_LABEL[z.vestiging], link)
   try {
     const { error } = await new Resend(sleutel).emails.send({ from: van, to: [...emails], subject: mail.onderwerp, text: mail.tekst })
-    return error ? 'mislukt' : 'verstuurd'
-  } catch {
-    return 'mislukt'
+    return error ? mislukt(z, error.name) : 'verstuurd'
+  } catch (e) {
+    return mislukt(z, e instanceof Error ? e.name : 'onbekend')
   }
+}
+
+/** In het serverlogboek zonder namen, adressen of inhoud: alleen de soort zaak en de soort fout. */
+function mislukt(z: ClubzaakInvoer, fout: string): MailStand {
+  console.error(`[personeelsapp] mail bij clubzaak mislukt (${z.soort}): ${fout}`)
+  return 'mislukt'
 }

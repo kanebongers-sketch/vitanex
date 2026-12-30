@@ -3,6 +3,7 @@
 // clubmanager meldt voor de eigen vestiging, de regiomanager handelt af.
 
 import { isVestiging, type Vestiging } from './vestigingen'
+import { dagLang } from './taken-weergave'
 import { isDatum } from './tijd'
 import type { Uitkomst } from './invoer'
 
@@ -67,6 +68,21 @@ export function openPerSoort(lijst: readonly Clubzaak[]): Record<Soort, number> 
   return uit
 }
 
+/** Hoogste bedrag voor een declaratie: 2.500 euro. Meer gaat via een factuur. */
+export const MAX_DECLARATIE_CENT = 250_000
+
+/** Hooguit zoveel nieuwe zaken per club per dag: elke zaak kan een mail sturen. */
+export const MAX_PER_DAG = 20
+
+/** Zo lang geldt precies dezelfde melding als dubbel geklikt. */
+const DUBBEL_MS = 2 * 60_000
+
+/** Is deze rij uit de database dezelfde melding, net door dezelfde persoon opgeslagen? */
+export function isDubbel(r: Record<string, unknown>, z: ClubzaakInvoer, door: string, nu: number): boolean {
+  return r.soort === z.soort && r.titel === z.titel && (r.omschrijving ?? '') === z.omschrijving && (r.bedrag_cent ?? null) === z.bedragCent
+    && r.door === door && nu - new Date(String(r.aangemaakt_op)).getTime() < DUBBEL_MS
+}
+
 /** "12,50" of "12.50" of "12" naar centen; ongeldig = null. */
 export function leesBedrag(v: unknown): number | null {
   const s = typeof v === 'number' ? String(v) : typeof v === 'string' ? v.trim().replace(/\s|€/g, '') : ''
@@ -101,6 +117,7 @@ export function leesClubzaak(v: Record<string, unknown>): Uitkomst<ClubzaakInvoe
   if (v.soort === 'declaratie') {
     bedragCent = leesBedrag(v.bedrag)
     if (bedragCent === null) return { ok: false, fout: 'Vul het bedrag in, bijvoorbeeld 12,50.' }
+    if (bedragCent > MAX_DECLARATIE_CENT) return { ok: false, fout: `Een declaratie is hooguit ${euro(MAX_DECLARATIE_CENT)}. Overleg een hoger bedrag met de regiomanager.` }
     if (!isDatum(v.datum)) return { ok: false, fout: 'Vul de datum van de uitgave in.' }
     datum = v.datum
   }
@@ -146,7 +163,7 @@ export function meldingMail(z: Pick<Clubzaak, 'vestiging' | 'soort' | 'titel' | 
     `${SOORT_LABEL[z.soort]} van ${vestigingNaam}${z.door ? `, gemeld door ${z.door}` : ''}.`,
     '',
     `Titel: ${z.titel}`,
-    ...(z.bedragCent !== null ? [`Bedrag: ${euro(z.bedragCent)}${z.datum ? `, uitgegeven op ${z.datum}` : ''}`] : []),
+    ...(z.bedragCent !== null ? [`Bedrag: ${euro(z.bedragCent)}${z.datum ? `, uitgegeven op ${dagLang(z.datum)}` : ''}`] : []),
     ...(z.omschrijving ? ['', z.omschrijving] : []),
     '',
     `Afhandelen in de personeelsapp: ${link}`,

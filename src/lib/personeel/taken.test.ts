@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { dagenVanWeek } from './tijd'
 import {
-  achterstand, afsluitStand, afvinkingUitRij, aanDeBeurt, historie, kortWie, moetVandaag, normPerWeek, opMoment, ritme,
-  taakUitRij, takenVanVandaag, vorigeMaandagen, weekScore, weekTeller, type Afvinking, type Taak,
+  NAAM_BLIJFT_MS, afsluitStand, afvinkingUitRij, aanDeBeurt, kortWie, moetVandaag, naamVerlopen, normPerWeek, opMoment, ritme,
+  taakUitRij, takenDag, takenVanVandaag, weekTeller, type Afvinking, type Taak,
 } from './taken'
 
 // Week 42 van 2026: maandag 12 t/m zondag 18 oktober.
@@ -84,29 +84,7 @@ describe('takenVanVandaag', () => {
   })
 })
 
-describe('overzicht', () => {
-  it('achterstand: gemiste vaste dagen en weektaken die achter lopen', () => {
-    const v = [vink('balie', '2026-10-12'), vink('sauna', '2026-10-12')]
-    const r = achterstand([balie, sauna, stofzuigen, ramen], v, WEEK, '2026-10-17')
-    expect(r.map((x) => [x.taak.id, x.tekort, x.definitief])).toEqual([['balie', 4, true], ['sauna', 2, true], ['stofzuigen', 3, false]])
-    expect(r[1].gemisteDagen).toEqual(['2026-10-14', '2026-10-16'])
-  })
-  it('historie telt dagtaken alleen op hun eigen dagen', () => {
-    const v = ['2026-10-12', '2026-10-13', '2026-10-14'].map((d) => vink('sauna', d))
-    const [h] = historie([sauna], v, ['2026-10-05', '2026-10-12'])
-    expect(h.perWeek).toEqual([0, 2])
-    expect(h.score).toBeCloseTo(2 / 6)
-    expect(h.wekenGehaald).toBe(0)
-  })
-  it('vorigeMaandagen', () => {
-    expect(vorigeMaandagen('2026-10-12', 2)).toEqual(['2026-09-28', '2026-10-05'])
-  })
-  it('weekScore telt tot en met gisteren', () => {
-    expect(weekScore([balie], [], WEEK, '2026-10-12')).toBeNull()
-    expect(weekScore([balie], [vink('balie', '2026-10-12')], WEEK, '2026-10-14')).toBe(0.5)
-    expect(weekScore([stofzuigen], [vink('stofzuigen', '2026-10-12')], WEEK, '2026-10-14')).toBeNull()
-    expect(weekScore([stofzuigen], [vink('stofzuigen', '2026-10-12')], WEEK, '2026-10-20')).toBeCloseTo(1 / 3)
-  })
+describe('tonen', () => {
   it('kortWie', () => {
     expect([kortWie('Lynn Maas'), kortWie('kane'), kortWie('LM'), kortWie(' ')]).toEqual(['LM', 'KA', 'LM', '?'])
   })
@@ -116,5 +94,43 @@ describe('opMoment', () => {
   it('ochtend eerst, afsluiten laatst, dan volgorde', () => {
     const t = [taak('c', { moment: 'afsluiten' }), taak('b', { moment: 'middag' }), taak('a2', { moment: 'ochtend', volgorde: 2 }), taak('a1', { moment: 'ochtend', volgorde: 1 })]
     expect(opMoment(t).map((x) => x.id)).toEqual(['a1', 'a2', 'b', 'c'])
+  })
+})
+
+describe('de dag van de takenlijst', () => {
+  it('tot 04:00 hoort afsluiten nog bij de vorige dag, winter en zomer', () => {
+    expect(takenDag(new Date('2026-12-30T22:59:00Z'))).toBe('2026-12-30')
+    expect(takenDag(new Date('2026-12-30T23:30:00Z'))).toBe('2026-12-30')
+    expect(takenDag(new Date('2026-12-31T02:59:00Z'))).toBe('2026-12-30')
+    expect(takenDag(new Date('2026-12-31T03:00:00Z'))).toBe('2026-12-31')
+    expect(takenDag(new Date('2026-07-01T01:59:00Z'))).toBe('2026-06-30')
+    expect(takenDag(new Date('2026-07-01T02:00:00Z'))).toBe('2026-07-01')
+  })
+  it('over het jaar heen', () => {
+    expect(takenDag(new Date('2027-01-01T01:00:00Z'))).toBe('2026-12-31')
+  })
+})
+
+describe('een nieuwe taak', () => {
+  const nieuw = taak('nieuw', { sinds: '2026-10-14' })
+  it('leest de Nederlandse dag van aanmaken', () => {
+    expect(taakUitRij({ id: 'x', vestiging: 'budel', titel: 'A', dagen: [1], aangemaakt_op: '2026-10-13T22:30:00Z' })).toMatchObject({ sinds: '2026-10-14' })
+    expect(taakUitRij({ id: 'x', vestiging: 'budel', titel: 'A', dagen: [1] })).toMatchObject({ sinds: null })
+  })
+  it('loopt niet achter op de dag van aanmaken of daarvoor, wel vanaf de dag erna', () => {
+    expect(weekTeller(nieuw, [], WEEK, '2026-10-15').status).toBe('bezig')
+    expect(weekTeller(nieuw, [], WEEK, '2026-10-16').status).toBe('achter')
+  })
+  it('een weektaak van halverwege de week loopt die week niet achter', () => {
+    expect(weekTeller({ ...stofzuigen, sinds: '2026-10-16' }, [], WEEK, '2026-10-17').status).toBe('bezig')
+    expect(weekTeller({ ...stofzuigen, sinds: '2026-10-11' }, [], WEEK, '2026-10-17').status).toBe('achter')
+  })
+})
+
+describe('de naam op de clubcomputer', () => {
+  it('verdwijnt na 10 minuten zonder gebruik, en als onbekend is wanneer', () => {
+    expect(naamVerlopen(1000, 1000 + NAAM_BLIJFT_MS - 1)).toBe(false)
+    expect(naamVerlopen(1000, 1000 + NAAM_BLIJFT_MS)).toBe(true)
+    expect(naamVerlopen(null, 5)).toBe(true)
   })
 })

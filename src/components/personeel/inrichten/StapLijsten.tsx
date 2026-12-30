@@ -1,9 +1,10 @@
 import Link from 'next/link'
-import { DAGEN, DAG_LABEL, type StapStand } from '@/lib/personeel/inrichten'
+import type { StapStand } from '@/lib/personeel/inrichten'
 import { MEDEWERKER_LAAG_LABEL, TAAK_SOORTEN, TAAK_SOORT_LABEL } from '@/lib/personeel/invoer'
-import type { InrichtTaak } from '@/lib/personeel/inricht-opslag'
 import type { Medewerker } from '@/lib/personeel/rooster-opslag'
+import { opMoment, type Taak } from '@/lib/personeel/taken'
 import { VESTIGINGEN, VESTIGING_LABEL, type Vestiging } from '@/lib/personeel/vestigingen'
+import { TaakRij } from './TaakRij'
 import { WegKnop } from './WegKnop'
 
 // De lijsten in de intake (server): vestigingen met hun stand, het team van een
@@ -36,7 +37,7 @@ export function VestigingKeuze({ stand, gekozen, href, telling }: {
 
 export function TeamLijst({ team, vestiging }: { team: Medewerker[]; vestiging: Vestiging }) {
   const hier = team.filter((m) => m.laag === 'eigenaar' || m.vestigingen.includes(vestiging))
-  if (hier.length === 0) return <p className="ptd-hint">Nog niemand in {VESTIGING_LABEL[vestiging]}.</p>
+  if (hier.length === 0) return <p className="ptd-hint">Nog niemand in {VESTIGING_LABEL[vestiging]}. Voeg hieronder de eerste medewerker toe.</p>
   return (
     <ul className="ptd-lijst">
       {hier.map((m) => (
@@ -52,31 +53,19 @@ export function TeamLijst({ team, vestiging }: { team: Medewerker[]; vestiging: 
   )
 }
 
-export function wanneerTekst(t: Pick<InrichtTaak, 'dagen' | 'minPerWeek' | 'indienNodig'>): string {
-  if (t.indienNodig) return 'indien nodig'
-  if (t.minPerWeek !== null) return `minimaal ${t.minPerWeek}x per week`
-  if (t.dagen.length === 7) return 'elke dag'
-  return DAGEN.filter((d) => t.dagen.includes(d)).map((d) => DAG_LABEL[d].slice(0, 2).toLowerCase()).join(', ')
-}
-
-export function TakenLijst({ taken, vestiging }: { taken: InrichtTaak[]; vestiging: Vestiging }) {
+export function TakenLijst({ taken, vestiging }: { taken: Taak[]; vestiging: Vestiging }) {
   const hier = taken.filter((t) => t.vestiging === vestiging)
-  if (hier.length === 0) return <p className="ptd-hint">{VESTIGING_LABEL[vestiging]} heeft nog geen taken.</p>
+  if (hier.length === 0) return <p className="ptd-hint">{VESTIGING_LABEL[vestiging]} heeft nog geen taken. Voeg hieronder de eerste toe.</p>
   return (
     <>
       {TAAK_SOORTEN.map((s) => {
-        const lijst = hier.filter((t) => t.soort === s)
+        const lijst = opMoment(hier.filter((t) => t.soort === s))
         if (lijst.length === 0) return null
         return (
           <section key={s} className="ptd-sectie" aria-label={TAAK_SOORT_LABEL[s]}>
             <div className="ptd-sectiekop"><h3>{TAAK_SOORT_LABEL[s]}</h3><span>{lijst.length}</span></div>
             <ul className="ptd-lijst">
-              {lijst.map((t) => (
-                <li key={t.id} className="pa-taak-rij">
-                  <span>{t.titel} <small>{wanneerTekst(t)}</small></span>
-                  <WegKnop onderdeel="taken" actie="weg" id={t.id} label="Weg" vraag={`"${t.titel}" van de lijst halen?`} />
-                </li>
-              ))}
+              {lijst.map((t) => <TaakRij key={t.id} taak={t} />)}
             </ul>
           </section>
         )

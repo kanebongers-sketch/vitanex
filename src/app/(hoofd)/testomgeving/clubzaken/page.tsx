@@ -5,14 +5,13 @@ import { appPad } from '@/lib/personeel/paden'
 import { magAfhandelen } from '@/lib/personeel/afscherming'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
 import { LAAG_LABEL, ONDERDEEL, zietOnderdeel } from '@/lib/personeel/lagen'
-import { SOORTEN, SOORT_LABEL, STATUS_LABEL, euro, isOpen, isSoort, openPerSoort, sorteer, type Clubzaak } from '@/lib/personeel/clubzaken'
+import { SOORTEN, SOORT_LABEL, isOpen, isSoort, openPerSoort, routesVoorAlle, sorteer, type Clubzaak, type Soort } from '@/lib/personeel/clubzaken'
 import { haalClubzaken, haalRoutes } from '@/lib/personeel/notities-opslag'
 import { haalTeam } from '@/lib/personeel/rooster-opslag'
-import { routesVoorAlle } from '@/lib/personeel/clubzaken'
 import { VESTIGINGEN, VESTIGING_LABEL } from '@/lib/personeel/vestigingen'
-import { dagKort } from '@/lib/personeel/taken-weergave'
 import { dagSleutelNl } from '@/lib/lifeos/leads/leads'
 import { TESTLOCATIE } from '@/lib/personeel/club-keuze'
+import '@/components/personeel/taken-clubzaken.css'
 import { Schil } from '@/components/personeel/Schil'
 import { GeenToegang } from '@/components/personeel/GeenToegang'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
@@ -20,32 +19,45 @@ import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 import { ClubzaakFormulier } from '@/components/personeel/clubzaken/ClubzaakFormulier'
 import { RouteFormulier } from '@/components/personeel/clubzaken/RouteFormulier'
-import { StatusKnoppen } from '@/components/personeel/clubzaken/StatusKnoppen'
-import { WegKnop } from '@/components/personeel/inrichten/WegKnop'
+import { Zaak } from '@/components/personeel/clubzaken/Zaak'
 
 // /testomgeving/[club/]clubzaken: facilitair, inkoop, declaraties en klachten
 // (opdracht Kane 29-12-2026). Clubmanager meldt voor de eigen vestiging,
-// de regiomanager ziet alles en handelt af.
+// de regiomanager ziet alles en handelt af. Wie een soort afhandelt ziet die
+// soort ook van de andere clubs, en verder niets van die clubs.
 
 export const metadata: Metadata = { title: 'Clubzaken' }
 
-function Zaak({ z, handeltAf, eigen, alleVestigingen }: { z: Clubzaak; handeltAf: boolean; eigen: boolean; alleVestigingen: boolean }) {
+const HISTORIE = 30
+
+interface LijstProps {
+  zaken: readonly Clubzaak[]
+  leeg: string
+  handeltAf: (z: Clubzaak) => boolean
+  eigen: boolean
+  metVestiging: boolean
+}
+
+function Lijst({ zaken, leeg, ...rest }: LijstProps) {
+  if (zaken.length === 0) return <p className="ptd-hint">{leeg}</p>
+  return <ul className="pa-cz-lijst">{zaken.map((z) => <Zaak key={z.id} z={z} handeltAf={rest.handeltAf(z)} eigen={rest.eigen} metVestiging={rest.metVestiging} />)}</ul>
+}
+
+/** Behandelaar: de eigen soort van de andere clubs (opdracht Kane 29-12-2026: een soort voor alle clubs). */
+function AndereClubs({ zaken, soorten }: { zaken: readonly Clubzaak[]; soorten: readonly Soort[] }) {
+  const alle = sorteer(zaken)
+  const rest = { handeltAf: () => true, eigen: false, metVestiging: true }
   return (
-    <li className={`pa-paneel pa-cz${z.urgent && isOpen(z) ? ' pa-cz--spoed' : ''}`}>
-      <div className="pa-cz-kop">
-        <span className="ptd-chip">{SOORT_LABEL[z.soort]}</span>
-        <strong>{z.titel}</strong>
-        <span className={isOpen(z) ? 'pa-status-open' : 'pa-status-af'}>{z.urgent && isOpen(z) ? 'Spoed · ' : ''}{STATUS_LABEL[z.status]}</span>
-      </div>
-      <p className="ptd-meta">
-        {alleVestigingen ? `${VESTIGING_LABEL[z.vestiging]} · ` : ''}{dagKort(z.aangemaaktOp.slice(0, 10))}{z.door ? ` · ${z.door}` : ''}
-        {z.bedragCent !== null ? ` · ${euro(z.bedragCent)}` : ''}{z.datum ? ` uitgegeven op ${dagKort(z.datum)}` : ''}
-      </p>
-      {z.omschrijving ? <p className="pa-cz-tekst">{z.omschrijving}</p> : null}
-      {z.reactie ? <p className="pa-cz-reactie"><b>Reactie{z.afgehandeldDoor ? ` van ${z.afgehandeldDoor}` : ''}:</b> {z.reactie}</p> : null}
-      {handeltAf && isOpen(z) ? <StatusKnoppen zaak={z} /> : null}
-      {eigen && z.status === 'open' ? <WegKnop onderdeel="clubzaken" actie="weg" id={z.id} label="Intrekken" vraag={`"${z.titel}" intrekken?`} /> : null}
-    </li>
+    <section className="ptd-sectie" aria-labelledby="pa-cz-andere">
+      <div className="ptd-sectiekop"><h2 id="pa-cz-andere">Andere clubs</h2><span>jij handelt {soorten.map((s) => SOORT_LABEL[s].toLowerCase()).join(' en ')} af voor alle clubs</span></div>
+      <Lijst zaken={alle.filter(isOpen)} leeg="Niets open bij de andere clubs." {...rest} />
+      {alle.some((z) => !isOpen(z)) ? (
+        <details className="pa-uitleg">
+          <summary>Afgehandeld bij de andere clubs</summary>
+          <Lijst zaken={alle.filter((z) => !isOpen(z)).slice(0, HISTORIE)} leeg="" {...rest} />
+        </details>
+      ) : null}
+    </section>
   )
 }
 
@@ -59,13 +71,18 @@ export default async function TestClubzaken(props: PaginaProps) {
   if (!zaken || !routeLijst || !team) return <Schil toegang={toegang} actief="clubzaken" club={club}><Foutmelding bericht="Clubzaken konden niet geladen worden. Vernieuw de pagina." /></Schil>
 
   const routes = routesVoorAlle(routeLijst)
+  const magAf = (z: Clubzaak) => magAfhandelen(sessie, routes[z.soort].behandelaars)
+  const mijnSoorten = regio ? [] : SOORTEN.filter((s) => magAfhandelen(sessie, routes[s].behandelaars))
+  const overal = await haalClubzaken(admin, lifeosUserId(), null, mijnSoorten)
+  const elders = overal?.filter((z) => z.vestiging !== vestiging && (!filter || z.soort === filter))
   const naam = new Map(team.map((m) => [m.id, m.naam]))
   const mailAan = Boolean(process.env.PT_MAIL_VAN?.trim() && process.env.RESEND_API_KEY?.trim())
   const naar = (s: (typeof SOORTEN)[number]) => [...routes[s].behandelaars.map((id) => naam.get(id)).filter(Boolean), ...routes[s].emails].join(', ')
   const telling = openPerSoort(zaken)
   const getoond = sorteer(filter ? zaken.filter((z) => z.soort === filter) : zaken)
   const open = getoond.filter(isOpen)
-  const klaar = getoond.filter((z) => !isOpen(z)).slice(0, 30)
+  const klaar = getoond.filter((z) => !isOpen(z)).slice(0, HISTORIE)
+  const rest = { handeltAf: magAf, eigen: !regio, metVestiging: vestiging === null }
 
   return (
     <Schil toegang={toegang} actief="clubzaken" club={club} clubHref={(v) => appPad('clubzaken', v, filter ? { soort: filter } : {})}>
@@ -83,11 +100,13 @@ export default async function TestClubzaken(props: PaginaProps) {
       <ClubzaakFormulier key={vestiging ?? 'alle'} vestigingen={vestiging ? [vestiging] : VESTIGINGEN} vestiging={vestiging ?? TESTLOCATIE} vandaag={dagSleutelNl(new Date())} soort={filter ?? undefined} />
       <section className="ptd-sectie" aria-labelledby="pa-cz-open">
         <div className="ptd-sectiekop"><h2 id="pa-cz-open">Open</h2><span>{filter ? SOORT_LABEL[filter] : 'alles'} · spoed bovenaan</span></div>
-        {open.length === 0 ? <p className="ptd-hint">Niets open.</p> : <ul className="pa-cz-lijst">{open.map((z) => <Zaak key={z.id} z={z} handeltAf={magAfhandelen(sessie, routes[z.soort].behandelaars)} eigen={!regio} alleVestigingen={vestiging === null} />)}</ul>}
+        <Lijst zaken={open} leeg="Niets open. Meld hierboven wat kapot is, op is of niet klopt." {...rest} />
       </section>
+      {elders === undefined ? <Foutmelding bericht="De zaken van de andere clubs konden niet geladen worden. Vernieuw de pagina." />
+        : mijnSoorten.length > 0 && (!filter || mijnSoorten.includes(filter)) ? <AndereClubs zaken={elders} soorten={mijnSoorten} /> : null}
       <section className="ptd-sectie" aria-labelledby="pa-cz-klaar">
-        <div className="ptd-sectiekop"><h2 id="pa-cz-klaar">Afgehandeld</h2><span>laatste 30</span></div>
-        {klaar.length === 0 ? <p className="ptd-hint">Nog niets afgehandeld.</p> : <ul className="pa-cz-lijst">{klaar.map((z) => <Zaak key={z.id} z={z} handeltAf={magAfhandelen(sessie, routes[z.soort].behandelaars)} eigen={!regio} alleVestigingen={vestiging === null} />)}</ul>}
+        <div className="ptd-sectiekop"><h2 id="pa-cz-klaar">Afgehandeld</h2><span>laatste {HISTORIE}</span></div>
+        <Lijst zaken={klaar} leeg="Nog niets afgehandeld." {...rest} />
       </section>
       {regio && vestiging === null ? (
         <section className="ptd-sectie" aria-labelledby="pa-cz-routes">

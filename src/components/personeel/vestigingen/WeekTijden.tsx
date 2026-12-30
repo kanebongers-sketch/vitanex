@@ -12,8 +12,8 @@ export function WeekTijden({ open, bemand }: { open: Week; bemand: Week }) {
         {DAGEN.map((d) => (
           <tr key={d}>
             <th scope="row">{DAG_LABEL[d]}</th>
-            <td>{open[d] ? `${open[d][0]} – ${open[d][1]}` : <span className="pa-zacht">Dicht</span>}</td>
-            <td>{bemand[d] ? `${bemand[d][0]} – ${bemand[d][1]}` : <span className="pa-zacht">Niet bemand</span>}</td>
+            <td>{open[d] ? `${open[d][0]} tot ${open[d][1]}` : <span className="pa-zacht">Dicht</span>}</td>
+            <td>{bemand[d] ? `${bemand[d][0]} tot ${bemand[d][1]}` : <span className="pa-zacht">Niet bemand</span>}</td>
           </tr>
         ))}
       </tbody>

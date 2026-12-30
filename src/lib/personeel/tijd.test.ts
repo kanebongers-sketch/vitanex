@@ -12,6 +12,8 @@ import {
   plusDagen,
   weekBereik,
   weekParam,
+  dagDatum,
+  isBegonnen,
 } from './tijd'
 
 describe('nlNaarUtc', () => {
@@ -88,5 +90,17 @@ describe('tijdnotatie', () => {
   it('controleert datums', () => {
     expect(isDatum('2026-02-29')).toBe(false)
     expect(isDatum('2028-02-29')).toBe(true)
+  })
+})
+
+describe('dagDatum en isBegonnen', () => {
+  it('noemt dag en datum', () => {
+    expect(dagDatum('2026-01-12')).toBe('ma 12 jan')
+  })
+  it('rekent met de Nederlandse klok', () => {
+    const nu = new Date('2026-01-12T07:00:00Z') // 08:00 in Nederland
+    expect(isBegonnen({ datum: '2026-01-12', begin: '08:00' }, nu)).toBe(true)
+    expect(isBegonnen({ datum: '2026-01-12', begin: '08:15' }, nu)).toBe(false)
+    expect(isBegonnen({ datum: '2026-01-13', begin: '06:00' }, nu)).toBe(false)
   })
 })

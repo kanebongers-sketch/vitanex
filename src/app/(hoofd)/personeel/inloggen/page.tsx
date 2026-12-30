@@ -29,7 +29,7 @@ export default async function Inloggen() {
   // Kane mag het inlogscherm wel zien, om een account van een ander te proberen.
   if (t && !t.kane) redirect(appPad(null, null))
   return (
-    <main className={`lifeos-root ff ${barlow.variable} ${inter.variable}`}>
+    <main className={`lifeos-root ff pa-app ${barlow.variable} ${inter.variable}`}>
       <header className="ff-balk"><FfLogo prioriteit /></header>
       <div className="ptd ff-inhoud">
         <FfHero beeld="team" klein boventitel="Meet. Train. Repeat." titel="Personeel">

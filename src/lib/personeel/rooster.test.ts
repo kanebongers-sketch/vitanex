@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { bezetting, perDag, urenPerMedewerker, urenTekst, weekCijfers, zichtbaar, type WeekDienst } from './rooster'
+import { bezetting, overlapt, perDag, urenPerMedewerker, urenTekst, weekCijfers, zichtbaar, type WeekDienst } from './rooster'
 import { vestigingVanClubSlug, leesVestiging } from './vestigingen'
 
 const d = (o: Partial<WeekDienst>): WeekDienst => ({
@@ -35,8 +35,13 @@ describe('zichtbaar per laag', () => {
     expect(zichtbaar(week, { laag: 'clubmanager', vestiging: null, medewerkerId: null, vandaag })).toEqual([])
     expect(zichtbaar(week, { laag: 'clubmanager', vestiging: 'budel', medewerkerId: null, vandaag })).toHaveLength(3)
   })
-  test('trainer: eigen diensten plus open diensten waar hij werkt, nooit die van collega s', () => {
-    const z = zichtbaar(week, { laag: 'trainer', vestiging: null, medewerkerId: 'a', vandaag })
+  test('trainer: open diensten van de eigen clubs, ook zonder eigen dienst daar', () => {
+    const k = { laag: 'trainer' as const, vestiging: null, medewerkerId: 'nieuw', vandaag }
+    expect(zichtbaar(week, { ...k, clubs: ['eersel'] }).map((x) => x.vestiging)).toEqual(['eersel'])
+    expect(zichtbaar(week, { ...k, clubs: [] })).toEqual([])
+  })
+  test('trainer: eigen diensten plus open diensten, nooit die van collega s', () => {
+    const z = zichtbaar(week, { laag: 'trainer', vestiging: null, medewerkerId: 'a', clubs: ['budel'], vandaag })
     expect(z.every((x) => x.medewerkerId === 'a' || (x.medewerkerId === null && x.vestiging === 'budel'))).toBe(true)
     expect(z).toHaveLength(3)
     expect(zichtbaar(week, { laag: 'trainer', vestiging: null, medewerkerId: null, vandaag })).toEqual([])
@@ -44,6 +49,14 @@ describe('zichtbaar per laag', () => {
   test('clubcomputer: alleen vandaag en morgen van de eigen vestiging', () => {
     const z = zichtbaar(week, { laag: 'clubcomputer', vestiging: 'budel', medewerkerId: null, vandaag })
     expect(z.map((x) => x.datum).sort()).toEqual(['2026-12-28', '2026-12-29'])
+  })
+})
+
+describe('overlapt', () => {
+  test('aansluitend is geen overlap, een minuut wel', () => {
+    expect(overlapt({ begin: '08:00', eind: '12:00' }, { begin: '12:00', eind: '16:00' })).toBe(false)
+    expect(overlapt({ begin: '08:00', eind: '12:01' }, { begin: '12:00', eind: '16:00' })).toBe(true)
+    expect(overlapt({ begin: '09:00', eind: '10:00' }, { begin: '08:00', eind: '16:00' })).toBe(true)
   })
 })
 
@@ -86,8 +99,8 @@ describe('notities', () => {
     const { zichtbareNotities } = await import('./rooster')
     const n = (o: object) => ({ id: 'n', vestiging: 'budel' as const, datum: '2026-12-28', van: null, tot: null, soort: 'mededeling' as const, medewerkerId: null, tekst: 'x', ...o })
     const lijst = [n({ id: '1' }), n({ id: '2', medewerkerId: 'b' }), n({ id: '3', vestiging: 'bladel' })]
-    const k = { laag: 'trainer' as const, vestiging: null, medewerkerId: 'a', vandaag: '2026-12-28' }
-    expect(zichtbareNotities(lijst, k, week).map((x) => x.id)).toEqual(['1'])
-    expect(zichtbareNotities(lijst, { ...k, laag: 'clubmanager', vestiging: null }, week)).toEqual([])
+    const k = { laag: 'trainer' as const, vestiging: null, medewerkerId: 'a', clubs: ['budel' as const], vandaag: '2026-12-28' }
+    expect(zichtbareNotities(lijst, k).map((x) => x.id)).toEqual(['1'])
+    expect(zichtbareNotities(lijst, { ...k, laag: 'clubmanager', vestiging: null })).toEqual([])
   })
 })

@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { ALS_COOKIE } from '@/lib/personeel/cookies'
-import { LAGEN, LAAG_LABEL, LAAG_UITLEG, type Laag } from '@/lib/personeel/lagen'
+import { LAGEN, LAAG_LABEL, isLaag, type Laag } from '@/lib/personeel/lagen'
 import { appPad } from '@/lib/personeel/paden'
 
 // "Bekijk als" (alleen Kane): de app zien en gebruiken met de rechten van een
@@ -14,19 +14,18 @@ function bewaarLaag(l: Laag): void {
 
 export function LaagKeuze({ laag }: { laag: Laag }) {
   const router = useRouter()
-  function kies(l: Laag) {
+  function kies(l: string) {
+    if (!isLaag(l)) return
     bewaarLaag(l)
     router.push(appPad(null, null))
     router.refresh()
   }
   return (
-    <div className="pa-lagen" role="group" aria-label="Bekijk als">
-      <span className="ptd-label">Bekijk als</span>
-      <div className="pa-rij">
-        {LAGEN.map((l) => (
-          <button key={l} type="button" className="ptd-chip" aria-pressed={l === laag} title={LAAG_UITLEG[l]} onClick={() => kies(l)}>{LAAG_LABEL[l]}</button>
-        ))}
-      </div>
-    </div>
+    <label className="pa-kies pa-kies--test">
+      <span>Bekijk als</span>
+      <select className="ptd-invoer" value={laag} onChange={(e) => kies(e.target.value)}>
+        {LAGEN.map((l) => <option key={l} value={l}>{LAAG_LABEL[l]}</option>)}
+      </select>
+    </label>
   )
 }

@@ -1,5 +1,5 @@
 import { TAAK_SOORTEN, TAAK_SOORT_LABEL } from '@/lib/personeel/invoer'
-import type { AchterstandRegel, TaakHistorie } from '@/lib/personeel/taken'
+import type { AchterstandRegel, TaakHistorie } from '@/lib/personeel/taken-overzicht'
 import { dagKort } from '@/lib/personeel/taken-weergave'
 
 // Het overzicht voor de clubmanager en de regiomanager (server): wat deze week
@@ -32,7 +32,7 @@ function procent(score: number | null): string {
 
 export function Historie({ rijen, weekNummers }: { rijen: TaakHistorie[]; weekNummers: number[] }) {
   const met = rijen.filter((r) => r.norm !== null)
-  if (met.length === 0) return <p className="ptd-hint">Nog geen taken met een minimum.</p>
+  if (met.length === 0) return <p className="ptd-hint">Nog geen taken met vaste dagen of een minimum per week.</p>
   return (
     <>
       {TAAK_SOORTEN.map((s) => {
@@ -54,7 +54,7 @@ export function Historie({ rijen, weekNummers }: { rijen: TaakHistorie[]; weekNu
                   <tr key={r.taak.id}>
                     <th scope="row" className="pa-taaknaam"><span>{r.taak.titel}</span><small>minimaal {r.norm}x per week</small></th>
                     {r.perWeek.map((n, i) => (
-                      <td key={weekNummers[i]} className="pa-cel" data-gehaald={r.norm !== null && n >= r.norm ? '' : undefined}>{n}</td>
+                      <td key={weekNummers[i]} className="pa-cel" data-gehaald={n !== null && r.norm !== null && n >= r.norm ? '' : undefined}>{n ?? <span className="pa-zacht">nieuw</span>}</td>
                     ))}
                     <td className="pa-weekkolom">{procent(r.score)}</td>
                   </tr>
