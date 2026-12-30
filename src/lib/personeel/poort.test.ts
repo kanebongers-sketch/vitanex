@@ -20,8 +20,8 @@ function data(): Tabellen {
   const club = (x: typeof B, v: string) => ({
     pa_medewerkers: [{ ...u, id: x.trainer, laag: 'trainer', vestigingen: [v], actief: true, naam: 'x' }],
     pa_diensten: [
-      { ...u, id: x.dienst, vestiging: v, medewerker_id: x.trainer, uur_status: 'doorgegeven', datum: '2026-12-01' },
-      { ...u, id: x.openDienst, vestiging: v, medewerker_id: null, uur_status: 'gepland', datum: '2026-12-01' },
+      { ...u, id: x.dienst, vestiging: v, medewerker_id: x.trainer, uur_status: 'doorgegeven', soort: 'werk', datum: '2026-12-01', begin: '06:00', eind: '08:00' },
+      { ...u, id: x.openDienst, vestiging: v, medewerker_id: null, uur_status: 'gepland', soort: 'werk', datum: '2026-12-01', begin: '13:00', eind: '15:00' },
     ],
     pa_taken: [{ ...u, id: x.taak, vestiging: v, actief: true, titel: 'taak' }],
     pa_notities: [{ ...u, id: x.notitie, plek: v, titel: 'oud', inhoud: '' }],
