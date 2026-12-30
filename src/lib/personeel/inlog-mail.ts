@@ -31,12 +31,26 @@ export function bouwInlogMail(naam: string, url: string, soort: LinkSoort): { on
 }
 
 export async function stuurInlogMail(aan: string, naam: string, token: string, soort: LinkSoort): Promise<boolean> {
+  const mail = bouwInlogMail(naam, wachtwoordUrl(token), soort)
+  return stuur(aan, mail.onderwerp, mail.tekst)
+}
+
+/** Aan het oude adres: het inlogadres is gewijzigd. Zo merkt iemand een wijziging die niet klopt. */
+export async function stuurAdresMelding(oudAdres: string, naam: string): Promise<boolean> {
+  return stuur(oudAdres, 'Je inlogadres voor de Fit Factory personeelsapp is gewijzigd', [
+    `Hoi ${naam.trim().split(/\s+/)[0]},`, '',
+    'Je inlogadres voor de personeelsapp is gewijzigd. Met dit adres kun je niet meer inloggen.', '',
+    'Wist je hier niet van? Bel dan meteen je clubmanager of de regiomanager.', '',
+    'Fit Factory',
+  ].join('\n'))
+}
+
+async function stuur(aan: string, onderwerp: string, tekst: string): Promise<boolean> {
   const van = process.env.PT_MAIL_VAN?.trim()
   const sleutel = process.env.RESEND_API_KEY?.trim()
   if (!van || !sleutel) return false
-  const mail = bouwInlogMail(naam, wachtwoordUrl(token), soort)
   try {
-    const { error } = await new Resend(sleutel).emails.send({ from: van, to: aan, subject: mail.onderwerp, text: mail.tekst })
+    const { error } = await new Resend(sleutel).emails.send({ from: van, to: aan, subject: onderwerp, text: tekst })
     if (error) console.error('[personeel-inlogmail] versturen mislukt', resendReden(error))
     return !error
   } catch {

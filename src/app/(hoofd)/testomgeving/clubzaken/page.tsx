@@ -96,7 +96,7 @@ export default async function TestClubzaken(props: PaginaProps) {
           </Link>
         ))}
       </div>
-      <p className="ptd-hint">{filter ? `${SOORT_LABEL[filter]} gaat naar: ${naar(filter) || 'nog niemand ingesteld, alleen de regiomanager ziet het'}.` : `Elke melding komt bij de regiomanager${regio ? '' : ' en bij wie die soort afhandelt'}.`}</p>
+      <p className="ptd-hint">{filter ? `${SOORT_LABEL[filter]} gaat naar ${regio ? naar(filter) || 'nog niemand, alleen de regiomanager ziet het' : 'de regiomanager en wie deze soort afhandelt'}.` : `Elke melding komt bij de regiomanager${regio ? '' : ' en bij wie die soort afhandelt'}.`}</p>
       <ClubzaakFormulier key={vestiging ?? 'alle'} vestigingen={vestiging ? [vestiging] : VESTIGINGEN} vestiging={vestiging ?? TESTLOCATIE} vandaag={dagSleutelNl(new Date())} soort={filter ?? undefined} />
       <section className="ptd-sectie" aria-labelledby="pa-cz-open">
         <div className="ptd-sectiekop"><h2 id="pa-cz-open">Open</h2><span>{filter ? SOORT_LABEL[filter] : 'alles'} · spoed bovenaan</span></div>

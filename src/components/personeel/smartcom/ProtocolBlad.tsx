@@ -44,7 +44,7 @@ export function ProtocolBlad({ p, mensen, leiding, eigenId }: Props) {
         {p.inhoud ? <Alineas inhoud={p.inhoud} /> : <p className="ptd-hint">Nog geen inhoud.</p>}
       </article>
       {p.gepubliceerd && (eigenId || !leiding) ? (
-        <GelezenKnop key={p.versie} id={p.id} versie={p.versie} eigen={eigenId ? { gelezen: p.gelezenDoor.includes(eigenId) } : null} mensen={nogNiet} />
+        <GelezenKnop key={p.versie} id={p.id} versie={p.versie} eigen={eigenId ? { gelezen: p.gelezenDoor.includes(eigenId) } : null} mensen={eigenId ? [] : nogNiet} />
       ) : null}
       {p.gepubliceerd && leiding ? <WieLas p={p} mensen={mensen} /> : null}
     </>

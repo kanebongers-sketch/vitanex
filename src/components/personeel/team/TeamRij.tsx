@@ -19,11 +19,13 @@ interface Props {
   /** Clubmanager: vaste vestiging en beperkte functies. */
   vast?: Vestiging
   lagen?: readonly MedewerkerLaag[]
+  /** Clubmanager: e-mailadres en functie wijzigt hier alleen de regiomanager. */
+  inlogVast?: boolean
 }
 
-export function TeamRij({ m, magWijzigen, account, vast, lagen }: Props) {
+export function TeamRij({ m, magWijzigen, account, vast, lagen, inlogVast }: Props) {
   const [open, setOpen] = useState(false)
-  if (open) return <li><MedewerkerFormulier vestiging={null} bestaand={m} klaarMet={() => setOpen(false)} vast={vast} lagen={lagen} /></li>
+  if (open) return <li><MedewerkerFormulier vestiging={null} bestaand={m} klaarMet={() => setOpen(false)} vast={vast} lagen={inlogVast ? [m.laag] : lagen} inlogVast={inlogVast} /></li>
   const waar = m.laag === 'eigenaar' ? 'Alle vestigingen' : m.vestigingen.length > 0 ? m.vestigingen.map((v) => VESTIGING_LABEL[v]).join(', ') : 'Nog geen vestiging'
   return (
     <li className={`pa-mens pa-kleur-${m.kleur}`}>

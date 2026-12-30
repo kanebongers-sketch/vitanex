@@ -69,6 +69,16 @@ describe('inlog-API', () => {
     expect((await post('inloggen', '{kapot')).status).toBe(400)
     expect((await post('inloggen', { naam: 'x'.repeat(70_000), wachtwoord: 'x' })).status).toBe(400)
   })
+  it('een verzonnen X-Forwarded-For omzeilt de rem niet', async () => {
+    accounts.logIn.mockResolvedValue({ staat: 'fout' })
+    let laatste = 0
+    for (let i = 0; i < 41; i++) laatste = (await post('inloggen', { naam: 'x@y.nl', wachtwoord: 'x' }, { 'cf-connecting-ip': '10.8.8.8' })).status
+    expect(laatste).toBe(429)
+  })
+  it('vergeten: na drie keer per naam gaat er niets meer uit, met hetzelfde antwoord', async () => {
+    for (let i = 0; i < 6; i++) expect((await post('vergeten', { naam: ' Vaak@Y.nl ' })).status).toBe(200)
+    expect(later).toHaveLength(3)
+  })
   it('remt na veertig pogingen vanaf hetzelfde adres', async () => {
     accounts.logIn.mockResolvedValue({ staat: 'fout' })
     const vast = { 'x-forwarded-for': '10.9.9.9' }

@@ -148,6 +148,23 @@ describe('binnen de eigen club', () => {
     expect((await doe(collega, 'afwezig', 'intrekken', { id: S.afwezig })).uit).toBeNull()
     expect((await doe(collega, 'rooster', 'ruilIntrekken', { id: S.ruil })).uit).toBeNull()
   })
+  it('met een eigen login bevestig je zelf dat je iets gelezen hebt, alleen voor jezelf', async () => {
+    for (const s of [trainer, { ...m, id: MANAGER_S, test: undefined } as Sessie]) {
+      const tabellen: Tabellen = { ...data(), pa_protocollen: [{ user_id: 'u', id: id(77), versie: 2, gepubliceerd: true }] }
+      const uit = await voerUit({ admin: nepSupabase(tabellen), userId: 'u', sessie: s, door: 'Test' }, 'smartcom', { actie: 'gelezen', id: id(77), versie: 2 })
+      expect(uit?.ok).toBe(true)
+      expect(tabellen.pa_protocol_gelezen).toMatchObject([{ medewerker_id: s.id, versie: 2 }])
+    }
+    expect((await doe(trainer, 'smartcom', 'gelezen', { id: id(77), versie: 2, medewerkerId: BEIDE })).uit).toBeNull()
+  })
+  it('van een invaller uit een andere club zegt de melding nooit ziek of verlof', async () => {
+    const tabellen = data()
+    Object.assign(tabellen.pa_diensten.find((d) => d.id === S.openDienst)!, { medewerker_id: B.trainer })
+    Object.assign(tabellen.pa_afwezigheid.find((a) => a.id === B.afwezig)!, { status: 'goedgekeurd' })
+    const uit = await voerUit({ admin: nepSupabase(tabellen), userId: 'u', sessie: m, door: 'Test' }, 'rooster', { actie: 'wijzig', id: S.openDienst, ...dienst('someren', B.trainer) })
+    expect(uit?.ok).toBe(false)
+    expect(JSON.stringify(uit)).not.toMatch(/ziek|verlof/)
+  })
   it('een trainer plant, keurt en beheert niets', async () => {
     for (const [o, a, b] of [['rooster', 'nieuw', dienst('someren', null)], ['uren', 'goedkeuren', { ids: [S.dienst] }], ['team', 'nieuw', lid(['someren'])], ['afwezig', 'beslis', { id: S.afwezig, goed: true }], ['taken', 'weg', { id: S.taak }], ['clubzaken', 'nieuw', zaak('someren')]] as const) {
       expect((await doe(trainer, o, a, b)).uit, `${o} ${a}`).toBeNull()

@@ -3,7 +3,7 @@ import { openPagina, type PaginaProps } from '@/lib/personeel/pagina'
 import { LIVE } from '@/lib/personeel/paden'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
 import { LAAG_LABEL, ONDERDEEL, zietOnderdeel } from '@/lib/personeel/lagen'
-import { MEDEWERKER_LAGEN, MEDEWERKER_LAAG_LABEL, type MedewerkerLaag } from '@/lib/personeel/invoer'
+import { inlogVast, MEDEWERKER_LAGEN, MEDEWERKER_LAAG_LABEL, type MedewerkerLaag } from '@/lib/personeel/invoer'
 import { magBeheren } from '@/lib/personeel/afscherming'
 import { haalAccounts } from '@/lib/personeel/accounts'
 import { haalTeam, type Medewerker } from '@/lib/personeel/rooster-opslag'
@@ -32,9 +32,10 @@ export default async function TestTeam(props: PaginaProps) {
   if (!team || !accounts) {
     return <Schil toegang={toegang} actief="team" club={club}><Foutmelding bericht="Het team kon niet geladen worden. Vernieuw de pagina." /></Schil>
   }
+  const metAccount = new Set(accounts.map((a) => a.medewerkerId))
   const kanIn = new Set(accounts.filter((a) => a.heeftWachtwoord).map((a) => a.medewerkerId))
   // In een club alleen wie daar werkt; contactgegevens van eigenaren blijven bij de regiomanager.
-  const hier = vestiging ? team.filter((m) => m.vestigingen.includes(vestiging)) : team
+  const hier = vestiging ? team.filter((m) => m.vestigingen.includes(vestiging) && (laag === 'regio' || m.laag !== 'eigenaar')) : team
   const geenManager = zonderClubmanager(team)
   // Regiomanager wijzigt iedereen; de clubmanager voegt trainers en PT'ers toe
   // aan de eigen vestiging en wijzigt alleen die (opdracht Kane 29-12-2026).
@@ -66,7 +67,7 @@ export default async function TestTeam(props: PaginaProps) {
           <p className="ptd-hint">Hier werkt nog niemand. {magWijzigen ? 'Voeg hieronder de eerste medewerker toe.' : ''}</p>
         ) : (
           <ul className="pa-mensen">
-            {MEDEWERKER_LAGEN.flatMap((l) => hier.filter((m) => m.laag === l)).map((m) => <TeamRij key={m.id} m={m} magWijzigen={magRij(m)} account={LIVE ? { heeftWachtwoord: kanIn.has(m.id) } : undefined} vast={isManager ? vestiging ?? undefined : undefined} lagen={isManager ? managerLagen : undefined} />)}
+            {MEDEWERKER_LAGEN.flatMap((l) => hier.filter((m) => m.laag === l)).map((m) => <TeamRij key={m.id} m={m} magWijzigen={magRij(m)} inlogVast={isManager && inlogVast(m, metAccount.has(m.id))} account={LIVE && (m.laag !== 'pt' || !isManager) ? { heeftWachtwoord: kanIn.has(m.id) } : undefined} vast={isManager ? vestiging ?? undefined : undefined} lagen={isManager ? managerLagen : undefined} />)}
           </ul>
         )}
       </section>

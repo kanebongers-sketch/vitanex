@@ -237,3 +237,12 @@ export function leesProtocol(v: unknown, hoofdstukken: readonly string[]): Uitko
   if (r.gepubliceerd === true && inhoud === '') return fout('Een leeg protocol kan niet gepubliceerd worden.')
   return goed({ hoofdstuk: r.hoofdstuk, titel, inhoud, belangrijk: r.belangrijk === true, gepubliceerd: r.gepubliceerd === true })
 }
+
+/**
+ * Ligt het inlogadres en de functie vast voor een clubmanager? Ja bij een
+ * bestaand account, en bij een PT'er met een adres (die krijgt straks het
+ * notitieboek van alle PT'ers).
+ */
+export function inlogVast(m: { email: string | null; laag: string }, heeftAccount: boolean): boolean {
+  return heeftAccount || (m.laag === 'pt' && Boolean(m.email))
+}

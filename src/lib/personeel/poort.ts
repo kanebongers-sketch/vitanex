@@ -200,7 +200,8 @@ export const REGELS: Readonly<Record<string, Readonly<Record<string, Regel>>>> =
     nieuw: { lagen: REGIO, eisen: [] },
     wijzig: { lagen: REGIO, eisen: [] },
     weg: { lagen: REGIO, eisen: [] },
-    gelezen: { lagen: VLOER, eisen: [medewerkerVanClub()] },
+    // Zonder medewerker = met een eigen login; de actie vult die zelf in.
+    gelezen: { lagen: VLOER, eisen: [medewerkerVanClub(true)] },
   },
   inrichten: {
     vestiging: { lagen: REGIO, eisen: [] },

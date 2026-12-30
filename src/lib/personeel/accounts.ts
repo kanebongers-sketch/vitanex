@@ -27,10 +27,12 @@ export interface AccountRij {
   vestiging: string | null
   actief: boolean
   wachtwoord_hash: string | null
+  /** Leeg = nog nooit ingelogd geweest. */
+  laatst_actief_op: string | null
   medewerker: MedewerkerRij | null
 }
 
-const ACCOUNT = 'id, user_id, soort, vestiging, actief, wachtwoord_hash, medewerker:pa_medewerkers(id, naam, email, laag, vestigingen, pt_link_id, actief)'
+const ACCOUNT = 'id, user_id, soort, vestiging, actief, wachtwoord_hash, laatst_actief_op, medewerker:pa_medewerkers(id, naam, email, laag, vestigingen, pt_link_id, actief)'
 
 function wieIs(a: AccountRij | null, userId: string): Wie | null {
   if (!a || a.user_id !== userId || !a.actief) return null
@@ -104,29 +106,41 @@ const NEP_HASH = hashPin(nieuwSessieToken())
 
 export type InlogUitkomst = { staat: 'ok'; sessie: NieuweSessie } | { staat: 'fout' } | { staat: 'db' }
 
-/** Inloggen. Onbekend, verkeerd en geblokkeerd geven precies hetzelfde antwoord. */
-export async function logIn(admin: SupabaseClient, userId: string, naam: unknown, wachtwoord: string, nu: Date): Promise<InlogUitkomst> {
+/**
+ * Inloggen. Onbekend, verkeerd en geblokkeerd geven precies hetzelfde antwoord.
+ * `bron` = het netwerk van de bezoeker; blokkeren gaat per account en netwerk.
+ */
+export async function logIn(admin: SupabaseClient, userId: string, naam: unknown, wachtwoord: string, nu: Date, bron: string): Promise<InlogUitkomst> {
   const a = await zoekAccount(admin, userId, naam)
   if (a === 'db') return { staat: 'db' }
   if (!a?.wachtwoord_hash || !wieIs(a, userId)) {
     pinKlopt(wachtwoord, NEP_HASH)
     return { staat: 'fout' }
   }
-  const { data: mag, error } = await admin.rpc('pa_inlog_poging', { p_account: a.id })
+  const van = tokenHash(`${a.id}:${bron}`)
+  const { data: mag, error } = await admin.rpc('pa_inlog_poging', { p_account: a.id, p_bron: van })
   if (error) return { staat: 'db' }
   const klopt = pinKlopt(wachtwoord, a.wachtwoord_hash)
   if (mag !== true || !klopt) return { staat: 'fout' }
-  const { error: e2 } = await admin.from('pa_accounts').update({ mislukt: 0, blokkades: 0, geblokkeerd_tot: null }).eq('id', a.id)
+  const { error: e2 } = await admin.from('pa_inlog_pogingen').delete().eq('account_id', a.id).eq('bron', van)
   const sessie = e2 ? null : await maakSessie(admin, a.id, a.soort, nu)
   return sessie ? { staat: 'ok', sessie } : { staat: 'db' }
 }
 
+export type Houder = { medewerkerId: string } | { vestiging: Vestiging }
+
+/** Het bestaande account van een medewerker of clubcomputer; null = er is er geen, 'db' = lezen mislukt. */
+export async function bestaandAccount(admin: SupabaseClient, userId: string, wie: Houder): Promise<AccountRij | null | 'db'> {
+  const q = admin.from('pa_accounts').select(ACCOUNT).eq('user_id', userId)
+  const { data, error } = await ('medewerkerId' in wie ? q.eq('medewerker_id', wie.medewerkerId) : q.eq('soort', 'clubcomputer').eq('vestiging', wie.vestiging)).maybeSingle()
+  return error ? 'db' : (data as unknown as AccountRij | null)
+}
+
 /** Het account van een medewerker of clubcomputer, aangemaakt als het er nog niet is. */
-export async function accountVoor(admin: SupabaseClient, userId: string, wie: { medewerkerId: string } | { vestiging: Vestiging }): Promise<AccountRij | null> {
+export async function accountVoor(admin: SupabaseClient, userId: string, wie: Houder): Promise<AccountRij | null> {
   const lees = async (): Promise<AccountRij | null> => {
-    const q = admin.from('pa_accounts').select(ACCOUNT).eq('user_id', userId)
-    const { data } = await ('medewerkerId' in wie ? q.eq('medewerker_id', wie.medewerkerId) : q.eq('soort', 'clubcomputer').eq('vestiging', wie.vestiging)).maybeSingle()
-    return data as unknown as AccountRij | null
+    const a = await bestaandAccount(admin, userId, wie)
+    return a === 'db' ? null : a
   }
   const bestaand = await lees()
   if (bestaand) return bestaand
@@ -135,10 +149,15 @@ export async function accountVoor(admin: SupabaseClient, userId: string, wie: { 
   return lees()
 }
 
-/** Een eenmalige link; alleen de hash blijft bewaard. Oudere open links vervallen. */
+/**
+ * Een eenmalige link; alleen de hash blijft bewaard. Een nieuwe uitnodiging
+ * maakt alle open links ongeldig; "vergeten" alleen eerdere van die soort, anders
+ * kan een vreemde een uitnodiging laten vervallen.
+ */
 export async function maakLink(admin: SupabaseClient, accountId: string, soort: LinkSoort, nu: Date): Promise<string | null> {
   const token = nieuwSessieToken()
-  const { error: e1 } = await admin.from('pa_wachtwoord_links').update({ gebruikt_op: nu.toISOString() }).eq('account_id', accountId).is('gebruikt_op', null)
+  const open = admin.from('pa_wachtwoord_links').update({ gebruikt_op: nu.toISOString() }).eq('account_id', accountId).is('gebruikt_op', null)
+  const { error: e1 } = await (soort === 'vergeten' ? open.eq('soort', 'vergeten') : open)
   if (e1) return null
   const { error } = await admin.from('pa_wachtwoord_links').insert({
     token_hash: tokenHash(token), account_id: accountId, soort, verloopt_op: new Date(nu.getTime() + LINK_GELDIG_MS[soort]).toISOString(), aangemaakt_op: nu.toISOString(),
@@ -178,7 +197,13 @@ export async function kiesWachtwoord(admin: SupabaseClient, link: LinkAccount, t
   if (error) return 'db'
   if (!data || data.length !== 1) return 'verlopen'
   if (!(await stopAlleSessies(admin, link.accountId))) return 'db'
-  const { error: e2 } = await admin.from('pa_accounts').update({ wachtwoord_hash: hashPin(wachtwoord), wachtwoord_op: op, mislukt: 0, blokkades: 0, geblokkeerd_tot: null }).eq('id', link.accountId)
+  // Ook andere open links en oude blokkades vervallen.
+  const [l, p] = await Promise.all([
+    admin.from('pa_wachtwoord_links').update({ gebruikt_op: op }).eq('account_id', link.accountId).is('gebruikt_op', null),
+    admin.from('pa_inlog_pogingen').delete().eq('account_id', link.accountId),
+  ])
+  if (l.error || p.error) return 'db'
+  const { error: e2 } = await admin.from('pa_accounts').update({ wachtwoord_hash: hashPin(wachtwoord), wachtwoord_op: op, pogingen: 0, pogingen_sinds: null }).eq('id', link.accountId)
   return e2 ? 'db' : ((await maakSessie(admin, link.accountId, link.soort, nu)) ?? 'db')
 }
 

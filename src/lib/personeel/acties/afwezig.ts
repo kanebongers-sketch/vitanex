@@ -2,6 +2,7 @@
 // Alleen aanroepen via `voerUit` (../acties.ts): die controleert eerst de rechten.
 // Ziek melden is altijd bellen; alleen de leiding voert het in (poort.ts).
 
+import { zichtbareVestigingen } from '../afscherming'
 import { laatsteZiektedag } from '../afwezig'
 import { isId, leesAfwezig, type AfwezigInvoer } from '../invoer'
 import { isDatum } from '../tijd'
@@ -11,15 +12,17 @@ import { MISLUKT, medewerkerBestaat, nee, nu, ok, type Antwoord, type Context, t
 /**
  * De geplande diensten van iemand openen, in elke club. Zonder `tot` alle
  * diensten vanaf `van`. Een teruggestuurde dienst (met gewerkte tijden) is echt
- * gedaan en blijft staan. Geeft het aantal, of null als het niet lukte.
+ * gedaan en blijft staan. Geeft het aantal in de eigen clubs, of null als het niet lukte.
  */
 async function openDiensten(c: Context, medewerkerId: string, van: string, tot: string | null): Promise<number | null> {
   const q = c.admin.from('pa_diensten').update({ medewerker_id: null, bijgewerkt_op: nu() })
     .eq('user_id', c.userId).eq('medewerker_id', medewerkerId).eq('soort', 'werk').eq('uur_status', 'gepland').is('gewerkt_begin', null).gte('datum', van)
-  const { data, error } = await (tot ? q.lte('datum', tot) : q).select('id')
+  const { data, error } = await (tot ? q.lte('datum', tot) : q).select('id, vestiging')
   if (error || !data) return null
-  await vervalRuilen(c, (data as { id: string }[]).map((d) => d.id))
-  return data.length
+  const rijen = data as { id: string; vestiging: string }[]
+  await vervalRuilen(c, rijen.map((d) => d.id))
+  const eigen: readonly string[] = zichtbareVestigingen(c.sessie)
+  return rijen.filter((d) => eigen.includes(d.vestiging)).length
 }
 
 /** De melding staat er al; lukt het openen niet, dan is dat een fout die in beeld blijft. */

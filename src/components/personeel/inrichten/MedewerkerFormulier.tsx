@@ -21,9 +21,11 @@ interface Props {
   vast?: Vestiging
   /** Welke functies gekozen mogen worden (clubmanager: trainer en PT'er). */
   lagen?: readonly MedewerkerLaag[]
+  /** Het e-mailadres (de inlognaam) wijzigt hier alleen de regiomanager. */
+  inlogVast?: boolean
 }
 
-export function MedewerkerFormulier({ vestiging, bestaand, klaarMet, vast, lagen = MEDEWERKER_LAGEN }: Props) {
+export function MedewerkerFormulier({ vestiging, bestaand, klaarMet, vast, lagen = MEDEWERKER_LAGEN, inlogVast }: Props) {
   const { doe, bezig, fout } = useActie('team')
   const [laag, setLaag] = useState<MedewerkerLaag>(bestaand?.laag ?? lagen[0] ?? 'trainer')
   const [klaar, setKlaar] = useState<string | null>(null)
@@ -67,7 +69,7 @@ export function MedewerkerFormulier({ vestiging, bestaand, klaarMet, vast, lagen
         </label>
         <label className="ptd-veld">
           <span>E-mail (optioneel)</span>
-          <input className="ptd-invoer" name="email" type="email" maxLength={120} autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input className="ptd-invoer" name="email" type="email" maxLength={120} autoComplete="off" readOnly={inlogVast} value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         <label className="ptd-veld">
           <span>Telefoon (optioneel)</span>
@@ -98,6 +100,7 @@ export function MedewerkerFormulier({ vestiging, bestaand, klaarMet, vast, lagen
           ))}
         </fieldset>
       )}
+      {inlogVast ? <p className="ptd-hint">Het e-mailadres en de functie wijzigt de regiomanager, want hiermee logt {bestaand?.naam} in.</p> : null}
       {anderAdres ? <p className="ptd-hint pa-status-open" role="status">Met een ander e-mailadres wordt {bestaand?.naam} overal uitgelogd en moet opnieuw een wachtwoord kiezen. Stuur daarna een nieuwe uitnodiging.</p> : null}
       {fout ? <p className="ptd-fout" role="alert">{fout}</p> : null}
       {klaar ? <p className="ptd-hint pa-status-af" role="status">{klaar}</p> : null}
