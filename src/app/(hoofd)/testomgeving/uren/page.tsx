@@ -1,14 +1,15 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
-import { eisTestToegang } from '@/lib/personeel/toegang'
+import { openPagina, type PaginaProps } from '@/lib/personeel/pagina'
+import { appPad } from '@/lib/personeel/paden'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
 import { dagSleutelNl } from '@/lib/lifeos/leads/leads'
-import { LAAG_LABEL, ONDERDEEL, leesLaag, zietOnderdeel, type Laag } from '@/lib/personeel/lagen'
+import { LAAG_LABEL, ONDERDEEL, zietOnderdeel, type Laag } from '@/lib/personeel/lagen'
 import { haalDiensten, haalTeam } from '@/lib/personeel/rooster-opslag'
 import { urenTekst } from '@/lib/personeel/rooster'
 import { isDatum } from '@/lib/personeel/tijd'
 import { exportRegels, gewerktMin, naarCsv, periodeEind, periodeLabel, periodeVan, schuif, urenStand, type UrenPeriode } from '@/lib/personeel/uren'
-import { VESTIGINGEN, VESTIGING_LABEL, leesVestiging, type Vestiging } from '@/lib/personeel/vestigingen'
+import { VESTIGING_LABEL, type Vestiging } from '@/lib/personeel/vestigingen'
 import { dagKort } from '@/lib/personeel/taken-weergave'
 import { TestSchil } from '@/components/personeel/TestSchil'
 import { GeenToegang } from '@/components/personeel/GeenToegang'
@@ -17,43 +18,29 @@ import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 import { ExportKnoppen, GoedkeurKnop, TerugKnop, UrenRegel } from '@/components/personeel/uren/UrenActies'
 
-// /testomgeving/uren: gewerkte uren per periode (21e t/m 20e). Trainer geeft
+// /testomgeving/[club/]uren: gewerkte uren per periode (21e t/m 20e). Trainer geeft
 // per dienst de echte tijden door; clubmanager keurt goed (eigen vestiging);
 // regiomanager ziet alles, exporteert voor de administratie en markeert als verwerkt.
 
 export const metadata: Metadata = { title: 'Uren' }
 
-const TESTLOCATIE: Vestiging = 'someren'
-
-interface Props {
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}
-
 interface Keuze { laag: Laag; periode: UrenPeriode; vestiging: Vestiging | null; wie: string | null }
 
 function pad(k: Keuze): string {
-  const q = new URLSearchParams()
-  if (k.laag !== 'regio') q.set('als', k.laag)
-  q.set('periode', k.periode.van)
-  if (k.vestiging) q.set('vestiging', k.vestiging)
-  if (k.wie) q.set('wie', k.wie)
-  return `/testomgeving/uren?${q.toString()}`
+  return appPad('uren', k.laag, k.vestiging, { periode: k.periode.van, ...(k.wie ? { wie: k.wie } : {}) })
 }
 
 const STATUS: Record<string, string> = { gepland: 'Nog doorgeven', doorgegeven: 'Wacht op goedkeuring', goedgekeurd: 'Goedgekeurd', verwerkt: 'Verwerkt' }
 
-export default async function TestUren({ searchParams }: Props) {
-  await eisTestToegang()
-  const zoek = await searchParams
-  const laag = leesLaag(zoek.als)
-  if (!zietOnderdeel(laag, 'uren')) return <GeenToegang laag={laag} onderdeel="uren" />
+export default async function TestUren(props: PaginaProps) {
+  const { laag, club, vestiging, zoek } = await openPagina(props, 'uren')
+  if (!zietOnderdeel(laag, 'uren')) return <GeenToegang laag={laag} onderdeel="uren" club={club} />
   const vandaag = dagSleutelNl(new Date())
   const periode = periodeVan(isDatum(zoek.periode) ? zoek.periode : vandaag)
-  const vestiging = laag === 'regio' ? leesVestiging(zoek.vestiging) : TESTLOCATIE
   const admin = createLifeosAdminClient()
   const [team, alle] = await Promise.all([haalTeam(admin, lifeosUserId()), haalDiensten(admin, lifeosUserId(), periode.van, periodeEind(periode), vestiging)])
   if (!team || !alle) {
-    return <TestSchil laag={laag} actief="uren"><Foutmelding bericht="De uren konden niet geladen worden. Vernieuw de pagina." /></TestSchil>
+    return <TestSchil laag={laag} actief="uren" club={club}><Foutmelding bericht="De uren konden niet geladen worden. Vernieuw de pagina." /></TestSchil>
   }
   const naam = new Map(team.map((m) => [m.id, m.naam]))
   const werk = alle.filter((d) => d.medewerkerId && d.uursoort === 'werk')
@@ -64,7 +51,7 @@ export default async function TestUren({ searchParams }: Props) {
 
   const kop = (
     <>
-      <FfHero beeld="team" klein boventitel={`Personeelsapp · ${LAAG_LABEL[laag]}`} titel="Uren">
+      <FfHero beeld="team" klein boventitel={`Personeelsapp · ${LAAG_LABEL[laag]}`} titel={vestiging ? `Uren ${VESTIGING_LABEL[vestiging]}` : 'Uren'}>
         <p className="ff-hero-sub">{ONDERDEEL.uren.perLaag[laag]}</p>
       </FfHero>
       <nav className="pa-weeknav" aria-label="Periode kiezen">
@@ -80,7 +67,7 @@ export default async function TestUren({ searchParams }: Props) {
     const mijn = werk.filter((d) => d.medewerkerId === wie)
     const stand = urenStand(mijn, vandaag)[0]
     return (
-      <TestSchil laag={laag} actief="uren">
+      <TestSchil laag={laag} actief="uren" club={club}>
         {kop}
         <nav className="pa-rij" aria-label="Bekijk als medewerker">
           {metDiensten.map((m) => <Link key={m.id} className="ptd-chip" href={pad({ ...k, wie: m.id })} aria-current={m.id === wie ? 'true' : undefined}>{m.naam}</Link>)}
@@ -118,14 +105,8 @@ export default async function TestUren({ searchParams }: Props) {
   const totaal = stand.reduce((s, x) => s + x.minuten, 0)
 
   return (
-    <TestSchil laag={laag} actief="uren">
+    <TestSchil laag={laag} actief="uren" club={club} clubHref={(v) => pad({ ...k, vestiging: v })}>
       {kop}
-      {laag === 'regio' ? (
-        <nav className="pa-rij" aria-label="Vestiging">
-          <Link className="ptd-chip" href={pad({ ...k, vestiging: null })} aria-current={vestiging === null ? 'true' : undefined}>Alle</Link>
-          {VESTIGINGEN.map((v) => <Link key={v} className="ptd-chip" href={pad({ ...k, vestiging: v })} aria-current={v === vestiging ? 'true' : undefined}>{VESTIGING_LABEL[v]}</Link>)}
-        </nav>
-      ) : null}
       <div className="ptd-tegels">
         <Tegel getal={String(wachten.length)} label="Wacht op goedkeuring" uitleg="diensten" accent={wachten.length > 0} />
         <Tegel getal={String(stand.reduce((s, x) => s + x.teLaat, 0))} label="Nog niet doorgegeven" uitleg="voorbije diensten" />

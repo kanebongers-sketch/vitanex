@@ -5,6 +5,7 @@ import { achterstand, historie, moetVandaag, opMoment, takenVanVandaag, vorigeMa
 import { haalAfsluitrondes, haalAfvinkingen, haalNotities, haalTaken } from '@/lib/personeel/taken-opslag'
 import { haalTeam } from '@/lib/personeel/rooster-opslag'
 import { dagenVanWeek, isoWeek, maandagVan } from '@/lib/personeel/tijd'
+import { appPad } from '@/lib/personeel/paden'
 import { VESTIGING_LABEL, type Vestiging } from '@/lib/personeel/vestigingen'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
@@ -52,7 +53,7 @@ export async function VestigingTaken({ admin, userId, vestiging, weergave, dag, 
       <section className="pa-leeg">
         <h2>Nog geen taken in {VESTIGING_LABEL[vestiging]}</h2>
         <p>Zet de dagelijkse taken, de afsluitronde en het poetsrooster klaar, of neem de lijst van een andere vestiging over.</p>
-        {magInstellen ? <Link className="ptd-knop ptd-knop--primair" href={`/testomgeving/inrichten?stap=taken&vestiging=${vestiging}`}>Taken instellen</Link> : null}
+        {magInstellen ? <Link className="ptd-knop ptd-knop--primair" href={appPad('inrichten', 'regio', vestiging, { stap: 'taken' })}>Taken instellen</Link> : null}
       </section>
     )
   }

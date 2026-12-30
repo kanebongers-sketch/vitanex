@@ -2,7 +2,7 @@
 // Opdracht Kane 29-12-2026: "een evernote in elke club". Elke vestiging heeft
 // een eigen notitieboek, en PT is een extra plek voor de personal trainers.
 
-import { VESTIGINGEN, VESTIGING_LABEL, type Vestiging } from './vestigingen'
+import { VESTIGINGEN, VESTIGING_LABEL } from './vestigingen'
 import type { Laag } from './lagen'
 import type { Uitkomst } from './invoer'
 
@@ -23,16 +23,6 @@ export interface Notitie {
   vastgezet: boolean
   door: string | null
   bijgewerktOp: string
-}
-
-/**
- * De notitieboeken van een laag. Regio: alles. Clubmanager en clubcomputer:
- * de eigen vestiging. Trainer en PT: de eigen vestiging plus PT.
- */
-export function plekkenVan(laag: Laag, eigen: Vestiging): Plek[] {
-  if (laag === 'regio') return [...PLEKKEN]
-  if (laag === 'trainer') return [eigen, 'pt']
-  return [eigen]
 }
 
 /** Verwijderen mag alleen wie het notitieboek beheert. */

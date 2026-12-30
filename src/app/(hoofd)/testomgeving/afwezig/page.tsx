@@ -1,13 +1,13 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
-import { eisTestToegang } from '@/lib/personeel/toegang'
+import { openPagina, type PaginaProps } from '@/lib/personeel/pagina'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
-import { LAAG_LABEL, ONDERDEEL, leesLaag, zietOnderdeel } from '@/lib/personeel/lagen'
+import { LAAG_LABEL, ONDERDEEL, zietOnderdeel } from '@/lib/personeel/lagen'
 import { haalTeam, type Medewerker } from '@/lib/personeel/rooster-opslag'
 import { haalAfwezigheid } from '@/lib/personeel/afwezig-opslag'
 import { STATUS_LABEL, dagenVan, deelIn, vanVestiging, type Afwezigheid } from '@/lib/personeel/afwezig'
 import { dagSleutelNl } from '@/lib/lifeos/leads/leads'
-import { VESTIGING_LABEL, type Vestiging } from '@/lib/personeel/vestigingen'
+import { VESTIGING_LABEL } from '@/lib/personeel/vestigingen'
 import { dagKort } from '@/lib/personeel/taken-weergave'
 import { TestSchil } from '@/components/personeel/TestSchil'
 import { GeenToegang } from '@/components/personeel/GeenToegang'
@@ -18,17 +18,10 @@ import { BelClubmanager } from '@/components/personeel/afwezig/BelClubmanager'
 import { AfwezigFormulier } from '@/components/personeel/afwezig/AfwezigFormulier'
 import { BesluitKnoppen, BeterKnop } from '@/components/personeel/afwezig/AfwezigActies'
 
-// /testomgeving/afwezig: ziek en verlof. Regiomanager: alle vestigingen.
-// Clubmanager en trainer: Someren (de testlocatie). Beslissen over verlof en
+// /testomgeving/[club/]afwezig: ziek en verlof. Beslissen over verlof en
 // beter melden doen regiomanager en clubmanager; een trainer meldt alleen.
 
 export const metadata: Metadata = { title: 'Ziek en verlof' }
-
-const TESTLOCATIE: Vestiging = 'someren'
-
-interface Props {
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}
 
 function periode(a: Afwezigheid, vandaag: string): string {
   const tot = a.tot ? (a.tot === a.van ? '' : ` t/m ${dagKort(a.tot)}`) : ' tot beter'
@@ -60,16 +53,14 @@ function Lijst({ titel, uitleg, items, leeg, render }: { titel: string; uitleg: 
   )
 }
 
-export default async function TestAfwezig({ searchParams }: Props) {
-  await eisTestToegang()
-  const laag = leesLaag((await searchParams).als)
-  if (!zietOnderdeel(laag, 'afwezig')) return <GeenToegang laag={laag} onderdeel="afwezig" />
-  const vestiging = laag === 'regio' ? null : TESTLOCATIE
+export default async function TestAfwezig(props: PaginaProps) {
+  const { laag, club, vestiging } = await openPagina(props, 'afwezig')
+  if (!zietOnderdeel(laag, 'afwezig')) return <GeenToegang laag={laag} onderdeel="afwezig" club={club} />
   const vandaag = dagSleutelNl(new Date())
   const admin = createLifeosAdminClient()
   const [team, alles] = await Promise.all([haalTeam(admin, lifeosUserId(), true), haalAfwezigheid(admin, lifeosUserId(), vandaag)])
   if (!team || !alles) {
-    return <TestSchil laag={laag} actief="afwezig"><Foutmelding bericht="Ziek en verlof kon niet geladen worden. Vernieuw de pagina." /></TestSchil>
+    return <TestSchil laag={laag} actief="afwezig" club={club}><Foutmelding bericht="Ziek en verlof kon niet geladen worden. Vernieuw de pagina." /></TestSchil>
   }
   const wie = new Map(team.map((m) => [m.id, m]))
   const d = deelIn(vanVestiging(alles, team, vestiging), vandaag)
@@ -77,7 +68,7 @@ export default async function TestAfwezig({ searchParams }: Props) {
   const mensen = team.filter((m) => m.actief && m.laag !== 'eigenaar' && (!vestiging || m.vestigingen.includes(vestiging)))
 
   return (
-    <TestSchil laag={laag} actief="afwezig">
+    <TestSchil laag={laag} actief="afwezig" club={club}>
       <FfHero beeld="team" klein boventitel={`Personeelsapp · ${LAAG_LABEL[laag]}`} titel={vestiging ? `Ziek en verlof ${VESTIGING_LABEL[vestiging]}` : 'Ziek en verlof'}>
         <p className="ff-hero-sub">{ONDERDEEL.afwezig.perLaag[laag]}</p>
       </FfHero>
@@ -90,7 +81,7 @@ export default async function TestAfwezig({ searchParams }: Props) {
       {laag === 'trainer' && vestiging ? (
         <BelClubmanager vestiging={VESTIGING_LABEL[vestiging]} managers={mensen.filter((m) => m.laag === 'clubmanager').map((m) => ({ id: m.id, naam: m.naam, telefoon: m.telefoon }))} />
       ) : null}
-      <AfwezigFormulier mensen={mensen.map((m) => ({ id: m.id, naam: m.naam }))} vandaag={vandaag} alleenVerlof={laag === 'trainer'} />
+      <AfwezigFormulier key={vestiging ?? 'alle'} mensen={mensen.map((m) => ({ id: m.id, naam: m.naam }))} vandaag={vandaag} alleenVerlof={laag === 'trainer'} />
 
       <Lijst titel="Nu ziek" uitleg="tot iemand beter is gemeld" items={d.ziek} leeg="Niemand ziek gemeld."
         render={(a) => <Rij key={a.id} a={a} wie={wie.get(a.medewerkerId)} vandaag={vandaag} acties={magBeslissen ? <BeterKnop id={a.id} vandaag={vandaag} /> : undefined} />} />

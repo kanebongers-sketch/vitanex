@@ -1,11 +1,12 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
-import { eisTestToegang } from '@/lib/personeel/toegang'
+import { openPagina, type PaginaProps } from '@/lib/personeel/pagina'
+import { appPad } from '@/lib/personeel/paden'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
 import { dagSleutelNl } from '@/lib/lifeos/leads/leads'
 import { dagenVanWeek, maandagUitWeekParam, plusDagen, weekParam, isoWeek, isTijd } from '@/lib/personeel/tijd'
-import { LAAG_LABEL, ONDERDEEL, leesLaag, type Laag } from '@/lib/personeel/lagen'
-import { VESTIGINGEN, VESTIGING_LABEL, leesVestiging, type Vestiging } from '@/lib/personeel/vestigingen'
+import { LAAG_LABEL, ONDERDEEL, type Laag } from '@/lib/personeel/lagen'
+import { VESTIGINGEN, VESTIGING_LABEL, type Vestiging } from '@/lib/personeel/vestigingen'
 import { bezetting, perDag, urenPerMedewerker, urenTekst, weekCijfers, zichtbaar, zichtbareNotities } from '@/lib/personeel/rooster'
 import { haalRooster } from '@/lib/personeel/rooster-opslag'
 import { TestSchil } from '@/components/personeel/TestSchil'
@@ -20,16 +21,10 @@ import { NotitieFormulier } from '@/components/personeel/rooster/NotitieFormulie
 import { PlanLijst } from '@/components/personeel/rooster/PlanLijst'
 import { KopieerWeekKnop } from '@/components/personeel/rooster/RoosterActies'
 
-// /testomgeving/rooster: het personeelsrooster per laag, uit de eigen
+// /testomgeving/[club/]rooster: het personeelsrooster per laag, uit de eigen
 // gegevens van de personeelsapp (pa_*, migratie 518).
 
 export const metadata: Metadata = { title: 'Rooster' }
-
-const TESTLOCATIE: Vestiging = 'someren'
-
-interface Props {
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}
 
 interface Keuze {
   laag: Laag
@@ -39,44 +34,41 @@ interface Keuze {
 }
 
 function pad(k: Keuze): string {
-  const q = new URLSearchParams()
-  if (k.laag !== 'regio') q.set('als', k.laag)
-  q.set('week', k.week)
-  if (k.vestiging) q.set('vestiging', k.vestiging)
-  if (k.wie) q.set('wie', k.wie)
-  return `/testomgeving/rooster?${q.toString()}`
+  return appPad('rooster', k.laag, k.vestiging, { week: k.week, ...(k.wie ? { wie: k.wie } : {}) })
 }
 
-export default async function TestRooster({ searchParams }: Props) {
-  await eisTestToegang()
-  const zoek = await searchParams
-  const laag = leesLaag(zoek.als)
+export default async function TestRooster(props: PaginaProps) {
+  const { laag, club, vestiging, zoek } = await openPagina(props, 'rooster')
   const vandaag = dagSleutelNl(new Date())
   const maandag = maandagUitWeekParam(zoek.week, vandaag)
   const dagen = dagenVanWeek(maandag)
-  // Clubmanager en clubcomputer horen altijd bij een vestiging: in de test standaard
-  // Someren, de testlocatie (besluit Kane 29-12-2026).
-  const vestiging = leesVestiging(zoek.vestiging) ?? (laag === 'clubmanager' || laag === 'clubcomputer' ? TESTLOCATIE : null)
 
   // De clubcomputer kijkt naar vandaag en morgen, ook als die over het weekeinde heen lopen.
   const van = laag === 'clubcomputer' ? vandaag : maandag
   const tot = laag === 'clubcomputer' ? plusDagen(vandaag, 2) : plusDagen(maandag, 7)
-  const gegevens = await haalRooster(createLifeosAdminClient(), lifeosUserId(), van, tot)
-  if (!gegevens) {
+  // Een trainer ziet de eigen diensten van alle clubs waar die werkt; de rest alleen deze club.
+  const gelezen = await haalRooster(createLifeosAdminClient(), lifeosUserId(), van, tot, laag === 'trainer' ? null : vestiging)
+  if (!gelezen) {
     return (
-      <TestSchil laag={laag} actief="rooster">
+      <TestSchil laag={laag} actief="rooster" club={club}>
         <Foutmelding bericht="Het rooster kon niet geladen worden. Vernieuw de pagina." />
       </TestSchil>
     )
   }
 
-  const medewerkers = new Map(gegevens.medewerkers.map((m) => [m.id, m]))
-  // Trainer: in de test kies je wie je bent; standaard de eerste met diensten deze
-  // week, bij voorkeur in Someren.
-  const inTest = gegevens.medewerkers.filter((m) => gegevens.diensten.some((d) => d.medewerkerId === m.id && d.vestiging === TESTLOCATIE))
-  const metDiensten = inTest.length > 0 ? inTest : gegevens.medewerkers.filter((m) => gegevens.diensten.some((d) => d.medewerkerId === m.id))
+  const medewerkers = new Map(gelezen.medewerkers.map((m) => [m.id, m]))
+  // Trainer: in de test kies je wie van deze club je bent; standaard de eerste met diensten deze week.
+  const vanClub = gelezen.medewerkers.filter((m) => m.laag !== 'eigenaar' && vestiging !== null && m.vestigingen.includes(vestiging))
+  const metDiensten = vanClub.filter((m) => gelezen.diensten.some((d) => d.medewerkerId === m.id))
   const wieRuw = Array.isArray(zoek.wie) ? zoek.wie[0] : zoek.wie
-  const wie = laag === 'trainer' ? (medewerkers.has(wieRuw ?? '') ? (wieRuw as string) : (metDiensten[0]?.id ?? null)) : null
+  const wie = laag === 'trainer' ? (vanClub.find((m) => m.id === wieRuw)?.id ?? metDiensten[0]?.id ?? null) : null
+
+  // Van een andere club alleen de eigen diensten, geen open diensten of mededelingen.
+  const gegevens = laag !== 'trainer' ? gelezen : {
+    ...gelezen,
+    diensten: gelezen.diensten.filter((d) => d.vestiging === vestiging || (wie !== null && d.medewerkerId === wie)),
+    notities: gelezen.notities.filter((n) => n.vestiging === vestiging),
+  }
 
   const keuze: Keuze = { laag, week: weekParam(maandag), vestiging, wie }
   const zicht = zichtbaar(gegevens.diensten, { laag, vestiging, medewerkerId: wie, vandaag })
@@ -97,7 +89,7 @@ export default async function TestRooster({ searchParams }: Props) {
 
   if (plant && vestiging && (plan === 'dienst' || plan === 'notitie' || teWijzigen)) {
     return (
-      <TestSchil laag={laag} actief="rooster">
+      <TestSchil laag={laag} actief="rooster" club={club}>
         <FfHero beeld="binnen" klein boventitel={`Rooster · ${VESTIGING_LABEL[vestiging]}`} titel={plan === 'notitie' ? 'Mededeling' : teWijzigen ? 'Dienst wijzigen' : 'Dienst toevoegen'} />
         {plan === 'notitie' ? <NotitieFormulier vestiging={vestiging} datum={planDatum} terug={terug} /> : (
           <DienstFormulier medewerkers={kiesbaar} terug={terug} vestiging={vestiging} datum={teWijzigen?.datum ?? planDatum} begin={isTijd(zoek.begin) ? zoek.begin : undefined}
@@ -108,8 +100,8 @@ export default async function TestRooster({ searchParams }: Props) {
   }
 
   return (
-    <TestSchil laag={laag} actief="rooster">
-      <FfHero beeld="binnen" klein boventitel={`Personeelsapp · ${LAAG_LABEL[laag]}`} titel="Rooster">
+    <TestSchil laag={laag} actief="rooster" club={club} clubHref={(v) => pad({ ...keuze, vestiging: v })}>
+      <FfHero beeld="binnen" klein boventitel={`Personeelsapp · ${LAAG_LABEL[laag]}`} titel={vestiging ? `Rooster ${VESTIGING_LABEL[vestiging]}` : 'Rooster'}>
         <p className="ff-hero-sub">{ONDERDEEL.rooster.perLaag[laag]}</p>
       </FfHero>
 
@@ -125,22 +117,13 @@ export default async function TestRooster({ searchParams }: Props) {
           </nav>
         ) : null}
 
-        {laag !== 'trainer' ? (
-          <nav className="pa-rij" aria-label="Vestiging">
-            {laag === 'regio' ? (
-              <Link className="ptd-chip" href={pad({ ...keuze, vestiging: null })} aria-current={vestiging === null ? 'true' : undefined}>Alle</Link>
-            ) : null}
-            {VESTIGINGEN.map((v) => (
-              <Link key={v} className="ptd-chip" href={pad({ ...keuze, vestiging: v })} aria-current={v === vestiging ? 'true' : undefined}>{VESTIGING_LABEL[v]}</Link>
-            ))}
-          </nav>
-        ) : (
+        {laag === 'trainer' ? (
           <nav className="pa-rij" aria-label="Bekijk als medewerker">
-            {gegevens.medewerkers.map((m) => (
+            {vanClub.map((m) => (
               <Link key={m.id} className="ptd-chip" href={pad({ ...keuze, wie: m.id })} aria-current={m.id === wie ? 'true' : undefined}>{m.naam}</Link>
             ))}
           </nav>
-        )}
+        ) : null}
       </div>
 
       <div className="ptd-tegels">

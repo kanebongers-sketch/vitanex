@@ -1,10 +1,12 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
-import { eisTestToegang } from '@/lib/personeel/toegang'
+import { notFound } from 'next/navigation'
+import { openPagina, type PaginaProps } from '@/lib/personeel/pagina'
+import { appPad } from '@/lib/personeel/paden'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
 import { STAPPEN, STAP_INFO, inrichtStand, leesStap, vestigingenLijst, zonderClubmanager, type Stap } from '@/lib/personeel/inrichten'
 import { haalInrichting } from '@/lib/personeel/inricht-opslag'
-import { VESTIGINGEN, VESTIGING_LABEL, leesVestiging, type Vestiging } from '@/lib/personeel/vestigingen'
+import { VESTIGINGEN, VESTIGING_LABEL, type Vestiging } from '@/lib/personeel/vestigingen'
 import { TestSchil } from '@/components/personeel/TestSchil'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
@@ -14,29 +16,26 @@ import { TaakFormulier } from '@/components/personeel/inrichten/TaakFormulier'
 import { TakenKopieren } from '@/components/personeel/inrichten/TakenKopieren'
 import { TakenLijst, TeamLijst, VestigingKeuze } from '@/components/personeel/inrichten/StapLijsten'
 
-// /testomgeving/inrichten: de eigen intake van de personeelsapp (opdracht Kane
+// /testomgeving/[club/]inrichten: de eigen intake van de personeelsapp (opdracht Kane
 // 29-12-2026), in plaats van de startwizard van AI Your Gym. Drie stappen:
 // vestigingen nalopen en bevestigen, het team per vestiging en de taken per
 // vestiging. Alleen Kane (de testtoegang); de rest krijgt een 404.
 
 export const metadata: Metadata = { title: 'Inrichten' }
 
-interface Props {
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}
-
 function pad(stap: Stap, vestiging: Vestiging): string {
-  return `/testomgeving/inrichten?stap=${stap}&vestiging=${vestiging}`
+  return appPad('inrichten', 'regio', vestiging, { stap })
 }
 
-export default async function Inrichten({ searchParams }: Props) {
-  await eisTestToegang()
-  const zoek = await searchParams
+export default async function Inrichten(props: PaginaProps) {
+  const { laag, vestiging: gekozen, zoek } = await openPagina(props, 'inrichten')
+  // Alleen de regiomanager richt in.
+  if (laag !== 'regio') notFound()
   const stap = leesStap(zoek.stap)
   const data = await haalInrichting(createLifeosAdminClient(), lifeosUserId())
   if (!data) {
     return (
-      <TestSchil laag="regio" actief={null}>
+      <TestSchil laag="regio" actief={null} club={gekozen} zonderClubs>
         <Foutmelding bericht="De gegevens konden niet geladen worden. Vernieuw de pagina." />
       </TestSchil>
     )
@@ -46,7 +45,7 @@ export default async function Inrichten({ searchParams }: Props) {
   for (const t of data.taken) takenPer[t.vestiging] = (takenPer[t.vestiging] ?? 0) + 1
   const stand = inrichtStand(data.vestigingen, data.team, takenPer)
   // Zonder keuze: de eerste vestiging waar in deze stap nog iets open staat.
-  const vestiging = leesVestiging(zoek.vestiging) ?? VESTIGINGEN.find((v) => stand[stap].open[v]) ?? VESTIGINGEN[0]
+  const vestiging = gekozen ?? VESTIGINGEN.find((v) => stand[stap].open[v]) ?? VESTIGINGEN[0]
   const gegevens = data.vestigingen.find((v) => v.vestiging === vestiging)
     ?? { vestiging, adres: null, telefoon: null, email: null, openingstijden: {}, bemand: {}, gecontroleerdOp: null }
   const geenManager = zonderClubmanager(data.team)
@@ -55,7 +54,7 @@ export default async function Inrichten({ searchParams }: Props) {
   const klaar = STAPPEN.every((s) => stand[s].af)
 
   return (
-    <TestSchil laag="regio" actief={null}>
+    <TestSchil laag="regio" actief={null} club={gekozen} zonderClubs>
       <FfHero beeld="team" boventitel="Personeelsapp · Inrichten" titel="Fit Factory inrichten">
         <p className="ff-hero-sub">
           {klaar ? 'Alles staat erin. Je kunt altijd terugkomen om iets aan te passen.' : 'Loop de drie stappen door. Wat al in de database stond, staat al ingevuld.'}

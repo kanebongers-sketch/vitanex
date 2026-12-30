@@ -6,6 +6,7 @@
 import { Resend } from 'resend'
 import { PT_DOMEIN } from '@/lib/fit-factory/domein'
 import { meldingMail, type ClubzaakInvoer } from './clubzaken'
+import { appPad } from './paden'
 import { VESTIGING_LABEL } from './vestigingen'
 
 export type MailStand = 'verstuurd' | 'geen-adres' | 'geen-afzender' | 'mislukt'
@@ -15,7 +16,7 @@ export async function mailClubzaak(z: ClubzaakInvoer, door: string, emails: read
   const van = process.env.PT_MAIL_VAN?.trim()
   const sleutel = process.env.RESEND_API_KEY?.trim()
   if (!van || !sleutel) return 'geen-afzender'
-  const link = `https://${PT_DOMEIN}/testomgeving/clubzaken?vestiging=${z.vestiging}&soort=${z.soort}`
+  const link = `https://${PT_DOMEIN}${appPad('clubzaken', 'regio', z.vestiging, { soort: z.soort })}`
   const mail = meldingMail({ ...z, door }, VESTIGING_LABEL[z.vestiging], link)
   try {
     const { error } = await new Resend(sleutel).emails.send({ from: van, to: [...emails], subject: mail.onderwerp, text: mail.tekst })

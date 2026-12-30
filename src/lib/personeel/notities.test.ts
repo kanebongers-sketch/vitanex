@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PLEKKEN, leesNotitieInvoer, plekkenVan, sorteer, voorbeeld, zoek, type Notitie } from './notities'
+import { PLEKKEN, leesNotitieInvoer, sorteer, voorbeeld, zoek, type Notitie } from './notities'
 
 const n = (id: string, o: Partial<Notitie> = {}): Notitie => ({ id, plek: 'someren', titel: id, inhoud: '', vastgezet: false, door: null, bijgewerktOp: '2026-12-01T10:00:00Z', ...o })
 
@@ -7,12 +7,6 @@ describe('notities', () => {
   it('heeft 8 vestigingen plus PT als plek', () => {
     expect(PLEKKEN).toHaveLength(9)
     expect(PLEKKEN).toContain('pt')
-  })
-  it('geeft elke laag de juiste notitieboeken', () => {
-    expect(plekkenVan('regio', 'someren')).toHaveLength(9)
-    expect(plekkenVan('clubmanager', 'someren')).toEqual(['someren'])
-    expect(plekkenVan('trainer', 'someren')).toEqual(['someren', 'pt'])
-    expect(plekkenVan('clubcomputer', 'someren')).toEqual(['someren'])
   })
   it('zet vastgezette notities bovenaan, daarna de nieuwste', () => {
     const lijst = sorteer([n('a'), n('b', { bijgewerktOp: '2026-12-02T10:00:00Z' }), n('c', { vastgezet: true })])

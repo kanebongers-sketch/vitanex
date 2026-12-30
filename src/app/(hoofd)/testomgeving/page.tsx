@@ -1,10 +1,11 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { ArrowRight } from 'lucide-react'
-import { eisTestToegang } from '@/lib/personeel/toegang'
+import { openPagina, type PaginaProps } from '@/lib/personeel/pagina'
+import { appPad } from '@/lib/personeel/paden'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
 import { dagSleutelNl } from '@/lib/lifeos/leads/leads'
-import { LAAG_LABEL, LAAG_UITLEG, ONDERDEEL, leesLaag, onderdelenVan, testPad, type Laag } from '@/lib/personeel/lagen'
+import { LAAG_LABEL, LAAG_UITLEG, ONDERDEEL, onderdelenVan } from '@/lib/personeel/lagen'
 import { VESTIGINGEN, VESTIGING_LABEL, isPremium, type Vestiging } from '@/lib/personeel/vestigingen'
 import { haalRooster, type Medewerker } from '@/lib/personeel/rooster-opslag'
 import { isOpen, type WeekDienst } from '@/lib/personeel/rooster'
@@ -21,17 +22,10 @@ import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 
-// /testomgeving: Vandaag. De stand van nu uit de eigen gegevens: wie werkt er,
-// open diensten, taken die vandaag nog moeten, ziek en verlof. Regiomanager
-// over alle vestigingen, de andere lagen voor Someren (de testlocatie).
+// /testomgeving (alle clubs) en /testomgeving/<club>: Vandaag. De stand van nu uit de eigen gegevens: wie werkt er,
+// open diensten, taken die vandaag nog moeten, ziek en verlof.
 
 export const metadata: Metadata = { title: 'Vandaag' }
-
-const TESTLOCATIE: Vestiging = 'someren'
-
-interface Props {
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}
 
 interface Stand { werk: WeekDienst[]; open: number; nog: number; af: number; totaal: number; afsluit: { klaar: number; totaal: number } }
 
@@ -58,32 +52,29 @@ function Voortgang({ af, totaal }: { af: number; totaal: number }) {
   )
 }
 
-export default async function TestVandaag({ searchParams }: Props) {
-  await eisTestToegang()
-  const laag: Laag = leesLaag((await searchParams).als)
+export default async function TestVandaag(props: PaginaProps) {
+  const { laag, club, vestiging } = await openPagina(props, null)
   const onderdelen = onderdelenVan(laag)
   const vandaag = dagSleutelNl(new Date())
   const week = dagenVanWeek(maandagVan(vandaag))
-  const vestiging = laag === 'regio' ? null : TESTLOCATIE
   const admin = createLifeosAdminClient()
   const uid = lifeosUserId()
   const [rooster, taken, afw] = await Promise.all([
-    haalRooster(admin, uid, vandaag, plusDagen(vandaag, 1)), haalTaken(admin, uid, vestiging), haalAfwezigheid(admin, uid, vandaag),
+    haalRooster(admin, uid, vandaag, plusDagen(vandaag, 1), vestiging), haalTaken(admin, uid, vestiging), haalAfwezigheid(admin, uid, vandaag),
   ])
   const vinkjes = taken ? await haalAfvinkingen(admin, uid, taken, week[0], week[6]) : null
   if (!rooster || !taken || !vinkjes || !afw) {
-    return <TestSchil laag={laag} actief={null}><Foutmelding bericht="Vandaag kon niet geladen worden. Vernieuw de pagina." /></TestSchil>
+    return <TestSchil laag={laag} actief={null} club={club}><Foutmelding bericht="Vandaag kon niet geladen worden. Vernieuw de pagina." /></TestSchil>
   }
   const mensen = new Map<string, Medewerker>(rooster.medewerkers.map((m) => [m.id, m]))
   const totaal = standVan(vestiging, rooster.diensten, taken, vinkjes, week, vandaag)
   const indeling = deelIn(vanVestiging(afw, rooster.medewerkers, vestiging), vandaag)
   const mededelingen = rooster.notities.filter((n) => n.datum === vandaag && n.soort === 'mededeling' && (!vestiging || n.vestiging === vestiging))
-  const takenPad = (v: Vestiging | null) => `${testPad('taken', laag)}${v && laag === 'regio' ? `?vestiging=${v}` : ''}`
 
   return (
-    <TestSchil laag={laag} actief={null}>
+    <TestSchil laag={laag} actief={null} club={club}>
       <FfHero beeld="team" boventitel={`${dagLang(vandaag)}${feestdagOp(vandaag) ? ` · ${feestdagOp(vandaag)}` : ''} · ${vestiging ? VESTIGING_LABEL[vestiging] : 'Alle vestigingen'}`} titel="Vandaag">
-        <p className="ff-hero-sub">{LAAG_UITLEG[laag]}</p>
+        {laag === 'regio' && vestiging ? null : <p className="ff-hero-sub">{LAAG_UITLEG[laag]}</p>}
       </FfHero>
 
       {vestiging && (laag === 'trainer' || laag === 'clubcomputer') ? (
@@ -100,20 +91,20 @@ export default async function TestVandaag({ searchParams }: Props) {
 
       {mededelingen.length > 0 ? (
         <section className="pa-mededelingen" aria-label="Mededelingen van vandaag">
-          {mededelingen.map((n) => <p key={n.id}><strong>{laag === 'regio' ? `${VESTIGING_LABEL[n.vestiging]}: ` : ''}</strong>{n.van ? `${n.van} ` : ''}{n.tekst}</p>)}
+          {mededelingen.map((n) => <p key={n.id}><strong>{vestiging === null ? `${VESTIGING_LABEL[n.vestiging]}: ` : ''}</strong>{n.van ? `${n.van} ` : ''}{n.tekst}</p>)}
         </section>
       ) : null}
 
-      {laag === 'regio' ? (
+      {vestiging === null ? (
         <section className="ptd-sectie" aria-labelledby="pa-vandaag-vest">
-          <div className="ptd-sectiekop"><h2 id="pa-vandaag-vest">Per vestiging</h2><span>klik voor de taken van vandaag</span></div>
+          <div className="ptd-sectiekop"><h2 id="pa-vandaag-vest">Per vestiging</h2><span>klik voor de club</span></div>
           <ul className="pa-vest-kaarten">
             {VESTIGINGEN.map((v) => {
               const s = standVan(v, rooster.diensten, taken, vinkjes, week, vandaag)
               const ziek = vanVestiging(indeling.ziek, rooster.medewerkers, v).length
               return (
                 <li key={v}>
-                  <Link href={takenPad(v)} className={`pa-vest-kaart${isPremium(v) ? ' is-premium' : ''}`}>
+                  <Link href={appPad(null, laag, v)} className={`pa-vest-kaart${isPremium(v) ? ' is-premium' : ''}`}>
                     <span className="pa-vest-soort">{isPremium(v) ? 'Premium' : 'Basic'}</span>
                     <strong>{VESTIGING_LABEL[v]}</strong>
                     <Voortgang af={s.af} totaal={s.totaal} />
@@ -136,7 +127,7 @@ export default async function TestVandaag({ searchParams }: Props) {
             <Voortgang af={totaal.af} totaal={totaal.totaal} />
             <p className="pa-groot">{totaal.af} <small>van {totaal.totaal} af</small></p>
             <p className="ptd-meta">{totaal.nog === 0 ? 'Alles wat vandaag moet is gedaan.' : `Nog ${totaal.nog} ${totaal.nog === 1 ? 'taak' : 'taken'} die vandaag moeten.`}{totaal.afsluit.totaal > 0 ? ` Afsluitronde ${totaal.afsluit.klaar} van ${totaal.afsluit.totaal}.` : ''}</p>
-            <Link className="ptd-knop ptd-knop--primair" href={takenPad(null)}>Naar de takenlijst <ArrowRight aria-hidden size={16} /></Link>
+            <Link className="ptd-knop ptd-knop--primair" href={appPad('taken', laag, vestiging)}>Naar de takenlijst <ArrowRight aria-hidden size={16} /></Link>
           </section>
           <section className="pa-paneel" aria-labelledby="pa-vandaag-wie">
             <h2 id="pa-vandaag-wie">Wie werkt er</h2>
@@ -154,7 +145,7 @@ export default async function TestVandaag({ searchParams }: Props) {
               </ul>
             )}
             {totaal.open > 0 ? <p className="pa-status-open">{totaal.open} open {totaal.open === 1 ? 'dienst' : 'diensten'} vandaag</p> : null}
-            <Link className="ptd-knop" href={testPad('rooster', laag)}>Naar het rooster</Link>
+            <Link className="ptd-knop" href={appPad('rooster', laag, vestiging)}>Naar het rooster</Link>
           </section>
         </div>
       )}
@@ -173,7 +164,7 @@ export default async function TestVandaag({ searchParams }: Props) {
         <ul className="pa-kaarten pa-kaarten--klein">
           {onderdelen.map((o) => (
             <li key={o}>
-              <Link href={testPad(o, laag)} className="pa-kaart">
+              <Link href={appPad(o, laag, vestiging)} className="pa-kaart">
                 <strong>{ONDERDEEL[o].titel}</strong>
                 <small>{ONDERDEEL[o].kort}</small>
               </Link>

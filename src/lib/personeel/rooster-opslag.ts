@@ -121,13 +121,15 @@ export async function haalDiensten(admin: SupabaseClient, userId: string, van: s
   return rijen(data).flatMap((r) => dienstUit(r) ?? [])
 }
 
-/** Medewerkers, diensten en notities van `van` tot (niet met) `tot`. Null = lezen mislukt. */
-export async function haalRooster(admin: SupabaseClient, userId: string, van: string, tot: string): Promise<RoosterGegevens | null> {
+/** Medewerkers, diensten en notities van `van` tot (niet met) `tot`, eventueel van een vestiging. Null = lezen mislukt. */
+export async function haalRooster(admin: SupabaseClient, userId: string, van: string, tot: string, vestiging: Vestiging | null = null): Promise<RoosterGegevens | null> {
+  let notities = admin.from('pa_rooster_notities').select('id, vestiging, datum, van, tot, soort, medewerker_id, tekst')
+    .eq('user_id', userId).gte('datum', van).lt('datum', tot)
+  if (vestiging) notities = notities.eq('vestiging', vestiging)
   const [m, d, n] = await Promise.all([
     haalTeam(admin, userId),
-    haalDiensten(admin, userId, van, tot),
-    admin.from('pa_rooster_notities').select('id, vestiging, datum, van, tot, soort, medewerker_id, tekst')
-      .eq('user_id', userId).gte('datum', van).lt('datum', tot).order('datum').limit(MAX),
+    haalDiensten(admin, userId, van, tot, vestiging),
+    notities.order('datum').limit(MAX),
   ])
   if (!m || !d) return null
   return { medewerkers: m, diensten: d, notities: n.error ? [] : rijen(n.data).flatMap((r) => notitieUit(r) ?? []) }

@@ -1,11 +1,13 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { Check, Minus } from 'lucide-react'
-import { eisTestToegang } from '@/lib/personeel/toegang'
+import { openPagina, type PaginaProps } from '@/lib/personeel/pagina'
+import { appPad } from '@/lib/personeel/paden'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
-import { LAGEN, LAAG_LABEL, ONDERDEEL, ONDERDELEN, leesLaag, testPad, zietOnderdeel } from '@/lib/personeel/lagen'
+import { LAGEN, LAAG_LABEL, ONDERDEEL, ONDERDELEN, zietOnderdeel } from '@/lib/personeel/lagen'
 import { MEDEWERKER_LAGEN, MEDEWERKER_LAAG_LABEL } from '@/lib/personeel/invoer'
 import { haalTeam } from '@/lib/personeel/rooster-opslag'
+import { menuClub, testSessie } from '@/lib/personeel/club-keuze'
 import { TestSchil } from '@/components/personeel/TestSchil'
 import { GeenToegang } from '@/components/personeel/GeenToegang'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
@@ -19,21 +21,16 @@ import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 
 export const metadata: Metadata = { title: 'Beheer' }
 
-interface Props {
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}
-
-export default async function TestBeheer({ searchParams }: Props) {
-  await eisTestToegang()
-  const laag = leesLaag((await searchParams).als)
-  if (!zietOnderdeel(laag, 'beheer')) return <GeenToegang laag={laag} onderdeel="beheer" />
+export default async function TestBeheer(props: PaginaProps) {
+  const { laag, club } = await openPagina(props, 'beheer')
+  if (!zietOnderdeel(laag, 'beheer')) return <GeenToegang laag={laag} onderdeel="beheer" club={club} />
   const team = await haalTeam(createLifeosAdminClient(), lifeosUserId())
-  if (!team) return <TestSchil laag={laag} actief="beheer"><Foutmelding bericht="Beheer kon niet geladen worden. Vernieuw de pagina." /></TestSchil>
+  if (!team) return <TestSchil laag={laag} actief="beheer" club={club}><Foutmelding bericht="Beheer kon niet geladen worden. Vernieuw de pagina." /></TestSchil>
   const zonderMail = team.filter((m) => !m.email)
   const metPt = team.filter((m) => m.ptApp)
 
   return (
-    <TestSchil laag={laag} actief="beheer">
+    <TestSchil laag={laag} actief="beheer" club={club}>
       <FfHero beeld="binnen" klein boventitel="Personeelsapp · Regiomanager" titel="Beheer">
         <p className="ff-hero-sub">{ONDERDEEL.beheer.perLaag.regio}</p>
       </FfHero>
@@ -48,7 +45,7 @@ export default async function TestBeheer({ searchParams }: Props) {
         <div className="pa-tabel-wrap">
           <table className="pa-weektijden pa-rechten">
             <thead>
-              <tr><th scope="col">Onderdeel</th>{LAGEN.map((l) => <th key={l} scope="col"><Link href={testPad(null, l)}>{LAAG_LABEL[l]}</Link></th>)}</tr>
+              <tr><th scope="col">Onderdeel</th>{LAGEN.map((l) => <th key={l} scope="col"><Link href={appPad(null, l, menuClub(testSessie(l), null))}>{LAAG_LABEL[l]}</Link></th>)}</tr>
             </thead>
             <tbody>
               {ONDERDELEN.map((o) => (
@@ -69,7 +66,7 @@ export default async function TestBeheer({ searchParams }: Props) {
       <section className="ptd-sectie" aria-labelledby="pa-acc-kop">
         <div className="ptd-sectiekop"><h2 id="pa-acc-kop">Klaar om in te loggen</h2><span>een e-mailadres is nodig voor het eerste wachtwoord</span></div>
         {zonderMail.length > 0 ? (
-          <p className="ptd-hint pa-status-open">{zonderMail.length} {zonderMail.length === 1 ? 'medewerker heeft' : 'medewerkers hebben'} nog geen e-mailadres. Vul het in bij <Link href="/testomgeving/team">Team</Link> (Wijzigen).</p>
+          <p className="ptd-hint pa-status-open">{zonderMail.length} {zonderMail.length === 1 ? 'medewerker heeft' : 'medewerkers hebben'} nog geen e-mailadres. Vul het in bij <Link href={appPad('team', 'regio', null)}>Team</Link> (Wijzigen).</p>
         ) : <p className="ptd-hint pa-status-af">Iedereen heeft een e-mailadres.</p>}
         {MEDEWERKER_LAGEN.map((l) => {
           const hier = team.filter((m) => m.laag === l)

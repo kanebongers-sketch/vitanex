@@ -1,12 +1,13 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { MapPin, Phone, Mail, Users, ListChecks } from 'lucide-react'
-import { eisTestToegang } from '@/lib/personeel/toegang'
+import { openPagina, type PaginaProps } from '@/lib/personeel/pagina'
+import { appPad } from '@/lib/personeel/paden'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
-import { LAAG_LABEL, ONDERDEEL, leesLaag, zietOnderdeel, type Laag } from '@/lib/personeel/lagen'
+import { LAAG_LABEL, ONDERDEEL, zietOnderdeel } from '@/lib/personeel/lagen'
 import { haalInrichting } from '@/lib/personeel/inricht-opslag'
 import { MEDEWERKER_LAAG_LABEL } from '@/lib/personeel/invoer'
-import { VESTIGINGEN, VESTIGING_LABEL, isPremium, leesVestiging, type Vestiging } from '@/lib/personeel/vestigingen'
+import { VESTIGINGEN, VESTIGING_LABEL, isPremium, type Vestiging } from '@/lib/personeel/vestigingen'
 import { TestSchil } from '@/components/personeel/TestSchil'
 import { GeenToegang } from '@/components/personeel/GeenToegang'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
@@ -14,37 +15,19 @@ import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 import { VestigingFormulier } from '@/components/personeel/inrichten/VestigingFormulier'
 import { WeekTijden } from '@/components/personeel/vestigingen/WeekTijden'
 
-// /testomgeving/vestigingen: de 8 clubs met adres, contact, openingstijden en
+// /testomgeving/[club/]vestigingen: de 8 clubs met adres, contact, openingstijden en
 // bemande uren, plus wie er werkt en hoeveel taken er zijn. Eersel is premium
 // (horeca, eigen tijden). Regiomanager ziet en wijzigt alles; de clubmanager
-// ziet de eigen vestiging (Someren in de test).
+// ziet de eigen vestiging.
 
 export const metadata: Metadata = { title: 'Vestigingen' }
 
-const TESTLOCATIE: Vestiging = 'someren'
-
-interface Props {
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}
-
-function pad(laag: Laag, v: Vestiging | null, wijzig = false): string {
-  const q = new URLSearchParams()
-  if (laag !== 'regio') q.set('als', laag)
-  if (v) q.set('vestiging', v)
-  if (wijzig) q.set('wijzig', '1')
-  const s = q.toString()
-  return `/testomgeving/vestigingen${s ? `?${s}` : ''}`
-}
-
-export default async function TestVestigingen({ searchParams }: Props) {
-  await eisTestToegang()
-  const zoek = await searchParams
-  const laag = leesLaag(zoek.als)
-  if (!zietOnderdeel(laag, 'vestigingen')) return <GeenToegang laag={laag} onderdeel="vestigingen" />
-  const gekozen = laag === 'clubmanager' ? TESTLOCATIE : leesVestiging(zoek.vestiging)
+export default async function TestVestigingen(props: PaginaProps) {
+  const { laag, club, vestiging: gekozen, zoek } = await openPagina(props, 'vestigingen')
+  if (!zietOnderdeel(laag, 'vestigingen')) return <GeenToegang laag={laag} onderdeel="vestigingen" club={club} />
   const data = await haalInrichting(createLifeosAdminClient(), lifeosUserId())
   if (!data) {
-    return <TestSchil laag={laag} actief="vestigingen"><Foutmelding bericht="De vestigingen konden niet geladen worden. Vernieuw de pagina." /></TestSchil>
+    return <TestSchil laag={laag} actief="vestigingen" club={club}><Foutmelding bericht="De vestigingen konden niet geladen worden. Vernieuw de pagina." /></TestSchil>
   }
   const gegevens = (v: Vestiging) => data.vestigingen.find((x) => x.vestiging === v)
     ?? { vestiging: v, adres: null, telefoon: null, email: null, openingstijden: {}, bemand: {}, gecontroleerdOp: null }
@@ -57,14 +40,13 @@ export default async function TestVestigingen({ searchParams }: Props) {
     const managers = mensen.filter((m) => m.laag === 'clubmanager')
     const wijzig = laag === 'regio' && zoek.wijzig === '1'
     return (
-      <TestSchil laag={laag} actief="vestigingen">
+      <TestSchil laag={laag} actief="vestigingen" club={club}>
         <FfHero beeld="binnen" klein boventitel={isPremium(gekozen) ? 'Premium vestiging · met horeca' : 'Vestiging'} titel={VESTIGING_LABEL[gekozen]}>
           <p className="ff-hero-sub">{g.adres ?? 'Nog geen adres'}</p>
         </FfHero>
-        <nav className="pa-rij" aria-label="Terug">
-          {laag === 'regio' ? <Link href={pad(laag, null)} className="ptd-chip">Alle vestigingen</Link> : null}
-          {laag === 'regio' && !wijzig ? <Link href={pad(laag, gekozen, true)} className="ptd-chip">Gegevens wijzigen</Link> : null}
-          <Link href={`/testomgeving/taken?${laag !== 'regio' ? `als=${laag}&` : ''}vestiging=${gekozen}`} className="ptd-chip">Taken van vandaag</Link>
+        <nav className="pa-rij" aria-label="Acties">
+          {laag === 'regio' && !wijzig ? <Link href={appPad('vestigingen', laag, gekozen, { wijzig: '1' })} className="ptd-chip">Gegevens wijzigen</Link> : null}
+          <Link href={appPad('taken', laag, gekozen)} className="ptd-chip">Taken van vandaag</Link>
         </nav>
 
         {wijzig ? <VestigingFormulier key={gekozen} gegevens={g} /> : (
@@ -104,7 +86,7 @@ export default async function TestVestigingen({ searchParams }: Props) {
   }
 
   return (
-    <TestSchil laag={laag} actief="vestigingen">
+    <TestSchil laag={laag} actief="vestigingen" club={club}>
       <FfHero beeld="binnen" klein boventitel={`Personeelsapp · ${LAAG_LABEL[laag]}`} titel="Vestigingen">
         <p className="ff-hero-sub">{ONDERDEEL.vestigingen.perLaag[laag]} Zeven basic, Eersel premium met horeca.</p>
       </FfHero>
@@ -116,7 +98,7 @@ export default async function TestVestigingen({ searchParams }: Props) {
           const vandaag = g.openingstijden[((new Date().getDay() + 6) % 7) + 1]
           return (
             <li key={v}>
-              <Link href={pad(laag, v)} className={`pa-vest-kaart${isPremium(v) ? ' is-premium' : ''}`}>
+              <Link href={appPad('vestigingen', laag, v)} className={`pa-vest-kaart${isPremium(v) ? ' is-premium' : ''}`}>
                 <span className="pa-vest-soort">{isPremium(v) ? 'Premium' : 'Basic'}</span>
                 <strong>{VESTIGING_LABEL[v]}</strong>
                 <small>{g.adres ?? 'Nog geen adres'}</small>

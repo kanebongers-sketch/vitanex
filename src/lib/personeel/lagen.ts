@@ -172,12 +172,6 @@ export function leesLaag(v: unknown): Laag {
   return isLaag(w) ? w : 'regio'
 }
 
-/** Pad binnen de testomgeving met de gekozen laag erbij (regio is de standaard, die laat het weg). */
-export function testPad(onderdeel: Onderdeel | null, laag: Laag): string {
-  const pad = onderdeel ? `/testomgeving/${onderdeel}` : '/testomgeving'
-  return laag === 'regio' ? pad : `${pad}?als=${laag}`
-}
-
 /** De hoofdstukken van Smartcom. Leeg tot de eigenaar de protocollen aanlevert. */
 export const SMARTCOM_HOOFDSTUKKEN = [
   'Abonnementen en prijzen',

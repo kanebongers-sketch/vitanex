@@ -41,12 +41,10 @@ describe('lagen', () => {
 })
 
 describe('adressen', () => {
-  test('leesLaag en testPad', async () => {
-    const { leesLaag, testPad } = await import('./lagen')
+  test('leesLaag', async () => {
+    const { leesLaag } = await import('./lagen')
     expect(leesLaag(undefined)).toBe('regio')
     expect(leesLaag(['trainer'])).toBe('trainer')
     expect(leesLaag('hacker')).toBe('regio')
-    expect(testPad(null, 'regio')).toBe('/testomgeving')
-    expect(testPad('uren', 'clubmanager')).toBe('/testomgeving/uren?als=clubmanager')
   })
 })
