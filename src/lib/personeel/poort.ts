@@ -110,17 +110,7 @@ const isVloerLaag = (v: unknown): boolean => v === 'trainer' || v === 'pt'
 /** Een clubmanager voegt alleen trainers en PT'ers toe, alleen in de eigen club. */
 const nieuwTeamlid: Eis = (c, b) => isVloerLaag(b.laag) && Array.isArray(b.vestigingen) && b.vestigingen.length > 0 && b.vestigingen.every((v) => mijn(c, v))
 
-/** Wijzigen: iemand uit de eigen club, zonder andere clubs erbij of eraf te halen. */
-const bestaandTeamlid: Eis = async (c, b) => {
-  const m = await haalMedewerker(c, b.id)
-  if (!m || !isVloerLaag(m.laag) || !isVloerLaag(b.laag) || !Array.isArray(b.vestigingen)) return false
-  const oud = vestigingenVan(m)
-  const nieuw = b.vestigingen as unknown[]
-  const verschil = [...oud.filter((v) => !nieuw.includes(v)), ...nieuw.filter((v) => !oud.includes(v as Vestiging))]
-  return oud.some((v) => mijn(c, v)) && verschil.every((v) => mijn(c, v))
-}
-
-/** Uit dienst raakt elke club waar iemand werkt, dus alleen als dat allemaal eigen clubs zijn. */
+/** Wie ook ergens anders werkt, beheert alleen de regiomanager: anders kan de ene club bij de gegevens van de andere. */
 const alleenHierInDienst: Eis = async (c, b) => {
   const m = await haalMedewerker(c, b.id)
   const waar = m ? vestigingenVan(m) : []
@@ -171,7 +161,7 @@ export const REGELS: Readonly<Record<string, Readonly<Record<string, Regel>>>> =
   },
   team: {
     nieuw: { lagen: LEIDING, eisen: [nieuwTeamlid] },
-    wijzig: { lagen: LEIDING, eisen: [bestaandTeamlid] },
+    wijzig: { lagen: LEIDING, eisen: [alleenHierInDienst, nieuwTeamlid] },
     uitDienst: { lagen: LEIDING, eisen: [alleenHierInDienst] },
   },
   taken: {
@@ -189,15 +179,14 @@ export const REGELS: Readonly<Record<string, Readonly<Record<string, Regel>>>> =
     weg: { lagen: REGIO, eisen: [] },
     gelezen: { lagen: VLOER, eisen: [medewerkerVanClub()] },
   },
-  leads: {
-    nieuw: { lagen: LEIDING, eisen: [clubInInvoer] },
-    wijzig: { lagen: LEIDING, eisen: [clubInInvoer, recordVanClub('pa_leads')] },
-    contact: { lagen: LEIDING, eisen: [recordVanClub('pa_leads')] },
-    weg: { lagen: LEIDING, eisen: [recordVanClub('pa_leads')] },
-  },
   inrichten: {
     vestiging: { lagen: REGIO, eisen: [] },
     takenKopieren: { lagen: REGIO, eisen: [] },
+  },
+  beheer: {
+    uitnodigen: { lagen: LEIDING, eisen: [alleenHierInDienst] },
+    clubcomputer: { lagen: REGIO, eisen: [] },
+    uitloggen: { lagen: LEIDING, eisen: [alleenHierInDienst] },
   },
   notities: {
     nieuw: { lagen: VLOER, eisen: [plekInInvoer] },

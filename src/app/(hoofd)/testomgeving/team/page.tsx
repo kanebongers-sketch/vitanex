@@ -1,14 +1,15 @@
-import Link from 'next/link'
 import type { Metadata } from 'next'
 import { openPagina, type PaginaProps } from '@/lib/personeel/pagina'
-import { appPad } from '@/lib/personeel/paden'
+import { LIVE } from '@/lib/personeel/paden'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
 import { LAAG_LABEL, ONDERDEEL, zietOnderdeel } from '@/lib/personeel/lagen'
 import { MEDEWERKER_LAGEN, MEDEWERKER_LAAG_LABEL, type MedewerkerLaag } from '@/lib/personeel/invoer'
-import { haalTeam } from '@/lib/personeel/rooster-opslag'
+import { magBeheren } from '@/lib/personeel/afscherming'
+import { haalAccounts } from '@/lib/personeel/accounts'
+import { haalTeam, type Medewerker } from '@/lib/personeel/rooster-opslag'
 import { VESTIGING_LABEL } from '@/lib/personeel/vestigingen'
 import { zonderClubmanager, vestigingenLijst } from '@/lib/personeel/inrichten'
-import { TestSchil } from '@/components/personeel/TestSchil'
+import { Schil } from '@/components/personeel/Schil'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
@@ -23,23 +24,27 @@ import { GeenToegang } from '@/components/personeel/GeenToegang'
 export const metadata: Metadata = { title: 'Team' }
 
 export default async function TestTeam(props: PaginaProps) {
-  const { laag, club, vestiging } = await openPagina(props, 'team')
-  if (!zietOnderdeel(laag, 'team')) return <GeenToegang laag={laag} onderdeel="team" club={club} />
-  const team = await haalTeam(createLifeosAdminClient(), lifeosUserId())
-  if (!team) {
-    return <TestSchil laag={laag} actief="team" club={club}><Foutmelding bericht="Het team kon niet geladen worden. Vernieuw de pagina." /></TestSchil>
+  const { toegang, sessie, laag, club, vestiging } = await openPagina(props, 'team')
+  if (!zietOnderdeel(laag, 'team')) return <GeenToegang toegang={toegang} onderdeel="team" club={club} />
+  const admin = createLifeosAdminClient()
+  const [team, accounts] = await Promise.all([haalTeam(admin, lifeosUserId()), haalAccounts(admin, lifeosUserId())])
+  if (!team || !accounts) {
+    return <Schil toegang={toegang} actief="team" club={club}><Foutmelding bericht="Het team kon niet geladen worden. Vernieuw de pagina." /></Schil>
   }
-  const hier = vestiging ? team.filter((m) => m.laag === 'eigenaar' || m.vestigingen.includes(vestiging)) : team
+  const kanIn = new Set(accounts.filter((a) => a.heeftWachtwoord).map((a) => a.medewerkerId))
+  // In een club alleen wie daar werkt; contactgegevens van eigenaren blijven bij de regiomanager.
+  const hier = vestiging ? team.filter((m) => m.vestigingen.includes(vestiging)) : team
   const geenManager = zonderClubmanager(team)
   // Regiomanager wijzigt iedereen; de clubmanager voegt trainers en PT'ers toe
   // aan de eigen vestiging en wijzigt alleen die (opdracht Kane 29-12-2026).
   const isManager = laag === 'clubmanager'
   const managerLagen: MedewerkerLaag[] = ['trainer', 'pt']
   const magWijzigen = laag === 'regio' || isManager
-  const magRij = (l: MedewerkerLaag) => laag === 'regio' || (isManager && managerLagen.includes(l))
+  // Wie ook in een andere club werkt wijzigt alleen de regiomanager (zie poort.ts).
+  const magRij = (m: Medewerker) => laag === 'regio' || (isManager && managerLagen.includes(m.laag) && m.vestigingen.every((v) => magBeheren(sessie, v)))
 
   return (
-    <TestSchil laag={laag} actief="team" club={club}>
+    <Schil toegang={toegang} actief="team" club={club}>
       <FfHero beeld="team" klein boventitel={`Personeelsapp · ${LAAG_LABEL[laag]}`} titel={vestiging ? `Team ${VESTIGING_LABEL[vestiging]}` : 'Team'}>
         <p className="ff-hero-sub">{ONDERDEEL.team.perLaag[laag]}</p>
       </FfHero>
@@ -60,14 +65,14 @@ export default async function TestTeam(props: PaginaProps) {
           <p className="ptd-hint">Hier werkt nog niemand.</p>
         ) : (
           <ul className="pa-mensen">
-            {MEDEWERKER_LAGEN.flatMap((l) => hier.filter((m) => m.laag === l)).map((m) => <TeamRij key={m.id} m={m} magWijzigen={magRij(m.laag)} vast={isManager ? vestiging ?? undefined : undefined} lagen={isManager ? managerLagen : undefined} />)}
+            {MEDEWERKER_LAGEN.flatMap((l) => hier.filter((m) => m.laag === l)).map((m) => <TeamRij key={m.id} m={m} magWijzigen={magRij(m)} account={LIVE ? { heeftWachtwoord: kanIn.has(m.id) } : undefined} vast={isManager ? vestiging ?? undefined : undefined} lagen={isManager ? managerLagen : undefined} />)}
           </ul>
         )}
       </section>
 
       {magWijzigen ? <MedewerkerFormulier key={vestiging ?? 'alle'} vestiging={vestiging} vast={isManager ? vestiging ?? undefined : undefined} lagen={isManager ? managerLagen : undefined} /> : (
-        <p className="ptd-hint">Iemand toevoegen of wijzigen doen de regiomanager en de clubmanager. <Link href={appPad('team', 'regio', vestiging)}>Bekijk als regiomanager</Link></p>
+        <p className="ptd-hint">Iemand toevoegen of wijzigen doen de regiomanager en de clubmanager.</p>
       )}
-    </TestSchil>
+    </Schil>
   )
 }

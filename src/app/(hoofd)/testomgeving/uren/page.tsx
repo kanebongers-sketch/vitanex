@@ -1,17 +1,18 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { openPagina, type PaginaProps } from '@/lib/personeel/pagina'
+import { wieBenJij } from '@/lib/personeel/afscherming'
 import { appPad } from '@/lib/personeel/paden'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
 import { dagSleutelNl } from '@/lib/lifeos/leads/leads'
-import { LAAG_LABEL, ONDERDEEL, zietOnderdeel, type Laag } from '@/lib/personeel/lagen'
+import { LAAG_LABEL, ONDERDEEL, zietOnderdeel } from '@/lib/personeel/lagen'
 import { haalDiensten, haalTeam } from '@/lib/personeel/rooster-opslag'
 import { urenTekst } from '@/lib/personeel/rooster'
 import { isDatum } from '@/lib/personeel/tijd'
 import { exportRegels, gewerktMin, naarCsv, periodeEind, periodeLabel, periodeVan, schuif, urenStand, type UrenPeriode } from '@/lib/personeel/uren'
 import { VESTIGING_LABEL, type Vestiging } from '@/lib/personeel/vestigingen'
 import { dagKort } from '@/lib/personeel/taken-weergave'
-import { TestSchil } from '@/components/personeel/TestSchil'
+import { Schil } from '@/components/personeel/Schil'
 import { GeenToegang } from '@/components/personeel/GeenToegang'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
@@ -24,30 +25,30 @@ import { ExportKnoppen, GoedkeurKnop, TerugKnop, UrenRegel } from '@/components/
 
 export const metadata: Metadata = { title: 'Uren' }
 
-interface Keuze { laag: Laag; periode: UrenPeriode; vestiging: Vestiging | null; wie: string | null }
+interface Keuze { periode: UrenPeriode; vestiging: Vestiging | null; wie: string | null }
 
 function pad(k: Keuze): string {
-  return appPad('uren', k.laag, k.vestiging, { periode: k.periode.van, ...(k.wie ? { wie: k.wie } : {}) })
+  return appPad('uren', k.vestiging, { periode: k.periode.van, ...(k.wie ? { wie: k.wie } : {}) })
 }
 
 const STATUS: Record<string, string> = { gepland: 'Nog doorgeven', doorgegeven: 'Wacht op goedkeuring', goedgekeurd: 'Goedgekeurd', verwerkt: 'Verwerkt' }
 
 export default async function TestUren(props: PaginaProps) {
-  const { laag, club, vestiging, zoek } = await openPagina(props, 'uren')
-  if (!zietOnderdeel(laag, 'uren')) return <GeenToegang laag={laag} onderdeel="uren" club={club} />
+  const { toegang, sessie, laag, club, vestiging, zoek } = await openPagina(props, 'uren')
+  if (!zietOnderdeel(laag, 'uren')) return <GeenToegang toegang={toegang} onderdeel="uren" club={club} />
   const vandaag = dagSleutelNl(new Date())
   const periode = periodeVan(isDatum(zoek.periode) ? zoek.periode : vandaag)
   const admin = createLifeosAdminClient()
   const [team, alle] = await Promise.all([haalTeam(admin, lifeosUserId()), haalDiensten(admin, lifeosUserId(), periode.van, periodeEind(periode), vestiging)])
   if (!team || !alle) {
-    return <TestSchil laag={laag} actief="uren" club={club}><Foutmelding bericht="De uren konden niet geladen worden. Vernieuw de pagina." /></TestSchil>
+    return <Schil toegang={toegang} actief="uren" club={club}><Foutmelding bericht="De uren konden niet geladen worden. Vernieuw de pagina." /></Schil>
   }
   const naam = new Map(team.map((m) => [m.id, m.naam]))
   const werk = alle.filter((d) => d.medewerkerId && d.uursoort === 'werk')
   const metDiensten = team.filter((m) => werk.some((d) => d.medewerkerId === m.id))
   const wieRuw = typeof zoek.wie === 'string' ? zoek.wie : null
-  const wie = laag === 'trainer' ? (metDiensten.find((m) => m.id === wieRuw)?.id ?? metDiensten[0]?.id ?? null) : null
-  const k: Keuze = { laag, periode, vestiging, wie }
+  const wie = laag === 'trainer' ? wieBenJij(sessie, metDiensten.map((m) => m.id), wieRuw) : null
+  const k: Keuze = { periode, vestiging, wie: sessie.test ? wie : null }
 
   const kop = (
     <>
@@ -67,11 +68,11 @@ export default async function TestUren(props: PaginaProps) {
     const mijn = werk.filter((d) => d.medewerkerId === wie)
     const stand = urenStand(mijn, vandaag)[0]
     return (
-      <TestSchil laag={laag} actief="uren" club={club}>
+      <Schil toegang={toegang} actief="uren" club={club}>
         {kop}
-        <nav className="pa-rij" aria-label="Bekijk als medewerker">
+        {sessie.test ? <nav className="pa-rij" aria-label="Bekijk als medewerker">
           {metDiensten.map((m) => <Link key={m.id} className="ptd-chip" href={pad({ ...k, wie: m.id })} aria-current={m.id === wie ? 'true' : undefined}>{m.naam}</Link>)}
-        </nav>
+        </nav> : null}
         <div className="ptd-tegels">
           <Tegel getal={String(stand?.teLaat ?? 0)} label="Nog doorgeven" uitleg="diensten die al voorbij zijn" accent={(stand?.teLaat ?? 0) > 0} />
           <Tegel getal={urenTekst(stand?.minuten ?? 0)} label="Doorgegeven" uitleg="uur deze periode" />
@@ -95,7 +96,7 @@ export default async function TestUren(props: PaginaProps) {
             </ul>
           )}
         </section>
-      </TestSchil>
+      </Schil>
     )
   }
 
@@ -105,7 +106,7 @@ export default async function TestUren(props: PaginaProps) {
   const totaal = stand.reduce((s, x) => s + x.minuten, 0)
 
   return (
-    <TestSchil laag={laag} actief="uren" club={club} clubHref={(v) => pad({ ...k, vestiging: v })}>
+    <Schil toegang={toegang} actief="uren" club={club} clubHref={(v) => pad({ ...k, vestiging: v })}>
       {kop}
       <div className="ptd-tegels">
         <Tegel getal={String(wachten.length)} label="Wacht op goedkeuring" uitleg="diensten" accent={wachten.length > 0} />
@@ -171,6 +172,6 @@ export default async function TestUren(props: PaginaProps) {
           </ul>
         </section>
       ) : null}
-    </TestSchil>
+    </Schil>
   )
 }

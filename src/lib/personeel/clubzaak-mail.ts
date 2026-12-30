@@ -16,7 +16,7 @@ export async function mailClubzaak(z: ClubzaakInvoer, door: string, emails: read
   const van = process.env.PT_MAIL_VAN?.trim()
   const sleutel = process.env.RESEND_API_KEY?.trim()
   if (!van || !sleutel) return 'geen-afzender'
-  const link = `https://${PT_DOMEIN}${appPad('clubzaken', 'regio', z.vestiging, { soort: z.soort })}`
+  const link = `https://${PT_DOMEIN}${appPad('clubzaken', z.vestiging, { soort: z.soort })}`
   const mail = meldingMail({ ...z, door }, VESTIGING_LABEL[z.vestiging], link)
   try {
     const { error } = await new Resend(sleutel).emails.send({ from: van, to: [...emails], subject: mail.onderwerp, text: mail.tekst })

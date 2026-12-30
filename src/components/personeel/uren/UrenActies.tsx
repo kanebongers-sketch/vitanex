@@ -21,7 +21,7 @@ export function UrenRegel({ d }: { d: Dienst }) {
   async function opslaan(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
-    setKlaar(await doe('doorgeven', { id: d.id, begin: f.get('begin'), eind: f.get('eind'), pauzeMin: f.get('pauze'), opmerking: f.get('opmerking') }))
+    setKlaar((await doe('doorgeven', { id: d.id, begin: f.get('begin'), eind: f.get('eind'), pauzeMin: f.get('pauze'), opmerking: f.get('opmerking') })) !== null)
   }
   return (
     <form className="pa-uren-form" onSubmit={opslaan}>

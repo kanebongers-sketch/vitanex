@@ -8,7 +8,7 @@ import { LAAG_LABEL, ONDERDEEL, type Laag } from '@/lib/personeel/lagen'
 import { VESTIGING_LABEL, type Vestiging } from '@/lib/personeel/vestigingen'
 import { isDatum, isoWeek, maandagVan, plusDagen } from '@/lib/personeel/tijd'
 import { dagLang, weekLabel } from '@/lib/personeel/taken-weergave'
-import { TestSchil } from '@/components/personeel/TestSchil'
+import { Schil } from '@/components/personeel/Schil'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { VestigingTaken, type Weergave } from '@/components/personeel/taken/VestigingTaken'
 import { RegioTaken } from '@/components/personeel/taken/RegioTaken'
@@ -29,7 +29,6 @@ const WEERGAVEN: Record<Laag, Weergave[]> = {
 const WEERGAVE_LABEL: Record<Weergave, string> = { dag: 'Dag', week: 'Week', overzicht: 'Overzicht' }
 
 interface Keuze {
-  laag: Laag
   vestiging: Vestiging | null
   weergave: Weergave
   dag: string
@@ -38,7 +37,7 @@ interface Keuze {
 const eerste = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
 
 function pad(k: Keuze): string {
-  return appPad('taken', k.laag, k.vestiging, { weergave: k.weergave, dag: k.dag })
+  return appPad('taken', k.vestiging, { weergave: k.weergave, dag: k.dag })
 }
 
 function Bladeren({ k, vandaag }: { k: Keuze; vandaag: string }) {
@@ -56,19 +55,19 @@ function Bladeren({ k, vandaag }: { k: Keuze; vandaag: string }) {
 }
 
 export default async function TestTaken(props: PaginaProps) {
-  const { laag, club, vestiging, zoek } = await openPagina(props, 'taken')
+  const { toegang, laag, club, vestiging, zoek } = await openPagina(props, 'taken')
   const vandaag = dagSleutelNl(new Date())
   const mag = WEERGAVEN[laag]
   const gevraagd = eerste(zoek.weergave) as Weergave | undefined
   const weergave = gevraagd && mag.includes(gevraagd) ? gevraagd : mag[0]
   const ruweDag = eerste(zoek.dag)
   const dag = laag === 'clubcomputer' || !isDatum(ruweDag) ? vandaag : ruweDag
-  const k: Keuze = { laag, vestiging, weergave, dag }
+  const k: Keuze = { vestiging, weergave, dag }
   const admin = createLifeosAdminClient()
   const userId = lifeosUserId()
 
   return (
-    <TestSchil laag={laag} actief="taken" club={club} clubHref={(v) => pad({ ...k, vestiging: v })}>
+    <Schil toegang={toegang} actief="taken" club={club} clubHref={(v) => pad({ ...k, vestiging: v })}>
       <FfHero beeld="team" boventitel={`Personeelsapp · ${LAAG_LABEL[laag]}`} titel={vestiging ? `Taken ${VESTIGING_LABEL[vestiging]}` : 'Taken'}>
         <p className="ff-hero-sub">{ONDERDEEL.taken.perLaag[laag]}</p>
       </FfHero>
@@ -87,7 +86,7 @@ export default async function TestTaken(props: PaginaProps) {
                   <Link key={w} href={pad({ ...k, weergave: w })} className="ptd-chip" aria-current={w === weergave ? 'true' : undefined}>{WEERGAVE_LABEL[w]}</Link>
                 ))}
                 {laag === 'regio' || laag === 'clubmanager' ? (
-                  <Link href={appPad('inrichten', 'regio', vestiging, { stap: 'taken' })} className="ptd-chip">Taken instellen</Link>
+                  <Link href={appPad('inrichten', vestiging, { stap: 'taken' })} className="ptd-chip">Taken instellen</Link>
                 ) : null}
               </nav>
             ) : null}
@@ -96,6 +95,6 @@ export default async function TestTaken(props: PaginaProps) {
           <VestigingTaken admin={admin} userId={userId} vestiging={vestiging} weergave={weergave} dag={dag} vandaag={vandaag} magInstellen={laag === 'regio' || laag === 'clubmanager'} />
         </>
       )}
-    </TestSchil>
+    </Schil>
   )
 }

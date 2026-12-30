@@ -1,14 +1,14 @@
 // ─── Personeelsapp: een pagina openen (SERVER-ONLY) ─────────────────────────
 // Elke pagina begint hier: wie is het, welke laag, welke club. Dezelfde pagina
-// staat op /testomgeving/<onderdeel> (regio) en /testomgeving/<club>/<onderdeel>.
+// opent het overzicht van alle clubs (regio) of een club; de adressen staan in `paden.ts`.
 
 import { notFound, redirect } from 'next/navigation'
 import type { Sessie } from './afscherming'
-import { kiesClub, testSessie } from './club-keuze'
-import { leesLaag, type Laag } from './lagen'
+import { kiesClub } from './club-keuze'
+import type { Laag } from './lagen'
 import type { Plek } from './notities'
 import type { Pagina, Zoek } from './paden'
-import { eisTestToegang, type TestToegang } from './toegang'
+import { eisToegang, type Toegang } from './toegang'
 import { isVestiging, type Vestiging } from './vestigingen'
 
 export interface PaginaProps {
@@ -17,7 +17,7 @@ export interface PaginaProps {
 }
 
 export interface OpenPagina {
-  toegang: TestToegang
+  toegang: Toegang
   sessie: Sessie
   laag: Laag
   /** De club uit het adres, of het notitieboek PT; null = regio-overzicht. */
@@ -28,12 +28,11 @@ export interface OpenPagina {
 }
 
 export async function openPagina({ params, searchParams }: PaginaProps, pagina: Pagina): Promise<OpenPagina> {
-  const toegang = await eisTestToegang()
+  const toegang = await eisToegang()
   const [{ vestiging: segment }, zoek] = await Promise.all([params, searchParams])
-  const laag = leesLaag(zoek.als)
-  const sessie = testSessie(laag)
+  const { sessie } = toegang
   const keuze = kiesClub(sessie, pagina, segment, zoek)
   if (keuze.soort === 'weg') notFound()
   if (keuze.soort === 'door') redirect(keuze.naar)
-  return { toegang, sessie, laag, club: keuze.club, vestiging: isVestiging(keuze.club) ? keuze.club : null, zoek }
+  return { toegang, sessie, laag: sessie.laag, club: keuze.club, vestiging: isVestiging(keuze.club) ? keuze.club : null, zoek }
 }

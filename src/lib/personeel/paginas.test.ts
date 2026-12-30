@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { prerender } from 'react-dom/static'
 import type { ReactElement } from 'react'
+import type { Sessie } from './afscherming'
+import { testSessie } from './club-keuze'
+import type { Laag } from './lagen'
 
 // Rendert elke pagina van de personeelsapp met verzonnen gegevens van twee
 // clubs en controleert dat er in de ene club niets van de andere staat
@@ -11,7 +14,8 @@ vi.mock('next/navigation', () => ({
   redirect: (naar: string) => { throw new Error(`NAAR ${naar}`) },
   useRouter: () => ({ push: () => {}, refresh: () => {} }),
 }))
-vi.mock('./toegang', () => ({ eisTestToegang: async () => ({ naam: 'Test', ptCode: 'test' }) }))
+const WIE = vi.hoisted((): { sessie: import('./afscherming').Sessie; kane: boolean } => ({ sessie: { laag: 'regio', vestigingen: [], pt: true }, kane: true }))
+vi.mock('./toegang', () => ({ eisToegang: async () => ({ naam: 'Test', ptCode: 'test', ...WIE }) }))
 vi.mock('@/lib/lifeos/admin', () => ({ lifeosUserId: () => 'u', createLifeosAdminClient: () => ({ from: (tabel: string) => nepQuery(DATA[tabel] ?? []) }) }))
 
 type Rij = Record<string, unknown>
@@ -61,9 +65,12 @@ const PAGINAS = {
 type Naam = keyof typeof PAGINAS
 const NAMEN = Object.keys(PAGINAS) as Naam[]
 
-async function toon(naam: Naam, club: string | undefined, zoek: Record<string, string> = {}): Promise<string> {
+type Als = Laag | Sessie
+async function toon(naam: Naam, club: string | undefined, { als = 'regio', ...zoek }: { als?: Als } & Record<string, unknown> = {}): Promise<string> {
+  WIE.kane = typeof als === 'string'
+  WIE.sessie = typeof als === 'string' ? testSessie(als) : als
   const { default: Pagina } = await PAGINAS[naam]()
-  const element = await Pagina({ params: Promise.resolve(club === undefined ? {} : { vestiging: club }), searchParams: Promise.resolve(zoek) })
+  const element = await Pagina({ params: Promise.resolve(club === undefined ? {} : { vestiging: club }), searchParams: Promise.resolve(zoek as Record<string, string>) })
   const { prelude } = await prerender(element as ReactElement)
   return new Response(prelude as unknown as BodyInit).text()
 }
@@ -80,7 +87,7 @@ describe('elke pagina', () => {
       expect(await toon(naam, 'budel')).not.toMatch(VAN('someren'))
     })
     it(`${naam || 'vandaag'}: wie bij Someren hoort ziet niets van Budel`, async () => {
-      for (const als of ['clubmanager', 'trainer', 'clubcomputer']) {
+      for (const als of ['clubmanager', 'trainer', 'clubcomputer'] as const) {
         await expect(toon(naam, 'budel', { als })).rejects.toThrow('404')
         const html = await toon(naam, 'someren', { als })
         expect(html).not.toMatch(VAN('budel'))
@@ -116,6 +123,35 @@ describe('gegevens van een andere club opvragen', () => {
     }
   })
   it('zonder club gaat een clubmanager naar de eigen club', async () => {
-    await expect(toon('taken', undefined, { als: 'clubmanager' })).rejects.toThrow('NAAR /testomgeving/someren/taken?als=clubmanager')
+    await expect(toon('taken', undefined, { als: 'clubmanager' })).rejects.toThrow('NAAR /testomgeving/someren/taken')
+  })
+})
+
+describe('een echte medewerker', () => {
+  const trainer: Sessie = { id: 't-someren', laag: 'trainer', vestigingen: ['someren'], pt: false }
+  const collega = mens('t2-someren', 'COLLEGA', 'trainer', 'someren')
+  it('ziet nooit "Bekijk als" of een lijst om iemand anders te kiezen', async () => {
+    for (const naam of ['', 'rooster', 'uren', 'taken', 'afwezig'] as Naam[]) {
+      const html = await toon(naam, 'someren', { als: trainer, wie: 't2-someren' })
+      expect(html, naam).not.toContain('Bekijk als')
+      expect(html, naam).not.toContain('wie=')
+    }
+  })
+  it('ziet het ziek en verlof van een collega niet', async () => {
+    const [mw, af] = [DATA.pa_medewerkers, DATA.pa_afwezigheid]
+    DATA.pa_medewerkers = [...mw, collega]
+    DATA.pa_afwezigheid = [...af, { id: 'a2', medewerker_id: 't2-someren', soort: 'ziek', van: vandaag, tot: null, status: 'gemeld', opmerking: 'GEHEIM' }]
+    try {
+      const html = await toon('afwezig', 'someren', { als: trainer, wie: 't2-someren' })
+      expect(html).not.toContain('GEHEIM')
+      expect(html).not.toContain('COLLEGA')
+      expect(await toon('', 'someren', { als: trainer })).not.toContain('GEHEIM')
+    } finally {
+      DATA.pa_medewerkers = mw
+      DATA.pa_afwezigheid = af
+    }
+  })
+  it('krijgt een 404 op wat de eigen laag niet ziet', async () => {
+    for (const naam of ['clubzaken', 'vestigingen'] as Naam[]) await expect(toon(naam, 'someren', { als: trainer }), naam).rejects.toThrow('404')
   })
 })

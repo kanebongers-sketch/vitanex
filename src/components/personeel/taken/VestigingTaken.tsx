@@ -53,7 +53,7 @@ export async function VestigingTaken({ admin, userId, vestiging, weergave, dag, 
       <section className="pa-leeg">
         <h2>Nog geen taken in {VESTIGING_LABEL[vestiging]}</h2>
         <p>Zet de dagelijkse taken, de afsluitronde en het poetsrooster klaar, of neem de lijst van een andere vestiging over.</p>
-        {magInstellen ? <Link className="ptd-knop ptd-knop--primair" href={appPad('inrichten', 'regio', vestiging, { stap: 'taken' })}>Taken instellen</Link> : null}
+        {magInstellen ? <Link className="ptd-knop ptd-knop--primair" href={appPad('inrichten', vestiging, { stap: 'taken' })}>Taken instellen</Link> : null}
       </section>
     )
   }

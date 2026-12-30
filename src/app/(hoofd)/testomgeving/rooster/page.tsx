@@ -1,15 +1,16 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { openPagina, type PaginaProps } from '@/lib/personeel/pagina'
+import { wieBenJij } from '@/lib/personeel/afscherming'
 import { appPad } from '@/lib/personeel/paden'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
 import { dagSleutelNl } from '@/lib/lifeos/leads/leads'
 import { dagenVanWeek, maandagUitWeekParam, plusDagen, weekParam, isoWeek, isTijd } from '@/lib/personeel/tijd'
-import { LAAG_LABEL, ONDERDEEL, type Laag } from '@/lib/personeel/lagen'
+import { LAAG_LABEL, ONDERDEEL } from '@/lib/personeel/lagen'
 import { VESTIGINGEN, VESTIGING_LABEL, type Vestiging } from '@/lib/personeel/vestigingen'
 import { bezetting, perDag, urenPerMedewerker, urenTekst, weekCijfers, zichtbaar, zichtbareNotities } from '@/lib/personeel/rooster'
 import { haalRooster } from '@/lib/personeel/rooster-opslag'
-import { TestSchil } from '@/components/personeel/TestSchil'
+import { Schil } from '@/components/personeel/Schil'
 import { WeekRaster } from '@/components/personeel/rooster/WeekRaster'
 import { BezettingTabel } from '@/components/personeel/rooster/BezettingTabel'
 import { WeekAgenda } from '@/components/personeel/rooster/WeekAgenda'
@@ -27,18 +28,17 @@ import { KopieerWeekKnop } from '@/components/personeel/rooster/RoosterActies'
 export const metadata: Metadata = { title: 'Rooster' }
 
 interface Keuze {
-  laag: Laag
   week: string
   vestiging: Vestiging | null
   wie: string | null
 }
 
 function pad(k: Keuze): string {
-  return appPad('rooster', k.laag, k.vestiging, { week: k.week, ...(k.wie ? { wie: k.wie } : {}) })
+  return appPad('rooster', k.vestiging, { week: k.week, ...(k.wie ? { wie: k.wie } : {}) })
 }
 
 export default async function TestRooster(props: PaginaProps) {
-  const { laag, club, vestiging, zoek } = await openPagina(props, 'rooster')
+  const { toegang, sessie, laag, club, vestiging, zoek } = await openPagina(props, 'rooster')
   const vandaag = dagSleutelNl(new Date())
   const maandag = maandagUitWeekParam(zoek.week, vandaag)
   const dagen = dagenVanWeek(maandag)
@@ -50,18 +50,17 @@ export default async function TestRooster(props: PaginaProps) {
   const gelezen = await haalRooster(createLifeosAdminClient(), lifeosUserId(), van, tot, laag === 'trainer' ? null : vestiging)
   if (!gelezen) {
     return (
-      <TestSchil laag={laag} actief="rooster" club={club}>
+      <Schil toegang={toegang} actief="rooster" club={club}>
         <Foutmelding bericht="Het rooster kon niet geladen worden. Vernieuw de pagina." />
-      </TestSchil>
+      </Schil>
     )
   }
 
   const medewerkers = new Map(gelezen.medewerkers.map((m) => [m.id, m]))
-  // Trainer: in de test kies je wie van deze club je bent; standaard de eerste met diensten deze week.
   const vanClub = gelezen.medewerkers.filter((m) => m.laag !== 'eigenaar' && vestiging !== null && m.vestigingen.includes(vestiging))
   const metDiensten = vanClub.filter((m) => gelezen.diensten.some((d) => d.medewerkerId === m.id))
   const wieRuw = Array.isArray(zoek.wie) ? zoek.wie[0] : zoek.wie
-  const wie = laag === 'trainer' ? (vanClub.find((m) => m.id === wieRuw)?.id ?? metDiensten[0]?.id ?? null) : null
+  const wie = laag === 'trainer' ? wieBenJij(sessie, [...metDiensten, ...vanClub].map((m) => m.id), wieRuw) : null
 
   // Van een andere club alleen de eigen diensten, geen open diensten of mededelingen.
   const gegevens = laag !== 'trainer' ? gelezen : {
@@ -70,7 +69,7 @@ export default async function TestRooster(props: PaginaProps) {
     notities: gelezen.notities.filter((n) => n.vestiging === vestiging),
   }
 
-  const keuze: Keuze = { laag, week: weekParam(maandag), vestiging, wie }
+  const keuze: Keuze = { week: weekParam(maandag), vestiging, wie: sessie.test ? wie : null }
   const zicht = zichtbaar(gegevens.diensten, { laag, vestiging, medewerkerId: wie, vandaag })
   const notities = zichtbareNotities(gegevens.notities, { laag, vestiging, medewerkerId: wie, vandaag }, gegevens.diensten)
   const cijfers = weekCijfers(zicht)
@@ -92,18 +91,18 @@ export default async function TestRooster(props: PaginaProps) {
 
   if (plant && vestiging && (plan === 'dienst' || plan === 'notitie' || teWijzigen)) {
     return (
-      <TestSchil laag={laag} actief="rooster" club={club}>
+      <Schil toegang={toegang} actief="rooster" club={club}>
         <FfHero beeld="binnen" klein boventitel={`Rooster · ${VESTIGING_LABEL[vestiging]}`} titel={plan === 'notitie' ? 'Mededeling' : teWijzigen ? 'Dienst wijzigen' : 'Dienst toevoegen'} />
         {plan === 'notitie' ? <NotitieFormulier vestiging={vestiging} datum={planDatum} terug={terug} /> : (
           <DienstFormulier medewerkers={kiesbaar} terug={terug} vestiging={vestiging} datum={teWijzigen?.datum ?? planDatum} begin={isTijd(zoek.begin) ? zoek.begin : undefined}
             dienst={teWijzigen ? { id: teWijzigen.id, vestiging: teWijzigen.vestiging, datum: teWijzigen.datum, begin: teWijzigen.begin, eind: teWijzigen.eind, medewerkerId: teWijzigen.medewerkerId, notitie: teWijzigen.notitie, vast: false } : undefined} />
         )}
-      </TestSchil>
+      </Schil>
     )
   }
 
   return (
-    <TestSchil laag={laag} actief="rooster" club={club} clubHref={(v) => pad({ ...keuze, vestiging: v })}>
+    <Schil toegang={toegang} actief="rooster" club={club} clubHref={(v) => pad({ ...keuze, vestiging: v })}>
       <FfHero beeld="binnen" klein boventitel={`Personeelsapp · ${LAAG_LABEL[laag]}`} titel={vestiging ? `Rooster ${VESTIGING_LABEL[vestiging]}` : 'Rooster'}>
         <p className="ff-hero-sub">{ONDERDEEL.rooster.perLaag[laag]}</p>
       </FfHero>
@@ -120,7 +119,7 @@ export default async function TestRooster(props: PaginaProps) {
           </nav>
         ) : null}
 
-        {laag === 'trainer' ? (
+        {laag === 'trainer' && sessie.test ? (
           <nav className="pa-rij" aria-label="Bekijk als medewerker">
             {vanClub.map((m) => (
               <Link key={m.id} className="ptd-chip" href={pad({ ...keuze, wie: m.id })} aria-current={m.id === wie ? 'true' : undefined}>{m.naam}</Link>
@@ -207,6 +206,6 @@ export default async function TestRooster(props: PaginaProps) {
           </ul>
         </section>
       ) : null}
-    </TestSchil>
+    </Schil>
   )
 }

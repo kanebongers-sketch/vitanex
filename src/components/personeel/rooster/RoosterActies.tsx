@@ -11,7 +11,7 @@ export function KopieerWeekKnop({ maandag, vestiging }: { maandag: string; vesti
   return (
     <span className="pa-mens-acties">
       <button type="button" className="ptd-knop ptd-knop--klein" disabled={bezig}
-        onClick={async () => { if (window.confirm('Alle diensten van deze week naar volgende week kopieren?')) setKlaar(await doe('kopieerWeek', { maandag, vestiging })) }}>
+        onClick={async () => { if (window.confirm('Alle diensten van deze week naar volgende week kopieren?')) setKlaar((await doe('kopieerWeek', { maandag, vestiging })) !== null) }}>
         Week kopieren naar volgende week
       </button>
       {klaar ? <span className="ptd-hint" role="status">Gekopieerd.</span> : null}

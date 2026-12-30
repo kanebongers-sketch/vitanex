@@ -8,7 +8,7 @@ import { LAAG_LABEL, ONDERDEEL, SMARTCOM_HOOFDSTUKKEN, zietOnderdeel } from '@/l
 import { haalProtocollen, type Protocol } from '@/lib/personeel/smartcom-opslag'
 import { haalTeam } from '@/lib/personeel/rooster-opslag'
 import { klok, dagKort } from '@/lib/personeel/taken-weergave'
-import { TestSchil } from '@/components/personeel/TestSchil'
+import { Schil } from '@/components/personeel/Schil'
 import { GeenToegang } from '@/components/personeel/GeenToegang'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
@@ -29,14 +29,14 @@ function Alineas({ inhoud }: { inhoud: string }) {
 }
 
 export default async function TestSmartcom(props: PaginaProps) {
-  const { laag, club, vestiging, zoek } = await openPagina(props, 'smartcom')
-  const pad = (vraag: Record<string, string>) => appPad('smartcom', laag, vestiging, vraag)
-  if (!zietOnderdeel(laag, 'smartcom')) return <GeenToegang laag={laag} onderdeel="smartcom" club={club} />
+  const { toegang, sessie, laag, club, vestiging, zoek } = await openPagina(props, 'smartcom')
+  const pad = (vraag: Record<string, string>) => appPad('smartcom', vestiging, vraag)
+  if (!zietOnderdeel(laag, 'smartcom')) return <GeenToegang toegang={toegang} onderdeel="smartcom" club={club} />
   const schrijft = laag === 'regio'
   const admin = createLifeosAdminClient()
   const [protocollen, team] = await Promise.all([haalProtocollen(admin, lifeosUserId(), schrijft), haalTeam(admin, lifeosUserId())])
   if (!protocollen || !team) {
-    return <TestSchil laag={laag} actief="smartcom" club={club}><Foutmelding bericht="Smartcom kon niet geladen worden. Vernieuw de pagina." /></TestSchil>
+    return <Schil toegang={toegang} actief="smartcom" club={club}><Foutmelding bericht="Smartcom kon niet geladen worden. Vernieuw de pagina." /></Schil>
   }
   // In een club alleen de mensen van die club, ook bij wie wat gelezen heeft.
   const mensen = team.filter((m) => m.laag !== 'eigenaar' && (!vestiging || m.vestigingen.includes(vestiging)))
@@ -52,13 +52,13 @@ export default async function TestSmartcom(props: PaginaProps) {
   )
 
   if (schrijven) {
-    return <TestSchil laag={laag} actief="smartcom" club={club}>{kop}<ProtocolFormulier bestaand={open ?? undefined} hoofdstuk={hoofdstuk ?? undefined} terug={terug} /></TestSchil>
+    return <Schil toegang={toegang} actief="smartcom" club={club}>{kop}<ProtocolFormulier bestaand={open ?? undefined} hoofdstuk={hoofdstuk ?? undefined} terug={terug} /></Schil>
   }
 
   if (open) {
     const gelezen = new Set(open.gelezenDoor)
     return (
-      <TestSchil laag={laag} actief="smartcom" club={club}>
+      <Schil toegang={toegang} actief="smartcom" club={club}>
         {kop}
         <nav className="pa-rij" aria-label="Terug">
           <Link className="ptd-chip" href={pad({ hoofdstuk: open.hoofdstuk })}>Terug naar {open.hoofdstuk}</Link>
@@ -79,10 +79,10 @@ export default async function TestSmartcom(props: PaginaProps) {
                 ))}
               </ul>
             </section>
-          ) : <GelezenKnop id={open.id} mensen={mensen.filter((m) => !gelezen.has(m.id)).map((m) => ({ id: m.id, naam: m.naam }))} />
+          ) : <GelezenKnop id={open.id} mensen={mensen.filter((m) => !gelezen.has(m.id) && (laag !== 'trainer' || sessie.test || m.id === sessie.id)).map((m) => ({ id: m.id, naam: m.naam }))} />
         ) : null}
         {schrijft ? <WegKnop onderdeel="smartcom" actie="weg" id={open.id} label="Protocol verwijderen" vraag={`"${open.titel}" verwijderen? Dit kan niet terug.`} /> : null}
-      </TestSchil>
+      </Schil>
     )
   }
 
@@ -102,7 +102,7 @@ export default async function TestSmartcom(props: PaginaProps) {
   )
 
   return (
-    <TestSchil laag={laag} actief="smartcom" club={club}>
+    <Schil toegang={toegang} actief="smartcom" club={club}>
       {kop}
       {schrijft ? (
         <nav className="pa-rij" aria-label="Acties"><Link className="ptd-knop ptd-knop--primair" href={pad({ nieuw: '1', ...(hoofdstuk ? { hoofdstuk } : {}) })}>Nieuw protocol</Link></nav>
@@ -133,6 +133,6 @@ export default async function TestSmartcom(props: PaginaProps) {
           </section>
         </>
       )}
-    </TestSchil>
+    </Schil>
   )
 }

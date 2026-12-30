@@ -8,7 +8,7 @@ import { LAAG_LABEL, ONDERDEEL, zietOnderdeel } from '@/lib/personeel/lagen'
 import { haalInrichting } from '@/lib/personeel/inricht-opslag'
 import { MEDEWERKER_LAAG_LABEL } from '@/lib/personeel/invoer'
 import { VESTIGINGEN, VESTIGING_LABEL, isPremium, type Vestiging } from '@/lib/personeel/vestigingen'
-import { TestSchil } from '@/components/personeel/TestSchil'
+import { Schil } from '@/components/personeel/Schil'
 import { GeenToegang } from '@/components/personeel/GeenToegang'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
@@ -23,11 +23,11 @@ import { WeekTijden } from '@/components/personeel/vestigingen/WeekTijden'
 export const metadata: Metadata = { title: 'Vestigingen' }
 
 export default async function TestVestigingen(props: PaginaProps) {
-  const { laag, club, vestiging: gekozen, zoek } = await openPagina(props, 'vestigingen')
-  if (!zietOnderdeel(laag, 'vestigingen')) return <GeenToegang laag={laag} onderdeel="vestigingen" club={club} />
+  const { toegang, laag, club, vestiging: gekozen, zoek } = await openPagina(props, 'vestigingen')
+  if (!zietOnderdeel(laag, 'vestigingen')) return <GeenToegang toegang={toegang} onderdeel="vestigingen" club={club} />
   const data = await haalInrichting(createLifeosAdminClient(), lifeosUserId())
   if (!data) {
-    return <TestSchil laag={laag} actief="vestigingen" club={club}><Foutmelding bericht="De vestigingen konden niet geladen worden. Vernieuw de pagina." /></TestSchil>
+    return <Schil toegang={toegang} actief="vestigingen" club={club}><Foutmelding bericht="De vestigingen konden niet geladen worden. Vernieuw de pagina." /></Schil>
   }
   const gegevens = (v: Vestiging) => data.vestigingen.find((x) => x.vestiging === v)
     ?? { vestiging: v, adres: null, telefoon: null, email: null, openingstijden: {}, bemand: {}, gecontroleerdOp: null }
@@ -40,13 +40,13 @@ export default async function TestVestigingen(props: PaginaProps) {
     const managers = mensen.filter((m) => m.laag === 'clubmanager')
     const wijzig = laag === 'regio' && zoek.wijzig === '1'
     return (
-      <TestSchil laag={laag} actief="vestigingen" club={club}>
+      <Schil toegang={toegang} actief="vestigingen" club={club}>
         <FfHero beeld="binnen" klein boventitel={isPremium(gekozen) ? 'Premium vestiging · met horeca' : 'Vestiging'} titel={VESTIGING_LABEL[gekozen]}>
           <p className="ff-hero-sub">{g.adres ?? 'Nog geen adres'}</p>
         </FfHero>
         <nav className="pa-rij" aria-label="Acties">
-          {laag === 'regio' && !wijzig ? <Link href={appPad('vestigingen', laag, gekozen, { wijzig: '1' })} className="ptd-chip">Gegevens wijzigen</Link> : null}
-          <Link href={appPad('taken', laag, gekozen)} className="ptd-chip">Taken van vandaag</Link>
+          {laag === 'regio' && !wijzig ? <Link href={appPad('vestigingen', gekozen, { wijzig: '1' })} className="ptd-chip">Gegevens wijzigen</Link> : null}
+          <Link href={appPad('taken', gekozen)} className="ptd-chip">Taken van vandaag</Link>
         </nav>
 
         {wijzig ? <VestigingFormulier key={gekozen} gegevens={g} /> : (
@@ -81,12 +81,12 @@ export default async function TestVestigingen(props: PaginaProps) {
             </ul>
           )}
         </section>
-      </TestSchil>
+      </Schil>
     )
   }
 
   return (
-    <TestSchil laag={laag} actief="vestigingen" club={club}>
+    <Schil toegang={toegang} actief="vestigingen" club={club}>
       <FfHero beeld="binnen" klein boventitel={`Personeelsapp · ${LAAG_LABEL[laag]}`} titel="Vestigingen">
         <p className="ff-hero-sub">{ONDERDEEL.vestigingen.perLaag[laag]} Zeven basic, Eersel premium met horeca.</p>
       </FfHero>
@@ -98,7 +98,7 @@ export default async function TestVestigingen(props: PaginaProps) {
           const vandaag = g.openingstijden[((new Date().getDay() + 6) % 7) + 1]
           return (
             <li key={v}>
-              <Link href={appPad('vestigingen', laag, v)} className={`pa-vest-kaart${isPremium(v) ? ' is-premium' : ''}`}>
+              <Link href={appPad('vestigingen', v)} className={`pa-vest-kaart${isPremium(v) ? ' is-premium' : ''}`}>
                 <span className="pa-vest-soort">{isPremium(v) ? 'Premium' : 'Basic'}</span>
                 <strong>{VESTIGING_LABEL[v]}</strong>
                 <small>{g.adres ?? 'Nog geen adres'}</small>
@@ -113,6 +113,6 @@ export default async function TestVestigingen(props: PaginaProps) {
           )
         })}
       </ul>
-    </TestSchil>
+    </Schil>
   )
 }

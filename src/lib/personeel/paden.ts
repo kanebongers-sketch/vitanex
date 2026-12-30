@@ -1,13 +1,20 @@
 // ─── Personeelsapp: adressen (PUUR) ─────────────────────────────────────────
-// Besluit Kane 29-12-2026: elke club heeft een eigen adres,
-// /testomgeving/<club>/<onderdeel>, met het regio-overzicht erboven op
-// /testomgeving/<onderdeel>. Alle links komen hier vandaan; bij de livegang
-// verandert alleen `BASIS` (dan is het /budel/notities).
+// Besluit Kane 29-12-2026: elke club heeft een eigen adres. Alle links komen
+// hier vandaan. Een schakelaar zet de app live (NEXT_PUBLIC_PERSONEEL_LIVE=1,
+// bij de build): medewerkers kunnen dan inloggen en het adres wordt kort.
+//   test   /testomgeving/budel/notities   /testomgeving/notities
+//   live   /budel/notities                /personeel/notities
+// De mappen blijven in src/app/(hoofd)/testomgeving; `src/proxy.ts` vertaalt.
 
-import type { Laag, Onderdeel } from './lagen'
+import type { Onderdeel } from './lagen'
 import { isPlek, type Plek } from './notities'
+import { isVestiging } from './vestigingen'
 
-export const BASIS = '/testomgeving'
+export const LIVE = process.env.NEXT_PUBLIC_PERSONEEL_LIVE === '1'
+
+const MAP = '/testomgeving'
+const ZONDER_CLUB = '/personeel'
+export const INLOG_PAD = `${ZONDER_CLUB}/inloggen`
 
 /** Een pagina: een onderdeel, Vandaag (null) of het inrichten. */
 export type Pagina = Onderdeel | 'inrichten' | null
@@ -17,17 +24,25 @@ export function isPerClub(pagina: Pagina): boolean {
   return pagina !== 'beheer'
 }
 
-/** Het adres van een pagina: club null = het regio-overzicht. De regiolaag is de standaard en staat er niet bij. */
-export function appPad(pagina: Pagina, laag: Laag, club: Plek | null, vraag: Record<string, string> = {}): string {
-  const pad = [BASIS, isPerClub(pagina) ? club : null, pagina].filter(Boolean).join('/')
-  const q = new URLSearchParams(vraag)
-  if (laag !== 'regio') q.set('als', laag)
-  const s = q.toString()
+/** Het adres van een pagina: club null = het overzicht van alle clubs. */
+export function appPad(pagina: Pagina, club: Plek | null, vraag: Record<string, string> = {}, live = LIVE): string {
+  const plek = isPerClub(pagina) ? club : null
+  const begin = !live ? [MAP, plek] : isVestiging(plek) ? [`/${plek}`] : [ZONDER_CLUB, plek]
+  const pad = [...begin, pagina].filter(Boolean).join('/')
+  const s = new URLSearchParams(vraag).toString()
   return s ? `${pad}?${s}` : pad
 }
 
-/** Kop bij een schrijfactie: de laag van "Bekijk als" (alleen minder rechten, nooit meer). */
-export const LAAG_KOP = 'x-pa-als'
+/** Wat de proxy doet met een adres van de personeelsapp; null = niet van ons. */
+export function vertaalPad(pad: string, live = LIVE): { soort: 'herschrijven' | 'omleiden'; pad: string } | null {
+  if (!live) return null
+  const [, eerste, ...rest] = pad.split('/')
+  const staart = rest.filter(Boolean).map((d) => `/${d}`).join('')
+  if (isVestiging(eerste)) return { soort: 'herschrijven', pad: `${MAP}/${eerste}${staart}` }
+  if (`/${eerste}` === ZONDER_CLUB) return staart === '/inloggen' ? null : { soort: 'herschrijven', pad: `${MAP}${staart}` }
+  if (`/${eerste}` === MAP) return { soort: 'omleiden', pad: isVestiging(rest[0]) ? staart : `${ZONDER_CLUB}${staart}` }
+  return null
+}
 
 export type Zoek = Record<string, string | string[] | undefined>
 
@@ -39,7 +54,7 @@ export function oudeClub(zoek: Zoek): Plek | null {
   return isPlek(v) ? v : null
 }
 
-/** De zoekstring zonder club en laag, om mee te nemen bij het doorsturen. */
+/** De zoekstring zonder club, om mee te nemen bij het doorsturen. */
 export function restVraag(zoek: Zoek): Record<string, string> {
   return Object.fromEntries(Object.entries(zoek).flatMap(([k, v]) => {
     const w = eerste(v)

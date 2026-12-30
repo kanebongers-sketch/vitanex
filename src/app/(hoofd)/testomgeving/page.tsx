@@ -17,7 +17,7 @@ import { dagenVanWeek, maandagVan, plusDagen } from '@/lib/personeel/tijd'
 import { dagLang } from '@/lib/personeel/taken-weergave'
 import { feestdagOp, komendeFeestdagen } from '@/lib/personeel/feestdagen'
 import { BelClubmanager } from '@/components/personeel/afwezig/BelClubmanager'
-import { TestSchil } from '@/components/personeel/TestSchil'
+import { Schil } from '@/components/personeel/Schil'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
@@ -53,7 +53,7 @@ function Voortgang({ af, totaal }: { af: number; totaal: number }) {
 }
 
 export default async function TestVandaag(props: PaginaProps) {
-  const { laag, club, vestiging } = await openPagina(props, null)
+  const { toegang, laag, club, vestiging } = await openPagina(props, null)
   const onderdelen = onderdelenVan(laag)
   const vandaag = dagSleutelNl(new Date())
   const week = dagenVanWeek(maandagVan(vandaag))
@@ -64,7 +64,7 @@ export default async function TestVandaag(props: PaginaProps) {
   ])
   const vinkjes = taken ? await haalAfvinkingen(admin, uid, taken, week[0], week[6]) : null
   if (!rooster || !taken || !vinkjes || !afw) {
-    return <TestSchil laag={laag} actief={null} club={club}><Foutmelding bericht="Vandaag kon niet geladen worden. Vernieuw de pagina." /></TestSchil>
+    return <Schil toegang={toegang} actief={null} club={club}><Foutmelding bericht="Vandaag kon niet geladen worden. Vernieuw de pagina." /></Schil>
   }
   const mensen = new Map<string, Medewerker>(rooster.medewerkers.map((m) => [m.id, m]))
   const totaal = standVan(vestiging, rooster.diensten, taken, vinkjes, week, vandaag)
@@ -72,7 +72,7 @@ export default async function TestVandaag(props: PaginaProps) {
   const mededelingen = rooster.notities.filter((n) => n.datum === vandaag && n.soort === 'mededeling' && (!vestiging || n.vestiging === vestiging))
 
   return (
-    <TestSchil laag={laag} actief={null} club={club}>
+    <Schil toegang={toegang} actief={null} club={club}>
       <FfHero beeld="team" boventitel={`${dagLang(vandaag)}${feestdagOp(vandaag) ? ` · ${feestdagOp(vandaag)}` : ''} · ${vestiging ? VESTIGING_LABEL[vestiging] : 'Alle vestigingen'}`} titel="Vandaag">
         {laag === 'regio' && vestiging ? null : <p className="ff-hero-sub">{LAAG_UITLEG[laag]}</p>}
       </FfHero>
@@ -104,7 +104,7 @@ export default async function TestVandaag(props: PaginaProps) {
               const ziek = vanVestiging(indeling.ziek, rooster.medewerkers, v).length
               return (
                 <li key={v}>
-                  <Link href={appPad(null, laag, v)} className={`pa-vest-kaart${isPremium(v) ? ' is-premium' : ''}`}>
+                  <Link href={appPad(null, v)} className={`pa-vest-kaart${isPremium(v) ? ' is-premium' : ''}`}>
                     <span className="pa-vest-soort">{isPremium(v) ? 'Premium' : 'Basic'}</span>
                     <strong>{VESTIGING_LABEL[v]}</strong>
                     <Voortgang af={s.af} totaal={s.totaal} />
@@ -127,7 +127,7 @@ export default async function TestVandaag(props: PaginaProps) {
             <Voortgang af={totaal.af} totaal={totaal.totaal} />
             <p className="pa-groot">{totaal.af} <small>van {totaal.totaal} af</small></p>
             <p className="ptd-meta">{totaal.nog === 0 ? 'Alles wat vandaag moet is gedaan.' : `Nog ${totaal.nog} ${totaal.nog === 1 ? 'taak' : 'taken'} die vandaag moeten.`}{totaal.afsluit.totaal > 0 ? ` Afsluitronde ${totaal.afsluit.klaar} van ${totaal.afsluit.totaal}.` : ''}</p>
-            <Link className="ptd-knop ptd-knop--primair" href={appPad('taken', laag, vestiging)}>Naar de takenlijst <ArrowRight aria-hidden size={16} /></Link>
+            <Link className="ptd-knop ptd-knop--primair" href={appPad('taken', vestiging)}>Naar de takenlijst <ArrowRight aria-hidden size={16} /></Link>
           </section>
           <section className="pa-paneel" aria-labelledby="pa-vandaag-wie">
             <h2 id="pa-vandaag-wie">Wie werkt er</h2>
@@ -145,7 +145,7 @@ export default async function TestVandaag(props: PaginaProps) {
               </ul>
             )}
             {totaal.open > 0 ? <p className="pa-status-open">{totaal.open} open {totaal.open === 1 ? 'dienst' : 'diensten'} vandaag</p> : null}
-            <Link className="ptd-knop" href={appPad('rooster', laag, vestiging)}>Naar het rooster</Link>
+            <Link className="ptd-knop" href={appPad('rooster', vestiging)}>Naar het rooster</Link>
           </section>
         </div>
       )}
@@ -164,7 +164,7 @@ export default async function TestVandaag(props: PaginaProps) {
         <ul className="pa-kaarten pa-kaarten--klein">
           {onderdelen.map((o) => (
             <li key={o}>
-              <Link href={appPad(o, laag, vestiging)} className="pa-kaart">
+              <Link href={appPad(o, vestiging)} className="pa-kaart">
                 <strong>{ONDERDEEL[o].titel}</strong>
                 <small>{ONDERDEEL[o].kort}</small>
               </Link>
@@ -172,6 +172,6 @@ export default async function TestVandaag(props: PaginaProps) {
           ))}
         </ul>
       </section>
-    </TestSchil>
+    </Schil>
   )
 }

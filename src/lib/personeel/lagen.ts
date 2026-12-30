@@ -166,7 +166,7 @@ export function onderdelenVan(laag: Laag): Onderdeel[] {
   return ONDERDELEN.filter((o) => zietOnderdeel(laag, o))
 }
 
-/** `?als=` uit de adresbalk; zonder of onbekend = regio. */
+/** De laag uit de cookie van "Bekijk als"; zonder of onbekend = regio. */
 export function leesLaag(v: unknown): Laag {
   const w = Array.isArray(v) ? v[0] : v
   return isLaag(w) ? w : 'regio'

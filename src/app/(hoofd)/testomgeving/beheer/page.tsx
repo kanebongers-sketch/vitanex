@@ -2,50 +2,53 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import { Check, Minus } from 'lucide-react'
 import { openPagina, type PaginaProps } from '@/lib/personeel/pagina'
-import { appPad } from '@/lib/personeel/paden'
+import { LIVE, appPad } from '@/lib/personeel/paden'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
 import { LAGEN, LAAG_LABEL, ONDERDEEL, ONDERDELEN, zietOnderdeel } from '@/lib/personeel/lagen'
 import { MEDEWERKER_LAGEN, MEDEWERKER_LAAG_LABEL } from '@/lib/personeel/invoer'
 import { haalTeam } from '@/lib/personeel/rooster-opslag'
-import { menuClub, testSessie } from '@/lib/personeel/club-keuze'
-import { TestSchil } from '@/components/personeel/TestSchil'
+import { haalAccounts } from '@/lib/personeel/accounts'
+import { mailKlaar } from '@/lib/personeel/inlog-mail'
+import { VESTIGINGEN, VESTIGING_LABEL } from '@/lib/personeel/vestigingen'
+import { AccountKnop } from '@/components/personeel/team/AccountKnop'
+import { Schil } from '@/components/personeel/Schil'
 import { GeenToegang } from '@/components/personeel/GeenToegang'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 
 // /testomgeving/beheer (alleen regiomanager): wie welke laag heeft, wat elke
-// laag ziet en wie al klaar is om in te loggen (e-mailadres en PT-app-account).
-// Inloggen per medewerker komt pas als de app live gaat; tot dan eerlijk tonen
-// wat er ontbreekt, zonder knoppen die nog niets doen.
+// laag ziet, wie kan inloggen en de clubcomputers. Uitnodigen kan pas als de app
+// live staat; tot dan staat er eerlijk wat er nog ontbreekt.
 
 export const metadata: Metadata = { title: 'Beheer' }
 
 export default async function TestBeheer(props: PaginaProps) {
-  const { laag, club } = await openPagina(props, 'beheer')
-  if (!zietOnderdeel(laag, 'beheer')) return <GeenToegang laag={laag} onderdeel="beheer" club={club} />
-  const team = await haalTeam(createLifeosAdminClient(), lifeosUserId())
-  if (!team) return <TestSchil laag={laag} actief="beheer" club={club}><Foutmelding bericht="Beheer kon niet geladen worden. Vernieuw de pagina." /></TestSchil>
+  const { toegang, laag, club } = await openPagina(props, 'beheer')
+  if (!zietOnderdeel(laag, 'beheer')) return <GeenToegang toegang={toegang} onderdeel="beheer" club={club} />
+  const admin = createLifeosAdminClient()
+  const [team, accounts] = await Promise.all([haalTeam(admin, lifeosUserId()), haalAccounts(admin, lifeosUserId())])
+  if (!team || !accounts) return <Schil toegang={toegang} actief="beheer" club={club}><Foutmelding bericht="Beheer kon niet geladen worden. Vernieuw de pagina." /></Schil>
   const zonderMail = team.filter((m) => !m.email)
-  const metPt = team.filter((m) => m.ptApp)
+  const kanIn = new Set(accounts.filter((a) => a.heeftWachtwoord).map((a) => a.medewerkerId ?? a.vestiging))
 
   return (
-    <TestSchil laag={laag} actief="beheer" club={club}>
+    <Schil toegang={toegang} actief="beheer" club={club}>
       <FfHero beeld="binnen" klein boventitel="Personeelsapp · Regiomanager" titel="Beheer">
         <p className="ff-hero-sub">{ONDERDEEL.beheer.perLaag.regio}</p>
       </FfHero>
       <div className="ptd-tegels">
         <Tegel getal={String(team.length)} label="Medewerkers" uitleg="in dienst" />
         <Tegel getal={String(team.length - zonderMail.length)} label="Met e-mailadres" uitleg="nodig om straks in te loggen" accent />
-        <Tegel getal={String(metPt.length)} label="Met PT-app" uitleg="loggen nu al in" />
+        <Tegel getal={String(team.filter((m) => kanIn.has(m.id)).length)} label="Kan inloggen" uitleg="heeft een wachtwoord gekozen" />
       </div>
 
       <section className="ptd-sectie" aria-labelledby="pa-rechten-kop">
-        <div className="ptd-sectiekop"><h2 id="pa-rechten-kop">Wat elke laag ziet</h2><span>klik een laag om de app zo te bekijken</span></div>
+        <div className="ptd-sectiekop"><h2 id="pa-rechten-kop">Wat elke laag ziet</h2><span>per functie</span></div>
         <div className="pa-tabel-wrap">
           <table className="pa-weektijden pa-rechten">
             <thead>
-              <tr><th scope="col">Onderdeel</th>{LAGEN.map((l) => <th key={l} scope="col"><Link href={appPad(null, l, menuClub(testSessie(l), null))}>{LAAG_LABEL[l]}</Link></th>)}</tr>
+              <tr><th scope="col">Onderdeel</th>{LAGEN.map((l) => <th key={l} scope="col">{LAAG_LABEL[l]}</th>)}</tr>
             </thead>
             <tbody>
               {ONDERDELEN.map((o) => (
@@ -63,10 +66,25 @@ export default async function TestBeheer(props: PaginaProps) {
         </div>
       </section>
 
+      {LIVE ? null : <p className="ptd-hint pa-status-open">De app staat nog niet live. Uitnodigen kan zodra NEXT_PUBLIC_PERSONEEL_LIVE op 1 staat.</p>}
+      {mailKlaar() ? null : <p className="ptd-hint">Mailen staat nog uit (PT_MAIL_VAN en RESEND_API_KEY). Een uitnodiging geeft dan een link die je zelf doorstuurt.</p>}
+
+      <section className="ptd-sectie" aria-labelledby="pa-pc-kop">
+        <div className="ptd-sectiekop"><h2 id="pa-pc-kop">Clubcomputers</h2><span>inloggen met de naam van de club</span></div>
+        <ul className="pa-mensen pa-mensen--klein">
+          {VESTIGINGEN.map((v) => (
+            <li key={v} className="pa-mens">
+              <div className="pa-mens-tekst"><strong>{VESTIGING_LABEL[v]}</strong><small>{kanIn.has(v) ? 'Ingesteld' : 'Nog geen wachtwoord'}</small></div>
+              {LIVE ? <AccountKnop wie={{ vestiging: v }} naam={`de clubcomputer van ${VESTIGING_LABEL[v]}`} heeftWachtwoord={kanIn.has(v)} /> : null}
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section className="ptd-sectie" aria-labelledby="pa-acc-kop">
-        <div className="ptd-sectiekop"><h2 id="pa-acc-kop">Klaar om in te loggen</h2><span>een e-mailadres is nodig voor het eerste wachtwoord</span></div>
+        <div className="ptd-sectiekop"><h2 id="pa-acc-kop">Inloggen</h2><span>met e-mailadres en een eigen wachtwoord</span></div>
         {zonderMail.length > 0 ? (
-          <p className="ptd-hint pa-status-open">{zonderMail.length} {zonderMail.length === 1 ? 'medewerker heeft' : 'medewerkers hebben'} nog geen e-mailadres. Vul het in bij <Link href={appPad('team', 'regio', null)}>Team</Link> (Wijzigen).</p>
+          <p className="ptd-hint pa-status-open">{zonderMail.length} {zonderMail.length === 1 ? 'medewerker heeft' : 'medewerkers hebben'} nog geen e-mailadres. Vul het in bij <Link href={appPad('team', null)}>Team</Link> (Wijzigen).</p>
         ) : <p className="ptd-hint pa-status-af">Iedereen heeft een e-mailadres.</p>}
         {MEDEWERKER_LAGEN.map((l) => {
           const hier = team.filter((m) => m.laag === l)
@@ -79,7 +97,8 @@ export default async function TestBeheer(props: PaginaProps) {
                   <li key={m.id} className={`pa-mens pa-kleur-${m.kleur}`}>
                     <span className="pa-mens-stip" aria-hidden />
                     <div className="pa-mens-tekst"><strong>{m.naam}</strong><small>{m.email ?? 'Geen e-mailadres'}</small></div>
-                    <span className={m.email ? 'pa-status-af' : 'pa-status-open'}>{m.email ? 'Klaar' : 'Mist e-mail'}</span>
+                    <span className={kanIn.has(m.id) ? 'pa-status-af' : m.email ? 'pa-zacht' : 'pa-status-open'}>{kanIn.has(m.id) ? 'Kan inloggen' : m.email ? 'Nog niet uitgenodigd of gekozen' : 'Mist e-mail'}</span>
+                    {LIVE && m.email ? <AccountKnop wie={{ id: m.id }} naam={m.naam} heeftWachtwoord={kanIn.has(m.id)} /> : null}
                     {m.ptApp ? <span className="pa-label">PT-app</span> : null}
                   </li>
                 ))}
@@ -88,6 +107,6 @@ export default async function TestBeheer(props: PaginaProps) {
           )
         })}
       </section>
-    </TestSchil>
+    </Schil>
   )
 }

@@ -1,21 +1,20 @@
-import Link from 'next/link'
-import { menuClub, testSessie } from '@/lib/personeel/club-keuze'
-import { LAAG_LABEL, ONDERDEEL, type Laag, type Onderdeel } from '@/lib/personeel/lagen'
+import { notFound } from 'next/navigation'
+import { LAAG_LABEL, ONDERDEEL, type Onderdeel } from '@/lib/personeel/lagen'
 import type { Plek } from '@/lib/personeel/notities'
-import { appPad } from '@/lib/personeel/paden'
-import { TestSchil } from './TestSchil'
+import type { Toegang } from '@/lib/personeel/toegang'
+import { Schil } from './Schil'
 
-// Een laag die dit onderdeel niet ziet. In de echte app is dit een 404; in de
-// testomgeving zegt het eerlijk waarom, zodat Kane elke laag kan proberen.
+// Een laag die dit onderdeel niet ziet: een 404. Alleen Kane ziet bij "Bekijk
+// als" waarom.
 
-export function GeenToegang({ laag, onderdeel, club }: { laag: Laag; onderdeel: Onderdeel; club: Plek | null }) {
+export function GeenToegang({ toegang, onderdeel, club }: { toegang: Toegang; onderdeel: Onderdeel; club: Plek | null }) {
+  if (!toegang.kane) notFound()
   return (
-    <TestSchil laag={laag} actief={null} club={club}>
+    <Schil toegang={toegang} actief={null} club={club}>
       <section className="pa-leeg">
         <h1>{ONDERDEEL[onderdeel].titel}</h1>
-        <p>De laag {LAAG_LABEL[laag].toLowerCase()} ziet dit onderdeel niet. In de echte app is dit een 404.</p>
-        <Link className="ptd-knop" href={appPad(null, laag, menuClub(testSessie(laag), club))}>Naar Vandaag</Link>
+        <p>De laag {LAAG_LABEL[toegang.sessie.laag].toLowerCase()} ziet dit onderdeel niet. Een medewerker krijgt hier een 404.</p>
       </section>
-    </TestSchil>
+    </Schil>
   )
 }

@@ -348,13 +348,15 @@ export const GERESERVEERD: ReadonlySet<string> = new Set([
   '1', 'achievements', 'aiyourgym', 'mijn', 'widget', 'actief', 'ademhaling', 'admin', 'agent', 'api', 'auth', 'bedankt', 'bestanden', 'burnout', 'chat',
   'checkin', 'club', 'clubinloggen', 'clubkane', 'coach', 'coaching', 'contact', 'content', 'dankbaarheid', 'dashboard', 'declaraties', 'directory', 'disc',
   'doelen', 'doelkeuze', 'enps', 'focus', 'fonts', 'gezondheid', 'groeien', 'groeiplan', 'home', 'hr', 'instellingen',
-  'inzichten', 'journal', 'kanebongers', 'koppelingen', 'lead', 'FitFactoryPT', 'fitfactorypt', 'lifeos', 'lifeoskane', 'login', 'testomgeving', 'loonstroken', 'meditatie',
+  'inzichten', 'journal', 'kanebongers', 'koppelingen', 'lead', 'FitFactoryPT', 'fitfactorypt', 'lifeos', 'lifeoskane', 'login', 'testomgeving', 'personeel', 'loonstroken', 'meditatie',
   'mentale-sterkte', 'mijn-coach', 'mijn-content', 'mijn-gesprekken', 'mijn-rapport', 'mijn-taken', 'mijn-traject',
   'mijn-voeding', 'nieuws', 'niveau', 'onboarding', 'patronen', 'pijler', 'portaal', 'prestaties', 'profiel',
   'programma', 'projecten', 'protocollen', 'psych-veiligheid', 'pulse-survey', 'rapport', 'reflectie', 'register',
   'robots', 'roosters', 'setup', 'slaap', 'sport', 'stappen', 'stemming', 'stemming-kalender', 'stress', 'surveys',
   'team', 'team-uitdagingen', 'training', 'uitdagingen', 'uitnodiging', 'uren', 'vandaag', 'verlof', 'voeding',
   'voortgang', 'voorwaarden', 'wachtwoord-reset', 'wachtwoord-vergeten', 'water', 'welzijn', 'werkgeluk',
+  // De clubs van de personeelsapp (src/lib/personeel/paden.ts)
+  'budel', 'bergeijk', 'someren', 'boschdijk', 'tongelre', 'eersel', 'oisterwijk', 'bladel',
   'favicon', 'models', 'brand', 'logo', 'brain', 'theme-init',
   // RELEASE V-webshop (src/app/(hoofd)/releasev), bereikbaar via releasev.nl
   'releasev',

@@ -28,6 +28,15 @@ export function zichtbareVestigingen(s: Sessie): Vestiging[] {
   return VESTIGINGEN.filter((v) => s.vestigingen.includes(v))
 }
 
+/**
+ * Welke medewerker ben jij? Altijd de eigen sessie. Alleen bij "Bekijk als"
+ * (Kane, zonder eigen medewerker) mag het uit een lijst gekozen worden.
+ */
+export function wieBenJij(s: Sessie, kiesbaar: readonly string[], gevraagd: unknown): string | null {
+  if (!s.test) return s.id ?? null
+  return kiesbaar.find((id) => id === gevraagd) ?? kiesbaar[0] ?? null
+}
+
 /** Mag deze sessie gegevens van deze vestiging zien? */
 export function magZien(s: Sessie, v: Vestiging): boolean {
   return zichtbareVestigingen(s).includes(v)

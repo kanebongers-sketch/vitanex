@@ -11,7 +11,7 @@ import { isVestiging, type Vestiging } from './vestigingen'
 /** De testlocatie (besluit Kane 29-12-2026): hier horen de testsessies onder de regio bij. */
 export const TESTLOCATIE: Vestiging = 'someren'
 
-/** "Bekijk als" in de testomgeving: tot het inloggen per medewerker een sessie die bij Someren hoort. */
+/** "Bekijk als" van Kane: een nagebootste sessie die bij de testlocatie hoort. */
 export function testSessie(laag: Laag): Sessie {
   return { laag, vestigingen: laag === 'regio' ? [] : [TESTLOCATIE], pt: laag === 'trainer', test: true }
 }
@@ -30,10 +30,10 @@ export function kiesClub(s: Sessie, pagina: Pagina, segment: string | undefined,
     return club ? { soort: 'open', club } : { soort: 'weg' }
   }
   const oud = oudeClub(zoek)
-  if (oud) return { soort: 'door', naar: appPad(pagina, s.laag, oud, restVraag(zoek)) }
+  if (oud) return { soort: 'door', naar: appPad(pagina, oud, restVraag(zoek)) }
   const eigen = begrens(s, null)
   if (eigen === 'geweigerd') return { soort: 'weg' }
-  return eigen === null ? { soort: 'open', club: null } : { soort: 'door', naar: appPad(pagina, s.laag, eigen, restVraag(zoek)) }
+  return eigen === null ? { soort: 'open', club: null } : { soort: 'door', naar: appPad(pagina, eigen, restVraag(zoek)) }
 }
 
 /** De club voor de links in het menu: de club van nu als die mag, anders de eigen (regio: het overzicht). */

@@ -7,7 +7,7 @@ import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
 import { STAPPEN, STAP_INFO, inrichtStand, leesStap, vestigingenLijst, zonderClubmanager, type Stap } from '@/lib/personeel/inrichten'
 import { haalInrichting } from '@/lib/personeel/inricht-opslag'
 import { VESTIGINGEN, VESTIGING_LABEL, type Vestiging } from '@/lib/personeel/vestigingen'
-import { TestSchil } from '@/components/personeel/TestSchil'
+import { Schil } from '@/components/personeel/Schil'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 import { VestigingFormulier } from '@/components/personeel/inrichten/VestigingFormulier'
@@ -24,20 +24,20 @@ import { TakenLijst, TeamLijst, VestigingKeuze } from '@/components/personeel/in
 export const metadata: Metadata = { title: 'Inrichten' }
 
 function pad(stap: Stap, vestiging: Vestiging): string {
-  return appPad('inrichten', 'regio', vestiging, { stap })
+  return appPad('inrichten', vestiging, { stap })
 }
 
 export default async function Inrichten(props: PaginaProps) {
-  const { laag, vestiging: gekozen, zoek } = await openPagina(props, 'inrichten')
+  const { toegang, laag, vestiging: gekozen, zoek } = await openPagina(props, 'inrichten')
   // Alleen de regiomanager richt in.
   if (laag !== 'regio') notFound()
   const stap = leesStap(zoek.stap)
   const data = await haalInrichting(createLifeosAdminClient(), lifeosUserId())
   if (!data) {
     return (
-      <TestSchil laag="regio" actief={null} club={gekozen} zonderClubs>
+      <Schil toegang={toegang} actief={null} club={gekozen} zonderClubs>
         <Foutmelding bericht="De gegevens konden niet geladen worden. Vernieuw de pagina." />
-      </TestSchil>
+      </Schil>
     )
   }
 
@@ -54,7 +54,7 @@ export default async function Inrichten(props: PaginaProps) {
   const klaar = STAPPEN.every((s) => stand[s].af)
 
   return (
-    <TestSchil laag="regio" actief={null} club={gekozen} zonderClubs>
+    <Schil toegang={toegang} actief={null} club={gekozen} zonderClubs>
       <FfHero beeld="team" boventitel="Personeelsapp · Inrichten" titel="Fit Factory inrichten">
         <p className="ff-hero-sub">
           {klaar ? 'Alles staat erin. Je kunt altijd terugkomen om iets aan te passen.' : 'Loop de drie stappen door. Wat al in de database stond, staat al ingevuld.'}
@@ -109,6 +109,6 @@ export default async function Inrichten(props: PaginaProps) {
           <TaakFormulier key={vestiging} vestiging={vestiging} />
         </>
       ) : null}
-    </TestSchil>
+    </Schil>
   )
 }

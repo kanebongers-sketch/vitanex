@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { openPagina, type PaginaProps } from '@/lib/personeel/pagina'
+import { wieBenJij } from '@/lib/personeel/afscherming'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
 import { LAAG_LABEL, ONDERDEEL, zietOnderdeel } from '@/lib/personeel/lagen'
 import { haalTeam, type Medewerker } from '@/lib/personeel/rooster-opslag'
@@ -9,7 +10,7 @@ import { STATUS_LABEL, dagenVan, deelIn, vanVestiging, type Afwezigheid } from '
 import { dagSleutelNl } from '@/lib/lifeos/leads/leads'
 import { VESTIGING_LABEL } from '@/lib/personeel/vestigingen'
 import { dagKort } from '@/lib/personeel/taken-weergave'
-import { TestSchil } from '@/components/personeel/TestSchil'
+import { Schil } from '@/components/personeel/Schil'
 import { GeenToegang } from '@/components/personeel/GeenToegang'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
@@ -54,21 +55,23 @@ function Lijst({ titel, uitleg, items, leeg, render }: { titel: string; uitleg: 
 }
 
 export default async function TestAfwezig(props: PaginaProps) {
-  const { laag, club, vestiging } = await openPagina(props, 'afwezig')
-  if (!zietOnderdeel(laag, 'afwezig')) return <GeenToegang laag={laag} onderdeel="afwezig" club={club} />
+  const { toegang, sessie, laag, club, vestiging, zoek } = await openPagina(props, 'afwezig')
+  if (!zietOnderdeel(laag, 'afwezig')) return <GeenToegang toegang={toegang} onderdeel="afwezig" club={club} />
   const vandaag = dagSleutelNl(new Date())
   const admin = createLifeosAdminClient()
   const [team, alles] = await Promise.all([haalTeam(admin, lifeosUserId(), true), haalAfwezigheid(admin, lifeosUserId(), vandaag)])
   if (!team || !alles) {
-    return <TestSchil laag={laag} actief="afwezig" club={club}><Foutmelding bericht="Ziek en verlof kon niet geladen worden. Vernieuw de pagina." /></TestSchil>
+    return <Schil toegang={toegang} actief="afwezig" club={club}><Foutmelding bericht="Ziek en verlof kon niet geladen worden. Vernieuw de pagina." /></Schil>
   }
   const wie = new Map(team.map((m) => [m.id, m]))
-  const d = deelIn(vanVestiging(alles, team, vestiging), vandaag)
-  const magBeslissen = laag !== 'trainer'
   const mensen = team.filter((m) => m.actief && m.laag !== 'eigenaar' && (!vestiging || m.vestigingen.includes(vestiging)))
+  const magBeslissen = laag !== 'trainer'
+  // Een trainer ziet alleen het eigen verlof en ziek: dat van een ander is niet voor collega's.
+  const jij = magBeslissen ? null : wieBenJij(sessie, mensen.filter((m) => m.laag !== 'clubmanager').map((m) => m.id), zoek.wie)
+  const d = deelIn(vanVestiging(alles, team, vestiging).filter((a) => magBeslissen || a.medewerkerId === jij), vandaag)
 
   return (
-    <TestSchil laag={laag} actief="afwezig" club={club}>
+    <Schil toegang={toegang} actief="afwezig" club={club}>
       <FfHero beeld="team" klein boventitel={`Personeelsapp · ${LAAG_LABEL[laag]}`} titel={vestiging ? `Ziek en verlof ${VESTIGING_LABEL[vestiging]}` : 'Ziek en verlof'}>
         <p className="ff-hero-sub">{ONDERDEEL.afwezig.perLaag[laag]}</p>
       </FfHero>
@@ -81,7 +84,7 @@ export default async function TestAfwezig(props: PaginaProps) {
       {laag === 'trainer' && vestiging ? (
         <BelClubmanager vestiging={VESTIGING_LABEL[vestiging]} managers={mensen.filter((m) => m.laag === 'clubmanager').map((m) => ({ id: m.id, naam: m.naam, telefoon: m.telefoon }))} />
       ) : null}
-      <AfwezigFormulier key={vestiging ?? 'alle'} mensen={mensen.map((m) => ({ id: m.id, naam: m.naam }))} vandaag={vandaag} alleenVerlof={laag === 'trainer'} />
+      <AfwezigFormulier key={vestiging ?? 'alle'} mensen={mensen.filter((m) => magBeslissen || m.id === jij).map((m) => ({ id: m.id, naam: m.naam }))} vandaag={vandaag} alleenVerlof={laag === 'trainer'} />
 
       <Lijst titel="Nu ziek" uitleg="tot iemand beter is gemeld" items={d.ziek} leeg="Niemand ziek gemeld."
         render={(a) => <Rij key={a.id} a={a} wie={wie.get(a.medewerkerId)} vandaag={vandaag} acties={magBeslissen ? <BeterKnop id={a.id} vandaag={vandaag} /> : undefined} />} />
@@ -91,6 +94,6 @@ export default async function TestAfwezig(props: PaginaProps) {
         render={(a) => <Rij key={a.id} a={a} wie={wie.get(a.medewerkerId)} vandaag={vandaag} />} />
       <Lijst titel="Eerder" uitleg="laatste 90 dagen" items={d.eerder.slice(0, 30)} leeg="Nog niets."
         render={(a) => <Rij key={a.id} a={a} wie={wie.get(a.medewerkerId)} vandaag={vandaag} />} />
-    </TestSchil>
+    </Schil>
   )
 }

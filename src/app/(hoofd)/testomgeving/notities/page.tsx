@@ -9,7 +9,7 @@ import { LAAG_LABEL, ONDERDEEL, zietOnderdeel } from '@/lib/personeel/lagen'
 import { PLEK_LABEL, magVerwijderen, sorteer, voorbeeld, zoek, type Notitie, type Plek } from '@/lib/personeel/notities'
 import { haalNotities } from '@/lib/personeel/notities-opslag'
 import { klok, dagKort } from '@/lib/personeel/taken-weergave'
-import { TestSchil } from '@/components/personeel/TestSchil'
+import { Schil } from '@/components/personeel/Schil'
 import { GeenToegang } from '@/components/personeel/GeenToegang'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
@@ -51,28 +51,28 @@ function Boeken({ alles, plekken, href }: { alles: readonly Notitie[]; plekken: 
 }
 
 export default async function TestNotities(props: PaginaProps) {
-  const { laag, sessie, club, zoek: zoekParams } = await openPagina(props, 'notities')
-  if (!zietOnderdeel(laag, 'notities')) return <GeenToegang laag={laag} onderdeel="notities" club={club} />
+  const { toegang, laag, sessie, club, zoek: zoekParams } = await openPagina(props, 'notities')
+  if (!zietOnderdeel(laag, 'notities')) return <GeenToegang toegang={toegang} onderdeel="notities" club={club} />
   // Elke club heeft een eigen boek: in een club haalt de database alleen dat boek op
   // (een personal trainer wisselt met het boek van PT).
   const mag = zichtbarePlekken(sessie)
   const plekken = club !== null && laag === 'regio' ? [club] : mag
   const alles = await haalNotities(createLifeosAdminClient(), lifeosUserId(), plekken)
-  if (!alles) return <TestSchil laag={laag} actief="notities" club={club}><Foutmelding bericht="De notities konden niet geladen worden. Vernieuw de pagina." /></TestSchil>
+  if (!alles) return <Schil toegang={toegang} actief="notities" club={club}><Foutmelding bericht="De notities konden niet geladen worden. Vernieuw de pagina." /></Schil>
 
   if (club === null) {
     return (
-      <TestSchil laag={laag} actief="notities" club={null}>
+      <Schil toegang={toegang} actief="notities" club={null}>
         <FfHero beeld="binnen" klein boventitel={`Personeelsapp · ${LAAG_LABEL[laag]}`} titel="Notities">
           <p className="ff-hero-sub">{ONDERDEEL.notities.perLaag[laag]}</p>
         </FfHero>
-        <Boeken alles={alles} plekken={plekken} href={(p) => appPad('notities', laag, p)} />
-      </TestSchil>
+        <Boeken alles={alles} plekken={plekken} href={(p) => appPad('notities', p)} />
+      </Schil>
     )
   }
 
   const plek = club
-  const pad = (p: Plek, vraag: Record<string, string> = {}) => appPad('notities', laag, p, vraag)
+  const pad = (p: Plek, vraag: Record<string, string> = {}) => appPad('notities', p, vraag)
   const vraag = tekst(zoekParams.q).slice(0, 100)
   const open = alles.find((n) => n.plek === plek && n.id === tekst(zoekParams.notitie)) ?? null
   const terug = pad(plek)
@@ -83,12 +83,12 @@ export default async function TestNotities(props: PaginaProps) {
   )
 
   if (zoekParams.nieuw === '1' || (open && zoekParams.wijzig === '1')) {
-    return <TestSchil laag={laag} actief="notities" club={club}>{kop}<NotitieFormulier bestaand={open ?? undefined} plekken={[plek]} plek={plek} terug={open ? pad(plek, { notitie: open.id }) : terug} /></TestSchil>
+    return <Schil toegang={toegang} actief="notities" club={club}>{kop}<NotitieFormulier bestaand={open ?? undefined} plekken={[plek]} plek={plek} terug={open ? pad(plek, { notitie: open.id }) : terug} /></Schil>
   }
 
   if (open) {
     return (
-      <TestSchil laag={laag} actief="notities" club={club}>
+      <Schil toegang={toegang} actief="notities" club={club}>
         {kop}
         <nav className="pa-rij" aria-label="Acties">
           <Link className="ptd-chip" href={pad(plek)}>Terug naar {PLEK_LABEL[open.plek]}</Link>
@@ -100,13 +100,13 @@ export default async function TestNotities(props: PaginaProps) {
           {open.inhoud ? <Alineas inhoud={open.inhoud} /> : <p className="ptd-hint">Nog geen tekst.</p>}
         </article>
         {magVerwijderen(laag) ? <WegKnop onderdeel="notities" actie="weg" id={open.id} label="Notitie verwijderen" vraag={`"${open.titel}" verwijderen? Dit kan niet terug.`} /> : null}
-      </TestSchil>
+      </Schil>
     )
   }
 
   const hier = sorteer(zoek(alles.filter((n) => n.plek === plek), vraag))
   return (
-    <TestSchil laag={laag} actief="notities" club={club}>
+    <Schil toegang={toegang} actief="notities" club={club}>
       {kop}
       {plekken.length > 1 ? (
         <nav className="ptd-keuzes" aria-label="Notitieboek">
@@ -118,8 +118,7 @@ export default async function TestNotities(props: PaginaProps) {
         </nav>
       ) : null}
       <div className="pa-rij pa-notitie-balk">
-        <form className="pa-zoek" role="search" action={appPad('notities', 'regio', plek)}>
-          {laag !== 'regio' ? <input type="hidden" name="als" value={laag} /> : null}
+        <form className="pa-zoek" role="search" action={appPad('notities', plek)}>
           <input className="ptd-invoer" type="search" name="q" defaultValue={vraag} placeholder={`Zoeken in ${PLEK_LABEL[plek]}`} aria-label="Zoeken in notities" />
         </form>
         <Link className="ptd-knop ptd-knop--primair" href={pad(plek, { nieuw: '1' })}>Nieuwe notitie</Link>
@@ -145,6 +144,6 @@ export default async function TestNotities(props: PaginaProps) {
           ))}
         </ul>
       )}
-    </TestSchil>
+    </Schil>
   )
 }

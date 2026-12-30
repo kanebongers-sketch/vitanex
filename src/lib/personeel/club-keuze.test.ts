@@ -3,7 +3,8 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { kiesClub, menuClub, testSessie } from './club-keuze'
 import { LAGEN, ONDERDELEN } from './lagen'
-import { appPad, isPerClub, type Pagina } from './paden'
+import { INLOG_PAD, appPad, isPerClub, vertaalPad, type Pagina } from './paden'
+import { GERESERVEERD } from '@/lib/lifeos/leads/leads'
 import { PLEKKEN } from './notities'
 import { VESTIGINGEN } from './vestigingen'
 
@@ -11,14 +12,36 @@ const regio = testSessie('regio')
 const manager = testSessie('clubmanager')
 
 describe('adressen', () => {
-  it('de club staat in het pad, de laag in de zoekstring', () => {
-    expect(appPad(null, 'regio', null)).toBe('/testomgeving')
-    expect(appPad(null, 'regio', 'budel')).toBe('/testomgeving/budel')
-    expect(appPad('notities', 'regio', 'budel')).toBe('/testomgeving/budel/notities')
-    expect(appPad('notities', 'trainer', 'pt', { q: 'a b' })).toBe('/testomgeving/pt/notities?q=a+b&als=trainer')
+  it('de club staat in het pad', () => {
+    expect(appPad(null, null)).toBe('/testomgeving')
+    expect(appPad(null, 'budel')).toBe('/testomgeving/budel')
+    expect(appPad('notities', 'budel')).toBe('/testomgeving/budel/notities')
+    expect(appPad('notities', 'pt', { q: 'a b' })).toBe('/testomgeving/pt/notities?q=a+b')
+  })
+  it('live is het adres kort', () => {
+    expect(appPad(null, null, {}, true)).toBe('/personeel')
+    expect(appPad(null, 'budel', {}, true)).toBe('/budel')
+    expect(appPad('notities', 'budel', { q: 'x' }, true)).toBe('/budel/notities?q=x')
+    expect(appPad('notities', 'pt', {}, true)).toBe('/personeel/pt/notities')
+    expect(appPad('beheer', 'budel', {}, true)).toBe('/personeel/beheer')
+  })
+  it('elk live adres komt via de proxy uit bij dezelfde pagina', () => {
+    for (const p of [null, 'inrichten', ...ONDERDELEN] as Pagina[]) {
+      for (const c of [null, ...PLEKKEN]) {
+        expect(vertaalPad(appPad(p, c, {}, true), true)).toEqual({ soort: 'herschrijven', pad: appPad(p, c, {}, false) })
+        expect(vertaalPad(appPad(p, c, {}, false), true)).toEqual({ soort: 'omleiden', pad: appPad(p, c, {}, true) })
+      }
+    }
+  })
+  it('de proxy raakt niets anders aan, en doet niets zolang de app niet live is', () => {
+    for (const x of ['/', '/kane', '/budels', '/login', '/api/personeel/taken', INLOG_PAD, '/Budel']) expect(vertaalPad(x, true), x).toBeNull()
+    expect(vertaalPad('/budel', false)).toBeNull()
+  })
+  it('geen PT-pagina kan het adres van een club of de personeelsapp krijgen', () => {
+    for (const x of [...VESTIGINGEN, 'personeel']) expect(GERESERVEERD.has(x), x).toBe(true)
   })
   it('beheer heeft nooit een club', () => {
-    expect(appPad('beheer', 'regio', 'budel')).toBe('/testomgeving/beheer')
+    expect(appPad('beheer', 'budel')).toBe('/testomgeving/beheer')
   })
   it('een club heet nooit als een onderdeel', () => {
     for (const v of VESTIGINGEN) expect([...ONDERDELEN, 'inrichten']).not.toContain(v)
@@ -47,7 +70,7 @@ describe('kiesClub', () => {
     expect(kiesClub(regio, 'uren', 'pt', {})).toEqual({ soort: 'weg' })
   })
   it('zonder club gaat iedereen onder de regio naar de eigen club', () => {
-    expect(kiesClub(manager, 'taken', undefined, { als: 'clubmanager', dag: '2026-12-30' })).toEqual({ soort: 'door', naar: '/testomgeving/someren/taken?dag=2026-12-30&als=clubmanager' })
+    expect(kiesClub(manager, 'taken', undefined, { als: 'clubmanager', dag: '2026-12-30' })).toEqual({ soort: 'door', naar: '/testomgeving/someren/taken?dag=2026-12-30' })
     expect(kiesClub({ ...manager, vestigingen: [] }, 'taken', undefined, {})).toEqual({ soort: 'weg' })
   })
   it('oude adressen gaan naar het nieuwe adres', () => {

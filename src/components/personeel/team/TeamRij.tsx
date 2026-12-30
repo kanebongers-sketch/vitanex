@@ -5,6 +5,7 @@ import { MEDEWERKER_LAAG_LABEL, type MedewerkerLaag } from '@/lib/personeel/invo
 import type { Medewerker } from '@/lib/personeel/rooster-opslag'
 import { VESTIGING_LABEL, type Vestiging } from '@/lib/personeel/vestigingen'
 import { MedewerkerFormulier } from '../inrichten/MedewerkerFormulier'
+import { AccountKnop } from './AccountKnop'
 import { WegKnop } from '../inrichten/WegKnop'
 
 // Een medewerker in de lijst: naam, functie, vestigingen en contact. Met
@@ -13,12 +14,14 @@ import { WegKnop } from '../inrichten/WegKnop'
 interface Props {
   m: Medewerker
   magWijzigen: boolean
+  /** Uitnodigen om in te loggen; undefined = niet tonen. */
+  account?: { heeftWachtwoord: boolean }
   /** Clubmanager: vaste vestiging en beperkte functies. */
   vast?: Vestiging
   lagen?: readonly MedewerkerLaag[]
 }
 
-export function TeamRij({ m, magWijzigen, vast, lagen }: Props) {
+export function TeamRij({ m, magWijzigen, account, vast, lagen }: Props) {
   const [open, setOpen] = useState(false)
   if (open) return <li><MedewerkerFormulier vestiging={null} bestaand={m} klaarMet={() => setOpen(false)} vast={vast} lagen={lagen} /></li>
   const waar = m.laag === 'eigenaar' ? 'Alle vestigingen' : m.vestigingen.length > 0 ? m.vestigingen.map((v) => VESTIGING_LABEL[v]).join(', ') : 'Nog geen vestiging'
@@ -36,6 +39,7 @@ export function TeamRij({ m, magWijzigen, vast, lagen }: Props) {
       {magWijzigen ? (
         <div className="pa-mens-acties">
           <button type="button" className="ptd-knop ptd-knop--klein" onClick={() => setOpen(true)}>Wijzigen</button>
+          {account && m.email ? <AccountKnop wie={{ id: m.id }} naam={m.naam} heeftWachtwoord={account.heeftWachtwoord} /> : null}
           <WegKnop onderdeel="team" actie="uitDienst" id={m.id} label="Uit dienst" vraag={`${m.naam} uit dienst zetten? Geplande diensten vanaf vandaag worden open.`} />
         </div>
       ) : null}

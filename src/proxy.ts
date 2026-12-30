@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { PAD_HEADER, beslis, leesRoutes } from '@/lib/fit-factory/domein'
+import { PAD_HEADER, beslis, isPtHost, leesRoutes, ptUrl } from '@/lib/fit-factory/domein'
+import { vertaalPad } from '@/lib/personeel/paden'
 import { MENTAFORCE_OFFLINE } from '@/lib/site-modus'
 import { releaseVProxy } from '@/releasev/lib/proxy-releasev'
 import { isReleaseVHost } from '@/releasev/lib/host-routing'
@@ -83,6 +84,15 @@ export async function proxy(request: NextRequest) {
 
   const headers = new Headers(request.headers)
   headers.set(PAD_HEADER, `${pathname}${search}`)
+
+  // De personeelsapp van Fit Factory: korte adressen per club zodra die live staat.
+  const personeel = vertaalPad(pathname)
+  if (personeel) {
+    const doel = request.nextUrl.clone()
+    doel.pathname = personeel.pad
+    if (personeel.soort === 'omleiden') return NextResponse.redirect(isPtHost(host) ? ptUrl(`${personeel.pad}${search}`) : doel, 307)
+    return NextResponse.rewrite(doel, { request: { headers } })
+  }
 
   if (besluit.soort === 'herschrijven') {
     const doel = request.nextUrl.clone()

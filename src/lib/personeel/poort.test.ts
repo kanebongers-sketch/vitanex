@@ -9,8 +9,8 @@ import { REGELS } from './poort'
 // Budel is blijft voor iemand uit Someren onaantastbaar.
 
 const id = (n: number) => `10000000-0000-4000-8000-${String(n).padStart(12, '0')}`
-const B = { trainer: id(1), dienst: id(2), taak: id(3), notitie: id(4), zaak: id(5), afwezig: id(6), mededeling: id(7), taaknotitie: id(8), lead: id(9), ruil: id(10), openDienst: id(11) }
-const S = { trainer: id(21), dienst: id(22), taak: id(23), notitie: id(24), zaak: id(25), afwezig: id(26), mededeling: id(27), taaknotitie: id(28), lead: id(29), ruil: id(30), openDienst: id(31) }
+const B = { trainer: id(1), dienst: id(2), taak: id(3), notitie: id(4), zaak: id(5), afwezig: id(6), mededeling: id(7), taaknotitie: id(8), ruil: id(10), openDienst: id(11) }
+const S = { trainer: id(21), dienst: id(22), taak: id(23), notitie: id(24), zaak: id(25), afwezig: id(26), mededeling: id(27), taaknotitie: id(28), ruil: id(30), openDienst: id(31) }
 const PT_NOTITIE = id(40)
 const MANAGER_S = id(41)
 const BEIDE = id(42)
@@ -29,7 +29,6 @@ function data(): Tabellen {
     pa_afwezigheid: [{ ...u, id: x.afwezig, medewerker_id: x.trainer, soort: 'verlof', status: 'aangevraagd', van: '2026-12-01', tot: '2026-12-02' }],
     pa_rooster_notities: [{ ...u, id: x.mededeling, vestiging: v }],
     pa_taak_notities: [{ ...u, id: x.taaknotitie, vestiging: v }],
-    pa_leads: [{ ...u, id: x.lead, vestiging: v }],
     pa_ruilverzoeken: [{ ...u, id: x.ruil, dienst_id: x.dienst, van_medewerker: x.trainer, status: 'open' }],
   })
   const b = club(B, 'budel')
@@ -42,11 +41,14 @@ function data(): Tabellen {
   return uit
 }
 
+/** Is er iets veranderd, het logboek niet meegeteld? */
+const anders = (na: Tabellen, voor: Tabellen): boolean => Object.keys(voor).some((k) => JSON.stringify(na[k]) !== JSON.stringify(voor[k]))
+
 async function doe(sessie: Sessie, onderdeel: string, actie: string, b: Record<string, unknown>) {
   const tabellen = data()
-  const voor = JSON.stringify(tabellen)
+  const voor = data()
   const uit = await voerUit({ admin: nepSupabase(tabellen), userId: 'u', sessie, door: 'Test' }, onderdeel, { actie, ...b })
-  return { uit, tabellen, gewijzigd: JSON.stringify(tabellen) !== voor }
+  return { uit, tabellen, gewijzigd: anders(tabellen, voor) }
 }
 
 const dienst = (v: string, mw: string | null) => ({ vestiging: v, datum: '2026-12-01', begin: '08:00', eind: '12:00', medewerkerId: mw })
@@ -71,7 +73,8 @@ const OP_BUDEL: [string, string, Record<string, unknown>][] = [
   ['taken', 'afvinken', { taakId: B.taak, datum: '2026-12-01' }], ['taken', 'notitie', { vestiging: 'budel', datum: '2026-12-01', tekst: 'x' }], ['taken', 'notitieWeg', { id: B.taaknotitie }],
   ['taken', 'afsluitronde', { vestiging: 'budel', naam: 'x' }],
   ['smartcom', 'gelezen', { id: id(99), medewerkerId: B.trainer }],
-  ['leads', 'nieuw', { vestiging: 'budel', naam: 'x' }], ['leads', 'wijzig', { id: B.lead, vestiging: 'someren', naam: 'x' }], ['leads', 'contact', { id: B.lead, tekst: 'x' }], ['leads', 'weg', { id: B.lead }],
+  ['beheer', 'uitnodigen', { id: B.trainer }], ['beheer', 'uitnodigen', { id: BEIDE }], ['beheer', 'uitloggen', { id: B.trainer }], ['beheer', 'uitloggen', { vestiging: 'budel' }], ['beheer', 'clubcomputer', { vestiging: 'someren' }],
+  ['team', 'wijzig', { id: BEIDE, ...lid(['someren', 'budel']) }],
   ['inrichten', 'vestiging', { vestiging: 'budel' }], ['inrichten', 'takenKopieren', { van: 'someren', naar: ['budel'] }],
   ['notities', 'nieuw', { plek: 'budel', titel: 'x' }], ['notities', 'wijzig', { id: B.notitie, plek: 'someren', titel: 'x' }], ['notities', 'vastzetten', { id: B.notitie, vastgezet: true }], ['notities', 'weg', { id: B.notitie }],
   ['clubzaken', 'nieuw', zaak('budel')], ['clubzaken', 'status', { id: B.zaak, status: 'klaar' }], ['clubzaken', 'weg', { id: B.zaak }], ['clubzaken', 'route', { soort: 'inkoop' }],
@@ -138,7 +141,7 @@ describe('binnen de eigen club', () => {
     expect((await doe(m, 'rooster', 'nieuw', dienst('someren', S.trainer))).uit?.ok).toBe(true)
     expect((await doe(m, 'uren', 'goedkeuren', { ids: [S.dienst] })).uit?.ok).toBe(true)
     expect((await doe(m, 'team', 'nieuw', lid(['someren']))).uit?.ok).toBe(true)
-    expect((await doe(m, 'team', 'wijzig', { id: BEIDE, ...lid(['someren', 'budel']) })).uit?.ok).toBe(true)
+    expect((await doe(m, 'team', 'wijzig', { id: S.trainer, ...lid(['someren']) })).uit?.ok).toBe(true)
     expect((await doe(m, 'taken', 'nieuw', taak('someren'))).uit?.ok).toBe(true)
     expect((await doe(m, 'clubzaken', 'weg', { id: S.zaak })).uit?.ok).toBe(true)
   })
@@ -155,5 +158,17 @@ describe('binnen de eigen club', () => {
   })
   it('de regiomanager kan overal bij', async () => {
     expect((await doe(testSessie('regio'), 'uren', 'goedkeuren', { ids: [B.dienst, S.dienst] })).uit?.ok).toBe(true)
+  })
+})
+
+describe('logboek', () => {
+  it('legt vast wie wat deed, zonder inhoud', async () => {
+    const r = await doe(testSessie('clubmanager'), 'notities', 'nieuw', { plek: 'someren', titel: 'GEHEIM' })
+    expect(r.tabellen.pa_logboek).toHaveLength(1)
+    expect(r.tabellen.pa_logboek[0]).toMatchObject({ door: 'Test', laag: 'clubmanager', onderdeel: 'notities', actie: 'nieuw', vestiging: 'someren' })
+    expect(JSON.stringify(r.tabellen.pa_logboek)).not.toContain('GEHEIM')
+  })
+  it('een geweigerde poging verandert niets en staat er niet in', async () => {
+    expect((await doe(testSessie('trainer'), 'notities', 'weg', { id: S.notitie })).tabellen.pa_logboek ?? []).toHaveLength(0)
   })
 })
