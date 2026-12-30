@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
-import { redirect } from 'next/navigation'
 import { Pin, StickyNote } from 'lucide-react'
 import { openPagina, type PaginaProps } from '@/lib/personeel/pagina'
 import { appPad } from '@/lib/personeel/paden'
@@ -54,7 +53,10 @@ function Boeken({ alles, plekken, href }: { alles: readonly Notitie[]; plekken: 
 export default async function TestNotities(props: PaginaProps) {
   const { laag, sessie, club, zoek: zoekParams } = await openPagina(props, 'notities')
   if (!zietOnderdeel(laag, 'notities')) return <GeenToegang laag={laag} onderdeel="notities" club={club} />
-  const plekken = zichtbarePlekken(sessie)
+  // Elke club heeft een eigen boek: in een club haalt de database alleen dat boek op
+  // (een personal trainer wisselt met het boek van PT).
+  const mag = zichtbarePlekken(sessie)
+  const plekken = club !== null && laag === 'regio' ? [club] : mag
   const alles = await haalNotities(createLifeosAdminClient(), lifeosUserId(), plekken)
   if (!alles) return <TestSchil laag={laag} actief="notities" club={club}><Foutmelding bericht="De notities konden niet geladen worden. Vernieuw de pagina." /></TestSchil>
 
@@ -71,12 +73,8 @@ export default async function TestNotities(props: PaginaProps) {
 
   const plek = club
   const pad = (p: Plek, vraag: Record<string, string> = {}) => appPad('notities', laag, p, vraag)
-  // De regiomanager kiest de club bovenaan; hier alleen dit boek en dat van PT.
-  const boeken = laag === 'regio' ? plekken.filter((p) => p === plek || p === 'pt') : plekken
   const vraag = tekst(zoekParams.q).slice(0, 100)
-  const open = alles.find((n) => n.id === tekst(zoekParams.notitie)) ?? null
-  // Verplaatst naar een ander boek dat deze laag ziet: daar openen, niet hier.
-  if (open && open.plek !== plek) redirect(pad(open.plek, { notitie: open.id }))
+  const open = alles.find((n) => n.plek === plek && n.id === tekst(zoekParams.notitie)) ?? null
   const terug = pad(plek)
   const kop = (
     <FfHero beeld="binnen" klein boventitel={`Personeelsapp · ${LAAG_LABEL[laag]}`} titel={open ? open.titel : `Notities ${PLEK_LABEL[plek]}`}>
@@ -85,7 +83,7 @@ export default async function TestNotities(props: PaginaProps) {
   )
 
   if (zoekParams.nieuw === '1' || (open && zoekParams.wijzig === '1')) {
-    return <TestSchil laag={laag} actief="notities" club={club}>{kop}<NotitieFormulier bestaand={open ?? undefined} plekken={plekken} plek={open?.plek ?? plek} terug={open ? pad(plek, { notitie: open.id }) : terug} /></TestSchil>
+    return <TestSchil laag={laag} actief="notities" club={club}>{kop}<NotitieFormulier bestaand={open ?? undefined} plekken={[plek]} plek={plek} terug={open ? pad(plek, { notitie: open.id }) : terug} /></TestSchil>
   }
 
   if (open) {
@@ -110,9 +108,9 @@ export default async function TestNotities(props: PaginaProps) {
   return (
     <TestSchil laag={laag} actief="notities" club={club}>
       {kop}
-      {boeken.length > 1 ? (
+      {plekken.length > 1 ? (
         <nav className="ptd-keuzes" aria-label="Notitieboek">
-          {boeken.map((p) => (
+          {plekken.map((p) => (
             <Link key={p} className="ptd-chip" href={pad(p)} aria-current={p === plek ? 'true' : undefined}>
               {PLEK_LABEL[p]} <small>{alles.filter((n) => n.plek === p).length}</small>
             </Link>

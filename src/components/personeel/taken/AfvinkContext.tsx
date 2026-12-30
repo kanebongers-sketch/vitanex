@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { koppen } from '../koppen'
 import { afvinkIndex, vakSleutel, type Afvinking } from '@/lib/personeel/taken'
 
 // De staat van een takenpagina, zoals in AI Your Gym: wie er afvinkt (onthouden
@@ -86,7 +87,7 @@ function usePersoon(vestiging: string): [Persoon | null, (p: Persoon | null) => 
 
 async function post(body: Record<string, unknown>): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; fout: string }> {
   try {
-    const r = await fetch('/api/personeel/taken', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    const r = await fetch('/api/personeel/taken', { method: 'POST', headers: koppen(), body: JSON.stringify(body) })
     const j = (await r.json().catch(() => ({}))) as Record<string, unknown>
     return r.ok ? { ok: true, data: j } : { ok: false, fout: typeof j.fout === 'string' ? j.fout : 'Opslaan is niet gelukt.' }
   } catch {

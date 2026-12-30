@@ -92,7 +92,8 @@ describe('elke pagina', () => {
 
 describe('gegevens van een andere club opvragen', () => {
   it('een notitie, dienst of medewerker uit Someren opent niet in Budel', async () => {
-    await expect(toon('notities', 'budel', { notitie: 'n-someren' })).rejects.toThrow('NAAR /testomgeving/someren/notities?notitie=n-someren')
+    expect(await toon('notities', 'budel', { notitie: 'n-someren' })).not.toMatch(VAN('someren'))
+    expect(await toon('rooster', 'someren', { als: 'clubmanager', plan: 'dienst' })).not.toMatch(VAN('budel'))
     expect(await toon('notities', 'someren', { als: 'clubcomputer', notitie: 'n-budel' })).not.toMatch(VAN('budel'))
     expect(await toon('rooster', 'budel', { dienst: 'd-someren' })).not.toMatch(VAN('someren'))
     expect(await toon('uren', 'someren', { als: 'trainer', wie: 't-budel' })).not.toMatch(VAN('budel'))

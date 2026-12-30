@@ -1,7 +1,7 @@
 // ─── Personeelsapp: alle wijzigingen (SERVER-ONLY) ──────────────────────────
 // Een plek voor elke schrijfactie van de personeelsapp (eigen tabellen pa_*,
 // migratie 518, los van AI Your Gym). De route /api/personeel/[onderdeel]
-// controleert eerst wie het is; hier alleen invoer, regels en opslaan. Elke
+// controleert eerst wie het is, `poort.ts` wat die mag; hier invoer, regels en opslaan. Elke
 // query filtert op user_id (de eigenaar, LIFEOS_USER_ID).
 
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -19,10 +19,14 @@ import { dagSleutelNl } from '@/lib/lifeos/leads/leads'
 import { leesNotitieInvoer } from './notities'
 import { isStatus, leesClubzaak, leesRoute } from './clubzaken'
 import { mailClubzaak } from './clubzaak-mail'
+import type { Sessie } from './afscherming'
+import { magActie } from './poort'
 
 export interface Context {
   admin: SupabaseClient
   userId: string
+  /** Wie het is en bij welke clubs die hoort; de poort controleert elke actie. */
+  sessie: Sessie
   /** Wie de actie doet, voor het logboek. */
   door: string
 }
@@ -469,7 +473,8 @@ const notities: Record<string, Handler> = {
     if (!isId(b.id)) return nee('Onbekende notitie.')
     const n = leesNotitieInvoer(b)
     if (!n.ok) return n
-    const { data, error } = await c.admin.from('pa_notities').update({ ...n.waarde, bijgewerkt_door: c.door, bijgewerkt_op: nu() }).eq('user_id', c.userId).eq('id', b.id).select('id')
+    // De club ligt vast: een notitie verhuist nooit naar een andere club.
+    const { data, error } = await c.admin.from('pa_notities').update({ titel: n.waarde.titel, inhoud: n.waarde.inhoud, vastgezet: n.waarde.vastgezet, bijgewerkt_door: c.door, bijgewerkt_op: nu() }).eq('user_id', c.userId).eq('id', b.id).select('id')
     return error || !data || data.length === 0 ? nee(MISLUKT) : ok()
   },
   async vastzetten(c, b) {
@@ -540,5 +545,7 @@ export async function voerUit(c: Context, onderdeel: string, body: unknown): Pro
   const naam = typeof b?.actie === 'string' ? b.actie : ''
   const handler = groep && Object.hasOwn(groep, naam) ? groep[naam] : undefined
   if (!b || !handler) return null
+  // Niet toegestaan ziet er hetzelfde uit als niet bestaand.
+  if (!(await magActie(c, onderdeel, naam, b))) return null
   return handler(c, b)
 }

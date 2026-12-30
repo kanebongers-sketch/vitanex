@@ -85,7 +85,10 @@ export default async function TestRooster(props: PaginaProps) {
   const planDatum = typeof zoek.datum === 'string' && dagen.includes(zoek.datum) ? zoek.datum : (dagen.includes(vandaag) ? vandaag : maandag)
   const teWijzigen = typeof zoek.dienst === 'string' ? gegevens.diensten.find((d) => d.id === zoek.dienst) : undefined
   const planHref = (extra: Record<string, string>) => `${terug}&${new URLSearchParams(extra).toString()}`
-  const kiesbaar = gegevens.medewerkers.filter((m) => m.laag !== 'eigenaar').map((m) => ({ id: m.id, naam: m.naam, vestigingen: m.vestigingen }))
+  const kiesbaar = gegevens.medewerkers
+    // Alleen de regiomanager plant iemand uit een andere club in.
+    .filter((m) => m.laag !== 'eigenaar' && (laag === 'regio' || m.id === teWijzigen?.medewerkerId || (vestiging !== null && m.vestigingen.includes(vestiging))))
+    .map((m) => ({ id: m.id, naam: m.naam, vestigingen: m.vestigingen }))
 
   if (plant && vestiging && (plan === 'dienst' || plan === 'notitie' || teWijzigen)) {
     return (

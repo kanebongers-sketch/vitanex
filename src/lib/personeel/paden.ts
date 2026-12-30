@@ -26,6 +26,9 @@ export function appPad(pagina: Pagina, laag: Laag, club: Plek | null, vraag: Rec
   return s ? `${pad}?${s}` : pad
 }
 
+/** Kop bij een schrijfactie: de laag van "Bekijk als" (alleen minder rechten, nooit meer). */
+export const LAAG_KOP = 'x-pa-als'
+
 export type Zoek = Record<string, string | string[] | undefined>
 
 const eerste = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)

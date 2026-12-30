@@ -13,7 +13,7 @@ export const TESTLOCATIE: Vestiging = 'someren'
 
 /** "Bekijk als" in de testomgeving: tot het inloggen per medewerker een sessie die bij Someren hoort. */
 export function testSessie(laag: Laag): Sessie {
-  return { laag, vestigingen: laag === 'regio' ? [] : [TESTLOCATIE], pt: laag === 'trainer' }
+  return { laag, vestigingen: laag === 'regio' ? [] : [TESTLOCATIE], pt: laag === 'trainer', test: true }
 }
 
 export type ClubKeuze =

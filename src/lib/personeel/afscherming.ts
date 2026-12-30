@@ -16,6 +16,8 @@ export interface Sessie {
   laag: Laag
   /** De vestigingen waar deze persoon bij hoort (uit pa_medewerkers). */
   vestigingen: readonly Vestiging[]
+  /** "Bekijk als" van Kane: een nagebootste sessie zonder eigen medewerker. */
+  test?: true
   /** Werkt als personal trainer (ziet ook het notitieboek PT). */
   pt: boolean
 }
