@@ -4,8 +4,8 @@ import type { Medewerker } from '@/lib/personeel/rooster-opslag'
 import { dagDatum } from '@/lib/personeel/tijd'
 import { MededelingWegKnop } from './RoosterActies'
 
-// Kleine lijsten onder het rooster, alleen voor de leiding: wie is er ziek of
-// met verlof, de mededelingen van de week en de ingeplande uren.
+// Kleine lijsten onder het rooster. Alleen voor de leiding: wie is er ziek of met
+// verlof en de mededelingen. De ingeplande uren ziet ook het team van de club.
 
 type Mensen = ReadonlyMap<string, Medewerker>
 

@@ -60,8 +60,11 @@ export function overlapt(a: { begin: string; eind: string }, b: { begin: string;
 
 /**
  * Wat deze laag van het rooster ziet. Regio: alles of een vestiging.
- * Clubmanager: een vestiging (zonder keuze niets). Trainer: alleen de eigen
- * diensten plus de open diensten van de eigen clubs, ook zonder eigen dienst daar.
+ * Clubmanager: een vestiging (zonder keuze niets). Trainer: het hele
+ * rooster van de club die open staat, ook van collega's (opdracht Kane
+ * 31-12-2026), plus de eigen en de open diensten van de andere eigen clubs. Dat
+ * een collega ziek of met verlof is ziet een trainer nooit: die dienst valt weg,
+ * en een opmerking bij de dienst van een collega ook.
  * Clubcomputer: een vestiging, alleen vandaag en morgen.
  */
 export function zichtbaar<T extends WeekDienst>(diensten: readonly T[], k: Kijker): T[] {
@@ -73,7 +76,11 @@ export function zichtbaar<T extends WeekDienst>(diensten: readonly T[], k: Kijke
     case 'trainer': {
       if (!k.medewerkerId) return []
       const waar = new Set(k.clubs ?? [])
-      return diensten.filter((d) => d.medewerkerId === k.medewerkerId || (isOpen(d) && waar.has(d.vestiging)))
+      return diensten.flatMap((d) => {
+        if (d.medewerkerId === k.medewerkerId || (isOpen(d) && waar.has(d.vestiging))) return [d]
+        const vanCollega = d.vestiging === k.vestiging && waar.has(d.vestiging) && !isAfwezig(d)
+        return vanCollega ? [{ ...d, notitie: null }] : []
+      })
     }
     case 'clubcomputer': {
       if (!k.vestiging) return []

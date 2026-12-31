@@ -44,11 +44,13 @@ type Mensen = ReadonlyMap<string, RoosterBeeld['team'][number]>
 
 function Tegels({ beeld, laag }: { beeld: RoosterBeeld; laag: Laag }) {
   const c = weekCijfers(beeld.diensten)
+  // Een trainer ziet het hele rooster, maar de cijfers bovenaan zijn de eigen.
+  const eigen = laag === 'trainer' ? weekCijfers(beeld.diensten.filter((d) => d.medewerkerId === beeld.wie)) : c
   const leiding = laag === 'regio' || laag === 'clubmanager'
   return (
     <div className="ptd-tegels">
-      <Tegel getal={String(c.diensten - c.open - c.afwezig)} label="Diensten" uitleg={laag === 'trainer' ? 'van jou' : 'ingepland'} />
-      <Tegel getal={urenTekst(c.minuten)} label="Uren" uitleg="ingepland" accent />
+      <Tegel getal={String(eigen.diensten - eigen.open - eigen.afwezig)} label="Diensten" uitleg={laag === 'trainer' ? 'van jou' : 'ingepland'} />
+      <Tegel getal={urenTekst(eigen.minuten)} label="Uren" uitleg={laag === 'trainer' ? 'van jou' : 'ingepland'} accent />
       <Tegel getal={String(c.open)} label="Open diensten" uitleg={c.open > 0 ? 'nog niemand ingepland' : 'alles bezet'} />
       {leiding ? <Tegel getal={String(new Set(beeld.afwezig.map((a) => a.medewerkerId)).size)} label="Ziek of verlof" uitleg="medewerkers deze week" /> : null}
     </div>
@@ -58,7 +60,8 @@ function Tegels({ beeld, laag }: { beeld: RoosterBeeld; laag: Laag }) {
 interface WeekProps {
   beeld: RoosterBeeld
   mensen: Mensen
-  laag: Laag
+  /** Alleen als er ook diensten uit een andere club bij staan. */
+  toonVestiging: boolean
   dagen: readonly string[]
   vandaag: string
   kop: string
@@ -68,8 +71,8 @@ interface WeekProps {
   wijzigHref?: (id: string) => string
 }
 
-function Week({ beeld, mensen, laag, dagen, vandaag, kop, waar, leeg, nieuwHref, wijzigHref }: WeekProps) {
-  const deel = { dagen, notities: beeld.notities, medewerkers: mensen, vandaag, toonVestiging: laag === 'trainer', jij: beeld.wie }
+function Week({ beeld, mensen, toonVestiging, dagen, vandaag, kop, waar, leeg, nieuwHref, wijzigHref }: WeekProps) {
+  const deel = { dagen, notities: beeld.notities, medewerkers: mensen, vandaag, toonVestiging, jij: beeld.wie }
   return (
     <section className="ptd-sectie" aria-labelledby="pa-week-kop">
       <div className="ptd-sectiekop"><h2 id="pa-week-kop">{kop}</h2><span>{waar}</span></div>
@@ -95,7 +98,7 @@ function OpenDiensten({ beeld, mensen, dagen, wie }: { beeld: RoosterBeeld; mens
 }
 
 function leegTekst(laag: Laag, club: string): string {
-  if (laag === 'trainer') return 'Je hebt deze week geen diensten en er staat niets open. Kijk een week verder of vraag het je clubmanager.'
+  if (laag === 'trainer') return `Er staan deze week nog geen diensten in ${club}. Kijk een week verder of vraag het je clubmanager.`
   return `Nog geen diensten voor vandaag en morgen in ${club}. De clubmanager plant ze in het rooster.`
 }
 
@@ -126,13 +129,14 @@ function Bezetting({ beeld, dagen, vandaag, keuze }: { beeld: RoosterBeeld; dage
   )
 }
 
-function OnderRooster({ beeld, mensen, laag, dagen, clubs, nu }: { beeld: RoosterBeeld; mensen: Mensen; laag: Laag; dagen: readonly string[]; clubs: readonly Vestiging[]; nu: Date }) {
+function OnderRooster({ beeld, mensen, laag, vestiging, dagen, clubs, nu }: { beeld: RoosterBeeld; mensen: Mensen; laag: Laag; vestiging: Vestiging | null; dagen: readonly string[]; clubs: readonly Vestiging[]; nu: Date }) {
   const { wie } = beeld
   if (laag === 'trainer' && wie) {
     return (
       <>
         <OpenDiensten beeld={beeld} mensen={mensen} dagen={dagen} wie={wie} />
         <RuilenTrainer jij={wie} ruilen={beeld.ruilen} mensen={mensen} eigen={beeld.diensten.filter((d) => clubs.includes(d.vestiging) && ruilbaar(d, wie, nu))} />
+        <UrenLijst uren={urenPerMedewerker(beeld.diensten.filter((d) => d.vestiging === vestiging))} mensen={mensen} />
       </>
     )
   }
@@ -176,13 +180,13 @@ export default async function TestRooster(props: PaginaProps) {
       <Kiezers beeld={beeld} keuze={keuze} laag={laag} maandag={maandag} vandaag={vandaag} test={sessie.test === true} />
       <Tegels beeld={beeld} laag={laag} />
       {laag === 'regio' && !vestiging ? <Bezetting beeld={beeld} dagen={dagen} vandaag={vandaag} keuze={keuze} /> : (
-        <Week beeld={beeld} mensen={mensen} laag={laag} vandaag={vandaag} dagen={laag === 'clubcomputer' ? [vandaag, plusDagen(vandaag, 1)] : dagen}
-          kop={laag === 'clubcomputer' ? 'Vandaag en morgen' : laag === 'trainer' ? 'Jouw week' : `Week ${week}`}
-          waar={laag === 'trainer' ? `plus open diensten in jouw ${clubs.length === 1 ? 'club' : 'clubs'}` : clubNaam}
+        <Week beeld={beeld} mensen={mensen} toonVestiging={laag === 'trainer' && beeld.diensten.some((d) => d.vestiging !== vestiging)} vandaag={vandaag} dagen={laag === 'clubcomputer' ? [vandaag, plusDagen(vandaag, 1)] : dagen}
+          kop={laag === 'clubcomputer' ? 'Vandaag en morgen' : `Week ${week}`}
+          waar={laag === 'trainer' ? `${clubNaam}, jouw diensten hebben een rand` : clubNaam}
           leeg={plant ? null : leegTekst(laag, clubNaam)} nieuwHref={plant ? hrefs.nieuw : undefined} wijzigHref={plant ? hrefs.wijzig : undefined} />
       )}
       {plant ? <PlanSectie beeld={beeld} mensen={mensen} vestiging={vestiging} week={week} maandag={maandag} dagen={dagen} planDatum={planDatum} hrefs={hrefs} /> : null}
-      <OnderRooster beeld={beeld} mensen={mensen} laag={laag} dagen={dagen} clubs={clubs} nu={nu} />
+      <OnderRooster beeld={beeld} mensen={mensen} laag={laag} vestiging={vestiging} dagen={dagen} clubs={clubs} nu={nu} />
     </Schil>
   )
 }

@@ -176,6 +176,25 @@ describe('een echte medewerker', () => {
       DATA.pa_afwezigheid = af
     }
   })
+  it('ziet in het rooster de diensten en uren van collega s uit de eigen club, niet dat iemand ziek is', async () => {
+    const [mw, di] = [DATA.pa_medewerkers, DATA.pa_diensten]
+    DATA.pa_medewerkers = [...mw, collega]
+    const van = (id: string, o: Rij): Rij => ({ id, vestiging: 'someren', datum: vandaag, medewerker_id: 't2-someren', soort: 'werk', ...o })
+    DATA.pa_diensten = [...di, van('c1', { begin: '18:00', eind: '21:30', notitie: 'GEHEIM' }), van('c2', { begin: '06:15', eind: '07:45', soort: 'ziek' })]
+    try {
+      const html = await toon('rooster', 'someren', { als: trainer })
+      expect(html).toContain('COLLEGA')
+      expect(html).toContain('21:30')
+      expect(html).toContain('3,5')
+      expect(html).not.toContain('GEHEIM')
+      expect(html).not.toContain('06:15')
+      expect(html.toLowerCase()).not.toContain('(ziek)')
+      expect(html).not.toMatch(VAN('budel'))
+    } finally {
+      DATA.pa_medewerkers = mw
+      DATA.pa_diensten = di
+    }
+  })
   it('krijgt een 404 op wat de eigen laag niet ziet', async () => {
     for (const naam of ['clubzaken', 'vestigingen'] as Naam[]) await expect(toon(naam, 'someren', { als: trainer }), naam).rejects.toThrow('404')
   })

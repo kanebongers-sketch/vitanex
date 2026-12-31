@@ -40,11 +40,25 @@ describe('zichtbaar per laag', () => {
     expect(zichtbaar(week, { ...k, clubs: ['eersel'] }).map((x) => x.vestiging)).toEqual(['eersel'])
     expect(zichtbaar(week, { ...k, clubs: [] })).toEqual([])
   })
-  test('trainer: eigen diensten plus open diensten, nooit die van collega s', () => {
+  test('trainer zonder geopende club: alleen eigen en open diensten', () => {
     const z = zichtbaar(week, { laag: 'trainer', vestiging: null, medewerkerId: 'a', clubs: ['budel'], vandaag })
     expect(z.every((x) => x.medewerkerId === 'a' || (x.medewerkerId === null && x.vestiging === 'budel'))).toBe(true)
     expect(z).toHaveLength(3)
     expect(zichtbaar(week, { laag: 'trainer', vestiging: null, medewerkerId: null, vandaag })).toEqual([])
+  })
+  test('trainer: het hele rooster van de eigen club, ook van collega s', () => {
+    const k = { laag: 'trainer' as const, medewerkerId: 'a', vandaag }
+    const lijst = [
+      d({ id: 'eigen', notitie: 'mijn' }), d({ id: 'collega', medewerkerId: 'b', notitie: 'PRIVE' }), d({ id: 'open', medewerkerId: null }),
+      d({ id: 'ziek', medewerkerId: 'b', status: 'ziek' }), d({ id: 'verlof', medewerkerId: 'b', uursoort: 'verlof' }), d({ id: 'eigenZiek', uursoort: 'ziek' }),
+      d({ id: 'elders', medewerkerId: 'c', vestiging: 'eersel' }), d({ id: 'eigenElders', vestiging: 'eersel' }), d({ id: 'openElders', medewerkerId: null, vestiging: 'eersel' }),
+    ]
+    const ids = (x: WeekDienst[]) => x.map((y) => y.id)
+    const z = zichtbaar(lijst, { ...k, vestiging: 'budel', clubs: ['budel'] })
+    expect(ids(z)).toEqual(['eigen', 'collega', 'open', 'eigenZiek', 'eigenElders'])
+    expect(z.map((x) => x.notitie)).toEqual(['mijn', null, null, null, null])
+    // Een club waar die niet werkt: niets van collega's, ook niet als die open zou staan.
+    expect(ids(zichtbaar(lijst, { ...k, vestiging: 'eersel', clubs: ['budel'] }))).toEqual(['eigen', 'open', 'eigenZiek', 'eigenElders'])
   })
   test('clubcomputer: alleen vandaag en morgen van de eigen vestiging', () => {
     const z = zichtbaar(week, { laag: 'clubcomputer', vestiging: 'budel', medewerkerId: null, vandaag })
