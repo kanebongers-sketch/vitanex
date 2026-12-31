@@ -2,31 +2,30 @@
 // Alleen aanroepen via `voerUit` (../acties.ts): die controleert eerst de rechten.
 
 import { isId } from '../invoer'
-import { leesNotitieInvoer } from '../notities'
+import { NET_GEWIJZIGD, NOTITIE_WEG as WEG, leesNotitieInvoer } from '../notities'
 import { MISLUKT, nee, nu, ok, type Handler } from './kern'
-
-const WEG = 'Deze notitie bestaat niet meer.'
-const NET_GEWIJZIGD = 'Iemand anders heeft deze notitie net gewijzigd. Kopieer je tekst, vernieuw de pagina en voeg hem samen.'
 
 export const notities: Record<string, Handler> = {
   async nieuw(c, b) {
     const n = leesNotitieInvoer(b)
     if (!n.ok) return n
-    const { data, error } = await c.admin.from('pa_notities').insert({ user_id: c.userId, ...n.waarde, aangemaakt_door: c.door, bijgewerkt_door: c.door }).select('id').single()
-    return error ? nee(MISLUKT) : ok({ id: (data as { id: string }).id })
+    const { data, error } = await c.admin.from('pa_notities').insert({ user_id: c.userId, ...n.waarde, aangemaakt_door: c.door, bijgewerkt_door: c.door }).select('id, bijgewerkt_op').single()
+    const rij = data as { id: string; bijgewerkt_op: string } | null
+    return error || !rij ? nee(MISLUKT) : ok({ id: rij.id, bijgewerktOp: rij.bijgewerkt_op })
   },
-  /** Met `bijgewerktOp` (de stand die iemand op het scherm had) wordt de tekst van een ander nooit overschreven. */
+  /** Het vel slaat zichzelf op; het antwoord is de nieuwe stand voor de volgende keer.
+   *  Met `bijgewerktOp` (de stand die iemand op het scherm had) wordt de tekst van een ander nooit overschreven. */
   async wijzig(c, b) {
     if (!isId(b.id)) return nee('Onbekende notitie.')
     const n = leesNotitieInvoer(b)
     if (!n.ok) return n
     // De club ligt vast: een notitie verhuist nooit naar een andere club.
-    let q = c.admin.from('pa_notities').update({ titel: n.waarde.titel, inhoud: n.waarde.inhoud, vastgezet: n.waarde.vastgezet, bijgewerkt_door: c.door, bijgewerkt_op: nu() })
+    let q = c.admin.from('pa_notities').update({ titel: n.waarde.titel, inhoud: n.waarde.inhoud, bijgewerkt_door: c.door, bijgewerkt_op: nu() })
       .eq('user_id', c.userId).eq('id', b.id)
     if (typeof b.bijgewerktOp === 'string') q = q.eq('bijgewerkt_op', b.bijgewerktOp)
-    const { data, error } = await q.select('id')
+    const { data, error } = await q.select('id, bijgewerkt_op')
     if (error) return nee(MISLUKT)
-    if (data?.length === 1) return ok()
+    if (data?.length === 1) return ok({ id: b.id, bijgewerktOp: (data[0] as { bijgewerkt_op: string }).bijgewerkt_op })
     const { data: er, error: f } = await c.admin.from('pa_notities').select('id').eq('user_id', c.userId).eq('id', b.id).maybeSingle()
     return nee(f ? MISLUKT : er ? NET_GEWIJZIGD : WEG)
   },

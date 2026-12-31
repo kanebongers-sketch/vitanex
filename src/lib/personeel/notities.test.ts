@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PLEKKEN, leesNotitieInvoer, sorteer, voorbeeld, zoek, type Notitie } from './notities'
+import { PLEKKEN, leesNotitieInvoer, naarVel, sorteer, uitVel, voorbeeld, zoek, type Notitie } from './notities'
 
 const n = (id: string, o: Partial<Notitie> = {}): Notitie => ({ id, plek: 'someren', titel: id, inhoud: '', vastgezet: false, door: null, bijgewerktOp: '2026-12-01T10:00:00Z', ...o })
 
@@ -26,5 +26,23 @@ describe('notities', () => {
     expect(leesNotitieInvoer({ plek: 'pt', titel: '  ' }).ok).toBe(false)
     const goed = leesNotitieInvoer({ plek: 'pt', titel: ' Intake ', inhoud: 'tekst\r\n', vastgezet: true })
     expect(goed).toEqual({ ok: true, waarde: { plek: 'pt', titel: 'Intake', inhoud: 'tekst', vastgezet: true } })
+  })
+})
+
+describe('het open vel', () => {
+  it('maakt van de eerste regel de titel, de rest is inhoud', () => {
+    expect(uitVel('\n  \n Sleutelkluis \nCode bij de manager\n\nEn verder  \n')).toEqual({ titel: 'Sleutelkluis', inhoud: 'Code bij de manager\n\nEn verder' })
+    expect(uitVel('Alleen een titel')).toEqual({ titel: 'Alleen een titel', inhoud: '' })
+    expect(uitVel(' \n\t\n')).toBeNull()
+  })
+  it('verliest nooit tekst, ook niet bij een lange eerste regel', () => {
+    for (const vel of ['a', 'a\n\nb', 'a\n  b', 'x'.repeat(140), 'x'.repeat(141), `${'woord '.repeat(60).trim()}\nregel 2`, `${'x'.repeat(138)}😀😀`]) {
+      const uit = uitVel(vel)
+      expect(uit).not.toBeNull()
+      expect(naarVel(uit!)).toBe(vel)
+      expect(uit!.titel.length).toBeLessThanOrEqual(140)
+      expect(uit!.titel.isWellFormed?.() ?? true).toBe(true)
+      expect(leesNotitieInvoer({ plek: 'pt', ...uit }).ok).toBe(true)
+    }
   })
 })

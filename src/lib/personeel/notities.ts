@@ -51,6 +51,34 @@ export function voorbeeld(inhoud: string, max = 160): string {
   return vlak.length > max ? `${vlak.slice(0, max - 1).trimEnd()}…` : vlak
 }
 
+// ── Een open vel (opdracht Kane 31-12-2026: "zoals notes op apple") ──────────
+// Op het scherm is een notitie een doorlopende tekst; de eerste regel is de
+// titel. Is die regel te lang voor een titel, dan staat er een ingekorte titel
+// en blijft de hele tekst in `inhoud`. Er gaat dus nooit tekst verloren.
+
+const MAX_TITEL = 140
+export const MAX_VEL = 20_000
+export const NET_GEWIJZIGD = 'Iemand anders heeft deze notitie net gewijzigd. Jouw tekst staat hier nog.'
+export const NOTITIE_WEG = 'Deze notitie bestaat niet meer.'
+
+/** De tekst op het vel, zoals je hem typt. */
+export function naarVel(n: Pick<Notitie, 'titel' | 'inhoud'>): string {
+  if (n.titel.endsWith('…') && n.inhoud.startsWith(n.titel.slice(0, -1))) return n.inhoud
+  return n.inhoud ? `${n.titel}\n${n.inhoud}` : n.titel
+}
+
+/** Titel en inhoud uit het vel; null = er staat nog niets. */
+export function uitVel(vel: string): { titel: string; inhoud: string } | null {
+  const tekst = vel.replace(/\r\n/g, '\n').replace(/^(?:[^\S\n]*\n)+/, '').trimEnd()
+  if (!tekst.trim()) return null
+  const eind = tekst.indexOf('\n')
+  const regel = (eind < 0 ? tekst : tekst.slice(0, eind)).trim()
+  if (regel.length <= MAX_TITEL) return { titel: regel, inhoud: eind < 0 ? '' : tekst.slice(eind + 1) }
+  // Nooit een halve emoji achterlaten: die weigert de database.
+  const kort = regel.slice(0, MAX_TITEL - 1).replace(/[\uD800-\uDBFF]$/, '').trimEnd()
+  return { titel: `${kort}…`, inhoud: tekst.trimStart() }
+}
+
 export interface NotitieInvoer {
   plek: Plek
   titel: string
@@ -62,8 +90,8 @@ export function leesNotitieInvoer(v: Record<string, unknown>): Uitkomst<NotitieI
   if (!isPlek(v.plek)) return { ok: false, fout: 'Kies een plek.' }
   const titel = typeof v.titel === 'string' ? v.titel.trim() : ''
   if (!titel) return { ok: false, fout: 'Geef de notitie een titel.' }
-  if (titel.length > 140) return { ok: false, fout: 'De titel is te lang (hooguit 140 tekens).' }
+  if (titel.length > MAX_TITEL) return { ok: false, fout: 'De titel is te lang (hooguit 140 tekens).' }
   const inhoud = typeof v.inhoud === 'string' ? v.inhoud.replace(/\r\n/g, '\n').trimEnd() : ''
-  if (inhoud.length > 20000) return { ok: false, fout: 'De notitie is te lang.' }
+  if (inhoud.length > MAX_VEL) return { ok: false, fout: 'De notitie is te lang.' }
   return { ok: true, waarde: { plek: v.plek, titel, inhoud, vastgezet: v.vastgezet === true } }
 }

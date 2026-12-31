@@ -10,6 +10,7 @@ import type { Laag } from './lagen'
 // (besluit Kane 29-12-2026: "elke locatie staat los van elkaar").
 
 vi.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(),
   notFound: () => { throw new Error('404') },
   redirect: (naar: string) => { throw new Error(`NAAR ${naar}`) },
   useRouter: () => ({ push: () => {}, refresh: () => {} }),
@@ -129,7 +130,7 @@ describe('gegevens van een andere club opvragen', () => {
       for (const als of ['regio', 'clubmanager', 'trainer', 'clubcomputer'] as const) {
         const kolommen = (html: string) => html.match(/class="pa-dagkop"/g)?.length
         const week = await toon('taken', 'someren', { als, weergave: 'week' })
-        expect(week, als).toMatch(/Poetsrooster<\/h2>/)
+        expect(week, als).toMatch(/scope="rowgroup"[^>]*><span>Poetsrooster/)
         expect(week, als).toContain('POETSTAAK')
         expect(kolommen(week), als).toBe(7)
         const dag = await toon('taken', 'someren', { als })
@@ -139,6 +140,12 @@ describe('gegevens van een andere club opvragen', () => {
     } finally {
       DATA.pa_taken = eerder
     }
+  })
+  it('een notitieboek opent als een vel met de eerste notitie, verwijderen alleen voor de leiding', async () => {
+    const vel = await toon('notities', 'someren', { als: 'clubmanager' })
+    expect(vel).toContain('>NOTITIE-someren</textarea>')
+    expect(vel).toContain('Verwijderen')
+    expect(await toon('notities', 'someren', { als: 'clubcomputer' })).not.toContain('Verwijderen')
   })
   it('zonder club gaat een clubmanager naar de eigen club', async () => {
     await expect(toon('taken', undefined, { als: 'clubmanager' })).rejects.toThrow('NAAR /testomgeving/someren/taken')

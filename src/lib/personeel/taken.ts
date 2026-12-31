@@ -211,6 +211,16 @@ export function moetVandaag(items: readonly VandaagTaak[]): number {
   return items.filter((i) => i.soort === 'verplicht' && !i.afgevinkt && (ritme(i.taak) !== 'week' || i.teller?.status === 'achter')).length
 }
 
+/** Wat een vakje in het blad laat zien. `los` = mag wel, moet die dag niet. */
+export type VakStaat = 'gedaan' | 'open' | 'gemist' | 'los' | 'straks'
+
+export function vakStaat(t: Taak, datum: string, gedaan: boolean, vandaag: string): VakStaat {
+  if (gedaan) return 'gedaan'
+  if (datum > vandaag) return 'straks'
+  if (datum < vandaag) return teltMee(t, datum) ? 'gemist' : 'los'
+  return aanDeBeurt(t, datum) ? 'open' : 'los'
+}
+
 /** De open verplichte afsluittaken van vandaag (voor de afsluitronde). */
 export function afsluitStand(items: readonly VandaagTaak[]): { klaar: number; totaal: number } {
   const af = items.filter((i) => i.soort === 'verplicht' && i.taak.moment === 'afsluiten')

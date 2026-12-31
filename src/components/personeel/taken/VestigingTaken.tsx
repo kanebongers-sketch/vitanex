@@ -1,7 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { TAAK_SOORTEN, TAAK_SOORT_LABEL } from '@/lib/personeel/invoer'
 import type { Laag } from '@/lib/personeel/lagen'
-import { opMoment, type Afvinking, type Taak } from '@/lib/personeel/taken'
+import { type Afvinking, type Taak } from '@/lib/personeel/taken'
 import { achterstand, historie, vorigeMaandagen } from '@/lib/personeel/taken-overzicht'
 import { haalAfsluitrondes, haalAfvinkingen, haalNotities, haalTaken, type Afsluitronde } from '@/lib/personeel/taken-opslag'
 import { haalTeam, type Medewerker } from '@/lib/personeel/rooster-opslag'
@@ -12,7 +11,6 @@ import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 import { AfvinkProvider } from './AfvinkContext'
 import type { Persoon } from './persoon-opslag'
 import { PersoonKiezer } from './PersoonKiezer'
-import { NogTeDoen } from './NogTeDoen'
 import { TakenRaster } from './TakenRaster'
 import { DagNotities } from './DagNotities'
 import { AfsluitKnop } from './AfsluitKnop'
@@ -92,11 +90,8 @@ export async function VestigingTaken({ admin, userId, vestiging, weergave, dag, 
   const { eigen, keuze } = wieVinktAf(team, vestiging, eigenId, eigenNaam)
   return (
     <AfvinkProvider key={`${vestiging}-${maandag}`} vestiging={vestiging} vandaag={vandaag} medewerkers={keuze} eigen={eigen} begin={vinkjes}>
-      {week.includes(vandaag) ? <NogTeDoen taken={taken} week={week} /> : null}
       <PersoonKiezer />
-      {TAAK_SOORTEN.map((s) => (
-        <TakenRaster key={s} titel={TAAK_SOORT_LABEL[s]} taken={opMoment(taken.filter((t) => t.soort === s))} dagen={weergave === 'dag' ? [dag] : week} week={week} />
-      ))}
+      <TakenRaster taken={taken} dagen={weergave === 'dag' ? [dag] : week} week={week} />
       {weergave === 'dag' ? <DagNotities datum={dag} notities={notities} /> : null}
       {weergave === 'dag' && dag === vandaag ? <AfsluitKnop taken={taken} dagen={week} ronde={rondes.find((r) => r.datum === vandaag) ?? null} /> : null}
     </AfvinkProvider>

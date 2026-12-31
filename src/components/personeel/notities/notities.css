@@ -1,0 +1,35 @@
+/* Notitieboek: lijst en een open vel naast elkaar; op de telefoon een van de twee. */
+.lifeos-root.ff.pa-app .pa-notes { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); border: 1px solid var(--line); border-radius: 14px; background: var(--bg-card); overflow: hidden; }
+.lifeos-root.ff.pa-app .pa-notes-lijst { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--line); }
+.lifeos-root.ff.pa-app .pa-notes-lijst > ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; max-height: 72dvh; }
+.lifeos-root.ff.pa-app .pa-notes-lijst > .ptd-hint { padding: 14px; margin: 0; }
+.lifeos-root.ff.pa-app .pa-notes-balk { display: flex; gap: 8px; padding: 10px; border-bottom: 1px solid var(--line); }
+.lifeos-root.ff.pa-app .pa-notes-balk .ptd-invoer { flex: 1; min-width: 0; min-height: 44px; font-size: 16px; }
+.lifeos-root.ff.pa-app .pa-notes-rij { display: grid; gap: 3px; width: 100%; padding: 11px 14px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
+.lifeos-root.ff.pa-app .pa-notes-rij:hover { background: var(--bg-app); }
+.lifeos-root.ff.pa-app .pa-notes-rij[aria-current] { background: var(--brand-soft); box-shadow: inset 3px 0 0 var(--brand); }
+.lifeos-root.ff.pa-app .pa-notes-rij:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.lifeos-root.ff.pa-app .pa-notes-rij > strong { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lifeos-root.ff.pa-app .pa-notes-rij > strong svg { display: inline; margin-right: 5px; vertical-align: -1px; color: var(--brand); }
+.lifeos-root.ff.pa-app .pa-notes-rij > span { color: var(--text-3); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lifeos-root.ff.pa-app .pa-vel { display: flex; flex-direction: column; min-width: 0; }
+.lifeos-root.ff.pa-app .pa-vel > .ptd-fout { margin: 0; padding: 10px 20px 0; }
+.lifeos-root.ff.pa-app .pa-vel-balk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 65px; padding: 10px 14px 10px 20px; border-bottom: 1px solid var(--line); }
+.lifeos-root.ff.pa-app .pa-vel-terug { display: none; }
+.lifeos-root.ff.pa-app .pa-vel-status { flex: 1; color: var(--text-3); font-size: 13px; }
+.lifeos-root.ff.pa-app .pa-vel-status[data-fout] { color: var(--status-aandacht); }
+.lifeos-root.ff.pa-app .pa-vel-knoppen { display: flex; flex-wrap: wrap; gap: 8px; }
+.lifeos-root.ff.pa-app .pa-vel-tekst { flex: 1; width: 100%; min-height: 60dvh; padding: 20px; border: 0; outline: 0; background: transparent; color: var(--text-1); caret-color: var(--brand); font: inherit; font-size: 17px; line-height: 1.6; resize: none; field-sizing: content; }
+.lifeos-root.ff.pa-app .pa-vel:has(.pa-vel-tekst:focus-visible) .pa-vel-balk { border-bottom-color: var(--brand); }
+.lifeos-root.ff.pa-app .pa-vel-tekst::placeholder { color: var(--text-3); }
+.lifeos-root.ff.pa-app .pa-vel-voet { margin: 0; padding: 10px 20px 14px; color: var(--text-3); font-size: 12.5px; }
+
+@media (max-width: 799px) {
+  .lifeos-root.ff.pa-app .pa-notes { grid-template-columns: minmax(0, 1fr); }
+  .lifeos-root.ff.pa-app .pa-notes-lijst { border-right: 0; }
+  .lifeos-root.ff.pa-app .pa-notes-lijst > ul { max-height: none; }
+  .lifeos-root.ff.pa-app .pa-notes:not([data-vel]) > .pa-vel, .lifeos-root.ff.pa-app .pa-notes[data-vel] > .pa-notes-lijst { display: none; }
+  .lifeos-root.ff.pa-app .pa-vel-terug { display: inline-flex; align-items: center; gap: 2px; }
+  .lifeos-root.ff.pa-app .pa-vel-balk { padding: 8px 12px; }
+  .lifeos-root.ff.pa-app .pa-vel-tekst { padding: 16px; }
+}

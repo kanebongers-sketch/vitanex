@@ -201,6 +201,20 @@ describe('logboek', () => {
     expect(r.tabellen.pa_logboek[0]).toMatchObject({ door: 'Test', laag: 'clubmanager', onderdeel: 'notities', actie: 'nieuw', vestiging: 'someren' })
     expect(JSON.stringify(r.tabellen.pa_logboek)).not.toContain('GEHEIM')
   })
+  it('een vel dat zichzelf opslaat vult het logboek niet, en houdt vastgezet en de laatste stand bij', async () => {
+    const t = data()
+    t.pa_notities[1].vastgezet = true
+    const c = { admin: nepSupabase(t), userId: 'u', sessie: testSessie('clubmanager'), door: 'Test' }
+    const een = await voerUit(c, 'notities', { actie: 'wijzig', id: S.notitie, plek: 'someren', titel: 'a' })
+    t.pa_logboek[0].op = new Date().toISOString()
+    const versie = een?.ok ? een.waarde.bijgewerktOp : null
+    expect(typeof versie).toBe('string')
+    expect((await voerUit(c, 'notities', { actie: 'wijzig', id: S.notitie, plek: 'someren', titel: 'ab', bijgewerktOp: versie }))?.ok).toBe(true)
+    expect(t.pa_logboek).toHaveLength(1)
+    expect(t.pa_notities.find((n) => n.id === S.notitie)).toMatchObject({ titel: 'ab', vastgezet: true })
+    expect((await voerUit(c, 'notities', { actie: 'wijzig', id: S.notitie, plek: 'someren', titel: 'oud vel', bijgewerktOp: '2020-01-01T00:00:00Z' }))?.ok).toBe(false)
+    expect(t.pa_notities.find((n) => n.id === S.notitie)?.titel).toBe('ab')
+  })
   it('een geweigerde poging verandert niets en staat er niet in', async () => {
     expect((await doe(testSessie('trainer'), 'notities', 'weg', { id: S.notitie })).tabellen.pa_logboek ?? []).toHaveLength(0)
   })
