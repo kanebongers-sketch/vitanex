@@ -28,7 +28,7 @@ export function isLaag(v: unknown): v is Laag {
   return typeof v === 'string' && (LAGEN as readonly string[]).includes(v)
 }
 
-export const ONDERDELEN = ['rooster', 'uren', 'taken', 'notities', 'smartcom', 'pt', 'afwezig', 'clubzaken', 'team', 'vestigingen', 'beheer'] as const
+export const ONDERDELEN = ['rooster', 'uren', 'taken', 'lessen', 'notities', 'smartcom', 'pt', 'afwezig', 'clubzaken', 'team', 'vestigingen', 'instellingen', 'beheer'] as const
 export type Onderdeel = (typeof ONDERDELEN)[number]
 
 export function isOnderdeel(v: unknown): v is Onderdeel {
@@ -75,6 +75,17 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
       clubmanager: 'Taken en poetsrooster van de eigen vestiging: afvinken, terugkijken en beheren.',
       trainer: 'Taken van de eigen club afvinken.',
       clubcomputer: 'Taken en poetsrooster van vandaag en deze week, afvinken met je naam.',
+    },
+  },
+  lessen: {
+    titel: 'Groepslessen',
+    kort: 'Het groepslesrooster van de club, zoals op fitfactory.nl.',
+    bron: 'fitfactory.nl, vanzelf bijgewerkt',
+    perLaag: {
+      regio: 'Het groepslesrooster van alle vestigingen.',
+      clubmanager: 'Het groepslesrooster van de eigen vestiging.',
+      trainer: 'Het groepslesrooster van de eigen vestiging.',
+      clubcomputer: 'De groepslessen van vandaag en de hele week.',
     },
   },
   notities: {
@@ -144,6 +155,15 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
     perLaag: {
       regio: 'Alle 8 vestigingen bekijken en de gegevens wijzigen.',
       clubmanager: 'Gegevens, tijden en team van de eigen vestiging (alleen lezen).',
+    },
+  },
+  instellingen: {
+    titel: 'Instellingen',
+    kort: 'Kiezen welke onderdelen de club gebruikt.',
+    bron: 'Zelf ingesteld per club',
+    perLaag: {
+      regio: 'Per club onderdelen aan of uit zetten.',
+      clubmanager: 'De app van de eigen vestiging inrichten: onderdelen aan of uit zetten.',
     },
   },
   beheer: {

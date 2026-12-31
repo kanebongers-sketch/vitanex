@@ -24,13 +24,13 @@ describe('lagen', () => {
   })
   test('de clubcomputer ziet geen uren, PT, ziekte, team of beheer', () => {
     for (const o of ['uren', 'pt', 'afwezig', 'team', 'vestigingen', 'beheer'] as const) expect(zietOnderdeel('clubcomputer', o)).toBe(false)
-    expect(onderdelenVan('clubcomputer')).toEqual(['rooster', 'taken', 'notities', 'smartcom'])
+    expect(onderdelenVan('clubcomputer')).toEqual(['rooster', 'taken', 'lessen', 'notities', 'smartcom'])
   })
   test('iedereen ziet Smartcom', () => {
     for (const l of LAGEN) expect(zietOnderdeel(l, 'smartcom')).toBe(true)
   })
   test('trainer ziet geen team, vestigingen of beheer', () => {
-    expect(onderdelenVan('trainer')).toEqual(['rooster', 'uren', 'taken', 'notities', 'smartcom', 'pt', 'afwezig'])
+    expect(onderdelenVan('trainer')).toEqual(['rooster', 'uren', 'taken', 'lessen', 'notities', 'smartcom', 'pt', 'afwezig'])
   })
   test('geen beloftes over wat er niet is', () => {
     const teksten = ONDERDELEN.flatMap((o) => [ONDERDEEL[o].kort, ONDERDEEL[o].bron, ...Object.values(ONDERDEEL[o].perLaag)])

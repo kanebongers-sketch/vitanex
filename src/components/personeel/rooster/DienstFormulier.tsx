@@ -25,15 +25,17 @@ interface Props {
   datum: string
   /** Begintijd vooraf (klik in de agenda). */
   begin?: string
+  /** Eindtijd vooraf (getrokken in de agenda). */
+  eind?: string
   dienst?: { id: string; vestiging: Vestiging; datum: string; begin: string; eind: string; medewerkerId: string | null; notitie: string | null; uurStatus: 'gepland' | 'doorgegeven' | 'verwerkt' }
   /** De pagina Uren, om vaste uren eerst terug te zetten. */
   urenHref: string
 }
 
-export function DienstFormulier({ medewerkers, terug, vestiging, datum, begin, dienst, urenHref }: Props) {
+export function DienstFormulier({ medewerkers, terug, vestiging, datum, begin, eind, dienst, urenHref }: Props) {
   const vast = dienst?.uurStatus === 'verwerkt'
   // Na een klik in de agenda: standaard 4 uur, hooguit tot 23:00.
-  const eindStandaard = begin ? minutenNaarTijd(Math.min(23 * 60, tijdNaarMinuten(begin) + 240)) : '14:00'
+  const eindStandaard = eind ?? (begin ? minutenNaarTijd(Math.min(23 * 60, tijdNaarMinuten(begin) + 240)) : '14:00')
   const router = useRouter()
   const { doe, bezig, fout } = useActie('rooster')
   const [vest, setVest] = useState<Vestiging>(dienst?.vestiging ?? vestiging ?? 'someren')

@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { barlow, inter } from '@/app/fonts/fit-factory'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
-import { FfLogo } from '@/components/lifeos/pt-dashboard/FfLogo'
+import { PaLogo } from '@/components/personeel/PaLogo'
 import { FfMaker } from '@/components/lifeos/pt-dashboard/FfMaker'
 import { FIT_FACTORY } from '@/components/marketing/theme'
 import { InlogScherm } from '@/components/personeel/inloggen/InlogScherm'
@@ -30,7 +30,7 @@ export default async function Inloggen() {
   if (t && !t.kane) redirect(appPad(null, null))
   return (
     <main className={`lifeos-root ff pa-app ${barlow.variable} ${inter.variable}`}>
-      <header className="ff-balk"><FfLogo prioriteit /></header>
+      <header className="ff-balk"><PaLogo /></header>
       <div className="ptd ff-inhoud">
         <FfHero beeld="team" klein boventitel="Meet. Train. Repeat." titel="Personeel">
           <p className="ff-hero-sub">Je rooster, uren, taken en protocollen.</p>

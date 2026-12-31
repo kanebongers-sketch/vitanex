@@ -43,7 +43,7 @@ export function planFormulier({ beeld, vestiging, regio, zoek, datum, terug }: {
     <>
       <FfHero beeld="binnen" klein boventitel={`Rooster · ${VESTIGING_LABEL[vestiging]}`} titel={notitie ? 'Mededeling' : dienst ? 'Dienst wijzigen' : 'Dienst toevoegen'} />
       {notitie ? <NotitieFormulier vestiging={vestiging} datum={datum} terug={terug} /> : (
-        <DienstFormulier medewerkers={kiesbaar} terug={terug} vestiging={vestiging} datum={dienst?.datum ?? datum} begin={isTijd(zoek.begin) ? zoek.begin : undefined}
+        <DienstFormulier medewerkers={kiesbaar} terug={terug} vestiging={vestiging} datum={dienst?.datum ?? datum} begin={isTijd(zoek.begin) ? zoek.begin : undefined} eind={isTijd(zoek.eind) ? zoek.eind : undefined}
           urenHref={appPad('uren', vestiging, { periode: dienst?.datum ?? datum })} dienst={dienst} />
       )}
     </>

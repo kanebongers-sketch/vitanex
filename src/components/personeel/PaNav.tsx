@@ -3,8 +3,9 @@
 import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import {
-  BookOpen, CalendarDays, CalendarOff, ClipboardList, Clock, Dumbbell, House, ListChecks, MapPin, Menu, NotebookPen, Settings, Users, type LucideIcon,
+  BookOpen, CalendarDays, CalendarHeart, CalendarOff, ClipboardList, Clock, Dumbbell, House, ListChecks, MapPin, Menu, NotebookPen, Settings, SlidersHorizontal, Users, type LucideIcon,
 } from 'lucide-react'
+import type { UitPerClub } from '@/lib/personeel/instellingen'
 import type { Laag, Onderdeel } from '@/lib/personeel/lagen'
 import { menuLabel, menuTitel, menuVan, type MenuPunt } from '@/lib/personeel/menu'
 import { appPad } from '@/lib/personeel/paden'
@@ -16,8 +17,8 @@ import { Uitloggen } from './inloggen/Uitloggen'
 // staat alles naast elkaar en houdt Meer alleen het account over.
 
 const ICOON: Record<Onderdeel, LucideIcon> = {
-  rooster: CalendarDays, uren: Clock, taken: ListChecks, notities: NotebookPen, smartcom: BookOpen, pt: Dumbbell,
-  afwezig: CalendarOff, clubzaken: ClipboardList, team: Users, vestigingen: MapPin, beheer: Settings,
+  rooster: CalendarDays, uren: Clock, taken: ListChecks, lessen: CalendarHeart, notities: NotebookPen, smartcom: BookOpen, pt: Dumbbell,
+  afwezig: CalendarOff, clubzaken: ClipboardList, team: Users, vestigingen: MapPin, instellingen: SlidersHorizontal, beheer: Settings,
 }
 
 interface Props {
@@ -27,11 +28,13 @@ interface Props {
   club: Vestiging | null
   /** Met een eigen account ingelogd: dan staat hier ook Uitloggen. */
   account: boolean
+  /** Wat de clubs hebben uitgezet. */
+  uit?: UitPerClub
 }
 
-export function PaNav({ laag, actief, club, account }: Props) {
+export function PaNav({ laag, actief, club, account, uit }: Props) {
   const ref = useRef<HTMLDetailsElement>(null)
-  const { vast, meer } = menuVan(laag)
+  const { vast, meer } = menuVan(laag, club, uit)
   const inMeer = meer.some((p) => p === actief)
 
   const sluit = () => { if (ref.current) ref.current.open = false }

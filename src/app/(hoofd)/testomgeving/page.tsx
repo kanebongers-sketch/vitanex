@@ -4,7 +4,8 @@ import { openPagina, type PaginaProps } from '@/lib/personeel/pagina'
 import { wieBenJij } from '@/lib/personeel/afscherming'
 import { appPad } from '@/lib/personeel/paden'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
-import type { Onderdeel } from '@/lib/personeel/lagen'
+import { isSchakelbaar, staatUit } from '@/lib/personeel/instellingen'
+import { ONDERDEEL, type Onderdeel } from '@/lib/personeel/lagen'
 import { VESTIGING_LABEL, type Vestiging } from '@/lib/personeel/vestigingen'
 import { haalRooster, type Medewerker } from '@/lib/personeel/rooster-opslag'
 import { isAfwezig, isOpen, type WeekDienst } from '@/lib/personeel/rooster'
@@ -12,13 +13,15 @@ import { afsluitStand, moetVandaag, takenDag, takenVanVandaag, type Afvinking, t
 import { haalAfvinkingen, haalTaken } from '@/lib/personeel/taken-opslag'
 import { haalAfwezigheid } from '@/lib/personeel/afwezig-opslag'
 import { deelIn, vanVestiging } from '@/lib/personeel/afwezig'
-import { dagenVanWeek, maandagVan, nlDelen, plusDagen } from '@/lib/personeel/tijd'
+import { haalLesroosters } from '@/lib/personeel/lessen-opslag'
+import { dagenVanWeek, isoWeekdag, maandagVan, nlDelen, plusDagen } from '@/lib/personeel/tijd'
 import { dagLang } from '@/lib/personeel/taken-weergave'
 import { feestdagOp, komendeFeestdagen } from '@/lib/personeel/feestdagen'
 import { BelClubmanager } from '@/components/personeel/afwezig/BelClubmanager'
 import { Schil } from '@/components/personeel/Schil'
 import { Verversen } from '@/components/personeel/Verversen'
 import { EigenDienst, Mededelingen, PerVestiging, TakenPaneel, WieWerkt, type Stand } from '@/components/personeel/VandaagDelen'
+import { LessenVandaag } from '@/components/personeel/lessen/Lesrooster'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
@@ -52,7 +55,7 @@ function LinkTegel({ naar, club, ...tegel }: { naar: Onderdeel; club: Vestiging 
 }
 
 export default async function TestVandaag(props: PaginaProps) {
-  const { toegang, sessie, laag, club, vestiging } = await openPagina(props, null)
+  const { toegang, sessie, laag, club, vestiging, zoek } = await openPagina(props, null)
   const moment = new Date()
   const { datum: vandaag, tijd: nu } = nlDelen(moment)
   // Na middernacht hoort de takenlijst nog bij de avond ervoor, net als op de pagina Taken.
@@ -62,11 +65,12 @@ export default async function TestVandaag(props: PaginaProps) {
   const leiding = laag === 'regio' || laag === 'clubmanager'
   const admin = createLifeosAdminClient()
   const uid = lifeosUserId()
-  const [rooster, taken, afw] = await Promise.all([
+  const [rooster, taken, afw, lesroosters] = await Promise.all([
     // Een trainer kan ook in een andere club staan; daarvan blijft hieronder alleen de eigen dienst over.
     haalRooster(admin, uid, vandaag, plusDagen(vandaag, trainer ? VOORUIT : 1), trainer ? null : vestiging),
     haalTaken(admin, uid, vestiging),
     leiding ? haalAfwezigheid(admin, uid, vandaag) : [],
+    vestiging && !staatUit(toegang.uit, vestiging, 'lessen') ? haalLesroosters(admin, uid, [vestiging]) : null,
   ])
   const vinkjes = taken ? await haalAfvinkingen(admin, uid, taken, week[0], week[6]) : null
   if (!rooster || !taken || !vinkjes || !afw) {
@@ -90,13 +94,14 @@ export default async function TestVandaag(props: PaginaProps) {
     && (leiding || n.medewerkerId === null || n.medewerkerId === wie))
   const feestdag = feestdagOp(vandaag)
 
+  const aan = (o: Onderdeel) => !staatUit(toegang.uit, vestiging, o)
   const mededelingBlok = <Mededelingen lijst={mededelingen} metClub={vestiging === null} />
   const tegels = (
     <div className="ptd-tegels">
-      <LinkTegel naar="rooster" club={vestiging} getal={String(stand.werk.length)} label="Diensten" uitleg="ingepland vandaag" />
-      <LinkTegel naar="rooster" club={vestiging} getal={String(stand.open)} label="Open diensten" uitleg={stand.open > 0 ? 'nog niemand ingepland' : 'geen vandaag'} accent={stand.open > 0} />
-      <LinkTegel naar="taken" club={vestiging} getal={String(stand.nog)} label="Taken nog vandaag" uitleg={stand.totaal > 0 ? `${stand.af} van ${stand.totaal} af` : 'geen verplichte taken'} accent={stand.nog > 0} />
-      <LinkTegel naar="afwezig" club={vestiging} getal={String(indeling.ziek.length)} label="Ziek" uitleg={indeling.aanvragen.length > 0 ? `${indeling.aanvragen.length} verlof wacht op besluit` : 'nu gemeld'} />
+      {aan('rooster') ? <LinkTegel naar="rooster" club={vestiging} getal={String(stand.werk.length)} label="Diensten" uitleg="ingepland vandaag" /> : null}
+      {aan('rooster') ? <LinkTegel naar="rooster" club={vestiging} getal={String(stand.open)} label="Open diensten" uitleg={stand.open > 0 ? 'nog niemand ingepland' : 'geen vandaag'} accent={stand.open > 0} /> : null}
+      {aan('taken') ? <LinkTegel naar="taken" club={vestiging} getal={String(stand.nog)} label="Taken nog vandaag" uitleg={stand.totaal > 0 ? `${stand.af} van ${stand.totaal} af` : 'geen verplichte taken'} accent={stand.nog > 0} /> : null}
+      {aan('afwezig') ? <LinkTegel naar="afwezig" club={vestiging} getal={String(indeling.ziek.length)} label="Ziek" uitleg={indeling.aanvragen.length > 0 ? `${indeling.aanvragen.length} verlof wacht op besluit` : 'nu gemeld'} /> : null}
     </div>
   )
 
@@ -109,6 +114,12 @@ export default async function TestVandaag(props: PaginaProps) {
         </FfHero>
       </div>
 
+      {vestiging && isSchakelbaar(zoek.uit) && !aan(zoek.uit) ? (
+        <p className="ptd-hint" role="status">
+          {ONDERDEEL[zoek.uit].titel} staat uit in {VESTIGING_LABEL[vestiging]}.{' '}
+          {leiding ? <Link className="ptd-tekstknop" href={appPad('instellingen', vestiging)}>Aanzetten bij Instellingen</Link> : 'Je clubmanager kan het aanzetten.'}
+        </p>
+      ) : null}
       {vestiging === null ? (
         <>
           {tegels}
@@ -118,8 +129,8 @@ export default async function TestVandaag(props: PaginaProps) {
       ) : trainer ? (
         <>
           <div className="pa-vandaag-twee">
-            <EigenDienst diensten={eigen} vandaag={vandaag} vestiging={vestiging} voorbeeld={sessie.test && wie ? mensen.get(wie)?.naam ?? null : null} />
-            <TakenPaneel stand={stand} vestiging={vestiging} />
+            {aan('rooster') ? <EigenDienst diensten={eigen} vandaag={vandaag} vestiging={vestiging} voorbeeld={sessie.test && wie ? mensen.get(wie)?.naam ?? null : null} /> : null}
+            {aan('taken') ? <TakenPaneel stand={stand} vestiging={vestiging} /> : null}
           </div>
           {mededelingBlok}
         </>
@@ -128,13 +139,15 @@ export default async function TestVandaag(props: PaginaProps) {
           {leiding ? tegels : null}
           {mededelingBlok}
           <div className="pa-vandaag-twee">
-            <TakenPaneel stand={stand} vestiging={vestiging} />
-            <WieWerkt stand={stand} mensen={mensen} vestiging={vestiging} />
+            {aan('taken') ? <TakenPaneel stand={stand} vestiging={vestiging} /> : null}
+            {aan('rooster') ? <WieWerkt stand={stand} mensen={mensen} vestiging={vestiging} /> : null}
           </div>
         </>
       )}
 
-      {vestiging && !leiding ? (
+      {vestiging && lesroosters?.[0] ? <LessenVandaag lessen={lesroosters[0].lessen} dag={isoWeekdag(vandaag)} nu={nu} vestiging={vestiging} link /> : null}
+
+      {vestiging && trainer ? (
         <BelClubmanager vestiging={VESTIGING_LABEL[vestiging]}
           managers={team.filter((m) => m.actief && m.laag === 'clubmanager' && m.vestigingen.includes(vestiging)).map((m) => ({ id: m.id, naam: m.naam, telefoon: m.telefoon }))} />
       ) : null}

@@ -1,10 +1,11 @@
-import Link from 'next/link'
 import type { CSSProperties } from 'react'
 import { VESTIGING_LABEL } from '@/lib/personeel/vestigingen'
 import { isAfwezig, isOpen, type DagNotitie, type RoosterMedewerker, type WeekDienst } from '@/lib/personeel/rooster'
-import { plaats, positie, uurBereik } from '@/lib/personeel/tijdlijn'
+import { uurBereik } from '@/lib/personeel/tijdlijn'
 import { dagLabel } from './WeekRaster'
-import { AgendaKlik } from './AgendaKlik'
+import type { UrenDienst } from '@/lib/personeel/rooster-opslag'
+import { AgendaRaster } from './AgendaRaster'
+import type { Blok } from './agenda-blok'
 import { feestdagOp } from '@/lib/personeel/feestdagen'
 
 // De week als agenda (pc), zoals het rooster van Someren in Google Agenda:
@@ -14,7 +15,7 @@ import { feestdagOp } from '@/lib/personeel/feestdagen'
 
 interface Props {
   dagen: readonly string[]
-  diensten: readonly WeekDienst[]
+  diensten: readonly (WeekDienst & Partial<Pick<UrenDienst, 'uurStatus'>>)[]
   notities: readonly DagNotitie[]
   medewerkers: ReadonlyMap<string, RoosterMedewerker>
   vandaag: string
@@ -26,14 +27,9 @@ interface Props {
   wijzigHref?: (dienstId: string) => string
 }
 
-interface Blok {
-  id: string
-  begin: string
-  eind: string
-  titel: string
-  sub: string | null
-  klasse: string
-  href?: string
+const VAST = {
+  doorgegeven: 'Voor deze dienst zijn al uren doorgegeven. Klik op de dienst om hem toch te wijzigen.',
+  verwerkt: 'De uren van deze dienst zijn al verwerkt, daarom ligt de dienst vast.',
 }
 
 function blokkenVan(dag: string, p: Props): Blok[] {
@@ -43,16 +39,20 @@ function blokkenVan(dag: string, p: Props): Blok[] {
     const label = isAfwezig(d) ? (d.uursoort === 'verlof' ? ' (verlof)' : ' (ziek)') : ''
     return {
       id: `d-${d.id}`,
+      dag,
       begin: d.begin,
       eind: d.eind,
       titel: isOpen(d) ? 'Open dienst' : `${m?.naam ?? 'Onbekend'}${label}`,
       sub: p.toonVestiging ? VESTIGING_LABEL[d.vestiging] : d.notitie,
       klasse: `${isOpen(d) ? '' : `pa-kleur-${m?.kleur ?? 'zand'}`} ${soort}`,
       href: p.wijzigHref?.(d.id),
+      ...(p.wijzigHref ? { dienst: { id: d.id, vestiging: d.vestiging, medewerkerId: d.medewerkerId, notitie: d.notitie } } : {}),
+      ...(d.uurStatus === 'doorgegeven' || d.uurStatus === 'verwerkt' ? { vast: VAST[d.uurStatus] } : {}),
     }
   })
   const notities = p.notities.filter((n) => n.datum === dag && n.van && n.tot).map((n): Blok => ({
     id: `n-${n.id}`,
+    dag,
     begin: n.van as string,
     eind: n.tot as string,
     titel: n.soort === 'geen_afspraken' ? 'Geen afspraken' : n.tekst,
@@ -63,11 +63,10 @@ function blokkenVan(dag: string, p: Props): Blok[] {
 }
 
 export function WeekAgenda(p: Props) {
-  const perDag = new Map(p.dagen.map((dag) => [dag, blokkenVan(dag, p)]))
-  const bereik = uurBereik([...perDag.values()].flat())
-  const uren = Array.from({ length: bereik.tot - bereik.van }, (_, i) => bereik.van + i)
+  const blokken = p.dagen.flatMap((dag) => blokkenVan(dag, p))
+  const bereik = uurBereik(blokken)
   const heleDag = p.notities.filter((n) => !n.van || !n.tot)
-  const stijl = { '--pa-uren': uren.length, '--pa-dagen': p.dagen.length } as CSSProperties
+  const stijl = { '--pa-uren': bereik.tot - bereik.van, '--pa-dagen': p.dagen.length } as CSSProperties
 
   return (
     <div className="pa-agenda" style={stijl}>
@@ -92,38 +91,7 @@ export function WeekAgenda(p: Props) {
           ))}
         </div>
       ) : null}
-      <div className="pa-agenda-rij pa-agenda-raster">
-        <ol className="pa-agenda-uren" aria-hidden>
-          {uren.map((u) => <li key={u}>{String(u).padStart(2, '0')}:00</li>)}
-        </ol>
-        {p.dagen.map((dag) => {
-          const blokken = perDag.get(dag) ?? []
-          const plekken = plaats(blokken)
-          return (
-            <ul key={dag} className={`pa-agenda-dag${dag === p.vandaag ? ' pa-agenda-dag--nu' : ''}${feestdagOp(dag) ? ' pa-agenda-dag--feest' : ''}`} aria-label={dagLabel(dag)}>
-              {p.nieuwHref ? <li className="pa-agenda-kliklaag" aria-hidden><AgendaKlik href={p.nieuwHref(dag)} van={bereik.van} tot={bereik.tot} /></li> : null}
-              {blokken.map((b) => {
-                const plek = plekken.get(b.id) ?? { kolom: 0, kolommen: 1 }
-                const pos = positie(b.begin, b.eind, bereik)
-                const style = {
-                  top: `${pos.boven}%`,
-                  height: `${pos.hoogte}%`,
-                  left: `${(plek.kolom / plek.kolommen) * 100}%`,
-                  width: `calc(${100 / plek.kolommen}% - 3px)`,
-                } as CSSProperties
-                return (
-                  <li key={b.id} className={`pa-blok ${b.klasse}`} style={style} title={`${b.titel}, ${b.begin} tot ${b.eind}${b.sub ? `, ${b.sub}` : ''}`}>
-                    {b.href ? <Link className="pa-blok-link" href={b.href} aria-label={`${b.titel}, ${b.begin} tot ${b.eind} wijzigen`} /> : null}
-                    <strong>{b.titel}</strong>
-                    <span>{b.begin} tot {b.eind}</span>
-                    {b.sub ? <small>{b.sub}</small> : null}
-                  </li>
-                )
-              })}
-            </ul>
-          )
-        })}
-      </div>
+      <AgendaRaster dagen={p.dagen.map((dag) => ({ dag, label: dagLabel(dag), nieuwHref: p.nieuwHref?.(dag) }))} blokken={blokken} bereik={bereik} vandaag={p.vandaag} />
     </div>
   )
 }

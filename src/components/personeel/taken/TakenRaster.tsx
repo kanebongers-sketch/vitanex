@@ -1,18 +1,20 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { X } from 'lucide-react'
 import { TAAK_SOORTEN, TAAK_SOORT_LABEL } from '@/lib/personeel/invoer'
+import { isoWeekdag } from '@/lib/personeel/tijd'
 import { feestdagOp } from '@/lib/personeel/feestdagen'
-import { MOMENT_LABEL, kortWie, moetVandaag, opMoment, ritme, takenVanVandaag, telGedaan, vakStaat, weekTeller, type Taak, type VakStaat, type WeekTeller } from '@/lib/personeel/taken'
-import { dagKort, dagLang, klok, wanneerTekst } from '@/lib/personeel/taken-weergave'
+import { MOMENT_LABEL, kortWie, moetVandaag, opMoment, poetsPlan, ritme, takenVanVandaag, telGedaan, vakStaat, weekTeller, type Afvinking, type Taak, type VakStaat, type VandaagTaak, type WeekTeller } from '@/lib/personeel/taken'
+import { dagKort, dagLang, dagenKort, klok, wanneerTekst } from '@/lib/personeel/taken-weergave'
 import { useAfvinken } from './AfvinkContext'
 
 // De taken als spreadsheet (opdracht Kane 31-12-2026): een blad met smalle
 // rijen en vaste kolommen, de lijsten als tussenkop. Een tik op een cel vinkt af
-// (wie; op de dag zelf ook hoe laat), nogmaals tikken haalt het weg. "Te doen"
-// laat alleen zien wat vandaag nog open staat. De kolom Week telt altijd de hele
-// week, ook als je maar een dag ziet.
+// (wie; op de dag zelf ook hoe laat), nogmaals tikken haalt het weg. Een dag laat
+// zien wat die dag moet, met wat gedaan is onderaan bij Afgevinkt; van het
+// poetsrooster alleen wat aan de beurt is. "Alles" is de hele lijst. De kolom
+// Week telt altijd de hele week, ook als je maar een dag ziet.
 
 const STATUS: Record<WeekTeller['status'], string> = { gehaald: 'gehaald', bezig: 'nog te doen', achter: 'loopt achter', vrij: '' }
 
@@ -26,10 +28,10 @@ function Teller({ teller }: { teller: WeekTeller }) {
 
 const STAAT: Record<VakStaat, string> = { gedaan: '', open: 'nog te doen', gemist: 'niet gedaan', los: 'niet afgevinkt', straks: 'nog niet aan de beurt' }
 
-function Vakje({ taak, datum, metTijd }: { taak: Taak; datum: string; metTijd: boolean }) {
+function Vakje({ taak, datum, metTijd, moetNu }: { taak: Taak; datum: string; metTijd: boolean; moetNu: boolean }) {
   const { vak, wissel, isBezig, vandaag } = useAfvinken()
   const vinkje = vak(taak.id, datum)
-  const staat = vakStaat(taak, datum, vinkje !== null, vandaag)
+  const staat = vakStaat(taak, datum, vinkje !== null, vandaag, moetNu)
   const wie = vinkje ? `${vinkje.door} om ${klok(vinkje.gedaanOp)}` : null
   return (
     <td className="pa-cel" data-vandaag={datum === vandaag ? '' : undefined} data-staat={staat}>
@@ -45,19 +47,19 @@ function Vakje({ taak, datum, metTijd }: { taak: Taak; datum: string; metTijd: b
       >
         {vinkje ? <><b>{kortWie(vinkje.door)}</b>{metTijd ? <span>{klok(vinkje.gedaanOp)}</span> : null}</> : null}
         {staat === 'gemist' ? <X size={14} aria-hidden /> : null}
-        {staat === 'open' || (staat === 'los' && datum === vandaag) ? <i aria-hidden /> : null}
+        {staat === 'open' || (staat === 'los' && datum === vandaag && metTijd) ? <i aria-hidden /> : null}
       </button>
     </td>
   )
 }
 
-function wanneer(t: Taak): string {
-  if (ritme(t) === 'week') return `${t.minPerWeek ?? 1}x per week`
+function wanneer(t: Taak, beurten: readonly number[]): string {
+  if (ritme(t) === 'week') return `${t.minPerWeek ?? 1}x: ${dagenKort(beurten)}`
   if (ritme(t) === 'dag' && t.dagen.length === 7 && t.moment !== 'vrij' && t.moment !== 'afsluiten') return MOMENT_LABEL[t.moment].toLowerCase()
   return wanneerTekst(t)
 }
 
-function Rij({ taak, dagen, week }: { taak: Taak; dagen: string[]; week: string[] }) {
+function Rij({ taak, dagen, week, beurten, moetNu }: { taak: Taak; dagen: string[]; week: string[]; beurten: readonly number[]; moetNu: boolean }) {
   const { afvinkingen, vandaag } = useAfvinken()
   const teller = weekTeller(taak, afvinkingen, week, vandaag)
   return (
@@ -65,8 +67,8 @@ function Rij({ taak, dagen, week }: { taak: Taak; dagen: string[]; week: string[
       <th scope="row" className="pa-taaknaam">
         {taak.uitleg ? <details className="pa-uitleg"><summary>{taak.titel}<span className="sr-only">, uitleg</span></summary><p>{taak.uitleg}</p></details> : taak.titel}
       </th>
-      <td className="pa-wanneer">{wanneer(taak)}</td>
-      {dagen.map((d) => <Vakje key={d} taak={taak} datum={d} metTijd={dagen.length === 1} />)}
+      <td className="pa-wanneer">{wanneer(taak, beurten)}</td>
+      {dagen.map((d) => <Vakje key={d} taak={taak} datum={d} metTijd={dagen.length === 1} moetNu={moetNu} />)}
       <td className="pa-weekkolom">{teller.minimum !== null ? <Teller teller={teller} /> : `${telGedaan(taak.id, afvinkingen, week)}x`}</td>
     </tr>
   )
@@ -83,32 +85,51 @@ function DagKop({ dag }: { dag: string }) {
   )
 }
 
+type Filter = 'vandaag' | 'alles'
+
+/** De taken die op deze dag op de lijst horen, gedaan of niet. Een dag vooruit volgt de verdeling. */
+function voorDag(taken: Taak[], afvinkingen: readonly Afvinking[], week: string[], dag: string, vandaag: string, plan: ReadonlyMap<string, number[]>): VandaagTaak[] {
+  const lijst = takenVanVandaag(taken, afvinkingen, week, dag).filter((i) => i.soort === 'verplicht' || i.afgevinkt)
+  return dag <= vandaag ? lijst : lijst.filter((i) => ritme(i.taak) !== 'week' || plan.get(i.taak.id)?.includes(isoWeekdag(dag)))
+}
+
 /** `dagen` = de kolommen op het scherm, `week` = alle zeven dagen om te tellen. */
 export function TakenRaster({ taken, dagen, week }: { taken: Taak[]; dagen: string[]; week: string[] }) {
   const { afvinkingen, vandaag } = useAfvinken()
-  // Bij "Te doen" ligt vast wat er toen open stond: een vinkje blijft in beeld, zodat je het nog terug kunt halen.
-  const [open, setOpen] = useState<ReadonlySet<string> | null>(null)
-  const nuWeek = week.includes(vandaag)
-  const vandaagTaken = nuWeek ? takenVanVandaag(taken, afvinkingen, week, vandaag) : []
-  const teDoen = vandaagTaken.filter((i) => i.soort === 'verplicht' && !i.afgevinkt)
-  const nog = moetVandaag(vandaagTaken)
-  const later = teDoen.length - nog
-  const toon = open && nuWeek ? taken.filter((t) => open.has(t.id)) : taken
+  const eenDag = dagen.length === 1
+  const [filter, setFilter] = useState<Filter>(eenDag ? 'vandaag' : 'alles')
+  const dag = eenDag ? dagen[0] : vandaag
+  const metDag = eenDag || week.includes(vandaag)
+  const plan = useMemo(() => poetsPlan(taken), [taken])
+  const lijst = metDag ? voorDag(taken, afvinkingen, week, dag, vandaag, plan) : []
+  const moetNu = new Set(lijst.map((i) => i.taak.id))
+  const nog = moetVandaag(lijst)
+  const vanDeDag = metDag && filter === 'vandaag'
+  const af = new Set(vanDeDag && eenDag ? lijst.filter((i) => i.afgevinkt).map((i) => i.taak.id) : [])
+  const toon = vanDeDag ? lijst.map((i) => i.taak) : taken
+  const groepen = [
+    ...TAAK_SOORTEN.map((s) => ({ sleutel: s as string, label: TAAK_SOORT_LABEL[s], taken: toon.filter((t) => t.soort === s && !af.has(t.id)), telt: lijst.filter((i) => i.taak.soort === s) })),
+    { sleutel: 'af', label: 'Afgevinkt', taken: toon.filter((t) => af.has(t.id)), telt: [] },
+  ].filter((g) => g.taken.length > 0)
+  const naam = dag === vandaag ? 'Vandaag' : dagKort(dag)
 
   return (
     <section className="pa-blad-blok" aria-label="Takenlijst">
-      {nuWeek ? (
+      {metDag ? (
         <div className="pa-blad-balk">
           <div className="pa-rij" role="group" aria-label="Welke taken">
-            <button type="button" className="ptd-chip" aria-pressed={!open} onClick={() => setOpen(null)}>Alles <small>{taken.length}</small></button>
-            <button type="button" className="ptd-chip" aria-pressed={open !== null} onClick={() => setOpen(new Set(teDoen.map((i) => i.taak.id)))}>Te doen <small>{teDoen.length}</small></button>
+            <button type="button" className="ptd-chip" aria-pressed={filter === 'vandaag'} onClick={() => setFilter('vandaag')}>{naam} <small>{lijst.length}</small></button>
+            <button type="button" className="ptd-chip" aria-pressed={filter === 'alles'} onClick={() => setFilter('alles')}>Alles <small>{taken.length}</small></button>
           </div>
-          <p aria-live="polite">{nog === 0 ? 'Alles wat vandaag moet is gedaan.' : <>Vandaag nog <strong>{nog}</strong></>}{later > 0 ? <>{nog === 0 ? ' ' : ', '}deze week nog <b>{later}</b></> : null}</p>
+          <p aria-live="polite">
+            <b>{lijst.length - nog}</b> van {lijst.length} afgevinkt
+            {dag !== vandaag ? null : nog === 0 ? '. Alles van vandaag is gedaan.' : <>, nog <strong>{nog}</strong></>}
+          </p>
         </div>
       ) : null}
-      {toon.length === 0 ? <p className="ptd-hint">Er staat niets meer open.</p> : (
+      {groepen.length === 0 ? <p className="ptd-hint">Er staat niets op de lijst.</p> : (
         <div className="pa-blad-wrap">
-          <table className="pa-blad" data-een-dag={dagen.length === 1 || undefined}>
+          <table className="pa-blad" data-een-dag={eenDag || undefined}>
             <thead>
               <tr>
                 <th scope="col" className="pa-taaknaam">Taak</th>
@@ -117,24 +138,20 @@ export function TakenRaster({ taken, dagen, week }: { taken: Taak[]; dagen: stri
                 <th scope="col" className="pa-weekkolom">Week</th>
               </tr>
             </thead>
-            {TAAK_SOORTEN.map((s) => {
-              const lijst = opMoment(toon.filter((t) => t.soort === s))
-              if (lijst.length === 0) return null
-              const vast = vandaagTaken.filter((i) => i.taak.soort === s && i.soort === 'verplicht')
-              return (
-                <tbody key={s}>
-                  <tr className="pa-blad-kop">
-                    <th scope="rowgroup" colSpan={dagen.length + 3}>
-                      <span>{TAAK_SOORT_LABEL[s]}{vast.length > 0 ? <small>vandaag {vast.filter((i) => i.afgevinkt).length} van {vast.length}</small> : null}</span>
-                    </th>
-                  </tr>
-                  {lijst.map((t) => <Rij key={t.id} taak={t} dagen={dagen} week={week} />)}
-                </tbody>
-              )
-            })}
+            {groepen.map((g) => (
+              <tbody key={g.sleutel} data-af={g.sleutel === 'af' ? '' : undefined}>
+                <tr className="pa-blad-kop">
+                  <th scope="rowgroup" colSpan={dagen.length + 3}>
+                    <span>{g.label}{g.sleutel === 'af' ? <small>{g.taken.length}</small> : g.telt.length > 0 ? <small>{naam.toLowerCase()} {g.telt.filter((i) => i.afgevinkt).length} van {g.telt.length} gedaan</small> : null}</span>
+                  </th>
+                </tr>
+                {opMoment(g.taken).map((t) => <Rij key={t.id} taak={t} dagen={dagen} week={week} beurten={plan.get(t.id) ?? []} moetNu={moetNu.has(t.id)} />)}
+              </tbody>
+            ))}
           </table>
         </div>
       )}
+      {vanDeDag && eenDag ? <p className="ptd-hint">Van het poetsrooster staat hier wat vandaag aan de beurt is. Iets anders gepoetst, of een taak voor als het nodig is? Die vink je af bij Alles.</p> : null}
     </section>
   )
 }

@@ -210,6 +210,9 @@ export const REGELS: Readonly<Record<string, Readonly<Record<string, Regel>>>> =
     clubcomputer: { lagen: REGIO, eisen: [] },
     uitloggen: { lagen: LEIDING, eisen: [alleenHierInDienst] },
   },
+  instellingen: {
+    onderdeel: { lagen: LEIDING, eisen: [clubInInvoer] },
+  },
   notities: {
     nieuw: { lagen: VLOER, eisen: [plekInInvoer] },
     wijzig: { lagen: VLOER, eisen: [notitieVanPlek] },

@@ -171,6 +171,31 @@ export function weekTeller(t: Taak, afvinkingen: readonly Afvinking[], dagen: re
   return { gedaan, minimum, status: heleWeek(t, dagen) && minimum - gedaan >= rest ? 'achter' : 'bezig' }
 }
 
+// ── Het poetsrooster over de week verdelen ──────────────────────────────────
+
+/**
+ * Op welke dagen (1 = maandag) elke weektaak aan de beurt is (opdracht Kane
+ * 31-12-2026: niet elke poetstaak elke dag). De beurten van een taak liggen
+ * gelijk uit elkaar en elke dag krijgt ongeveer evenveel werk. Dezelfde lijst
+ * geeft altijd dezelfde verdeling; eerder of later poetsen mag gewoon.
+ */
+export function poetsPlan(taken: readonly Taak[]): Map<string, number[]> {
+  const drukte = new Map<string, number[]>()
+  const plan = new Map<string, number[]>()
+  const week = taken.filter((t) => ritme(t) === 'week')
+    .sort((a, b) => (b.minPerWeek ?? 1) - (a.minPerWeek ?? 1) || a.volgorde - b.volgorde || a.titel.localeCompare(b.titel, 'nl') || a.id.localeCompare(b.id))
+  for (const t of week) {
+    const dag = drukte.get(t.vestiging) ?? [0, 0, 0, 0, 0, 0, 0]
+    const n = Math.min(7, t.minPerWeek ?? 1)
+    const keuzes = dag.map((_, begin) => Array.from({ length: n }, (_, i) => (begin + Math.floor((i * 7) / n)) % 7))
+    const zwaar = (k: readonly number[]) => Math.max(...k.map((d) => dag[d])) * 100 + k.reduce((som, d) => som + dag[d], 0)
+    const beste = keuzes.reduce((x, y) => (zwaar(y) < zwaar(x) ? y : x))
+    drukte.set(t.vestiging, dag.map((x, d) => (beste.includes(d) ? x + 1 : x)))
+    plan.set(t.id, beste.map((d) => d + 1).sort())
+  }
+  return plan
+}
+
 // ── Vandaag ─────────────────────────────────────────────────────────────────
 
 export interface VandaagTaak {
@@ -183,42 +208,46 @@ export interface VandaagTaak {
 
 /**
  * De taken van vandaag: elke dagtaak die vandaag aan de beurt is, de weektaken
- * waarvan het minimum nog niet gehaald is (of die vandaag al gedaan zijn), en
+ * die vandaag aan de beurt zijn (`poetsPlan`) of vandaag al gedaan zijn, en
  * de taken voor als het nodig is.
  */
 export function takenVanVandaag(taken: readonly Taak[], afvinkingen: readonly Afvinking[], dagen: readonly string[], vandaag: string): VandaagTaak[] {
   const index = afvinkIndex(afvinkingen)
   const ervoor = dagen.filter((d) => d < vandaag)
+  const plan = poetsPlan(taken)
   const uit: VandaagTaak[] = []
   for (const taak of taken) {
     const afgevinkt = index.get(vakSleutel(taak.id, vandaag)) ?? null
     const r = ritme(taak)
     let soort: VandaagTaak['soort'] | null = 'optioneel'
     if (r === 'dag') soort = aanDeBeurt(taak, vandaag) || afgevinkt ? 'verplicht' : null
-    if (r === 'week') soort = afgevinkt || telGedaan(taak.id, afvinkingen, ervoor) < (taak.minPerWeek ?? 1) ? 'verplicht' : null
+    const teller = r === 'week' ? weekTeller(taak, afvinkingen, dagen, vandaag) : null
+    if (r === 'week') {
+      const beurten = (plan.get(taak.id) ?? []).filter((d) => d <= isoWeekdag(vandaag))
+      // Aan de beurt volgens de verdeling en nog niet eerder deze week gedaan, of het minimum komt anders niet meer rond.
+      const beurt = beurten.includes(isoWeekdag(vandaag)) && telGedaan(taak.id, afvinkingen, ervoor) < beurten.length
+      soort = afgevinkt || beurt || teller?.status === 'achter' ? 'verplicht' : null
+    }
     if (!soort) continue
-    uit.push({ taak, afgevinkt, soort, teller: r === 'week' ? weekTeller(taak, afvinkingen, dagen, vandaag) : null })
+    uit.push({ taak, afgevinkt, soort, teller })
   }
   return uit
 }
 
-/**
- * Hoeveel taken echt vandaag nog moeten (zoals in AI Your Gym, opdracht Kane
- * 03-11-2026): elke open dagtaak, en een weektaak alleen als het minimum
- * zonder vandaag niet meer te halen is. Met speling kan hij ook morgen.
- */
+/** Hoeveel taken vandaag nog moeten. */
 export function moetVandaag(items: readonly VandaagTaak[]): number {
-  return items.filter((i) => i.soort === 'verplicht' && !i.afgevinkt && (ritme(i.taak) !== 'week' || i.teller?.status === 'achter')).length
+  return items.filter((i) => i.soort === 'verplicht' && !i.afgevinkt).length
 }
 
 /** Wat een vakje in het blad laat zien. `los` = mag wel, moet die dag niet. */
 export type VakStaat = 'gedaan' | 'open' | 'gemist' | 'los' | 'straks'
 
-export function vakStaat(t: Taak, datum: string, gedaan: boolean, vandaag: string): VakStaat {
+/** `moetNu`: staat deze taak vandaag op de lijst (`takenVanVandaag`)? */
+export function vakStaat(t: Taak, datum: string, gedaan: boolean, vandaag: string, moetNu: boolean): VakStaat {
   if (gedaan) return 'gedaan'
   if (datum > vandaag) return 'straks'
   if (datum < vandaag) return teltMee(t, datum) ? 'gemist' : 'los'
-  return aanDeBeurt(t, datum) ? 'open' : 'los'
+  return moetNu ? 'open' : 'los'
 }
 
 /** De open verplichte afsluittaken van vandaag (voor de afsluitronde). */

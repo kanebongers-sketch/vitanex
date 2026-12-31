@@ -49,7 +49,7 @@
 .lifeos-root.ff.pa-app .pa-blad thead th { background: var(--bg-app); color: var(--text-3); font-size: 12.5px; font-weight: 600; border-bottom-color: var(--line-strong); }
 .lifeos-root.ff.pa-app .pa-blad .pa-taaknaam { position: sticky; left: 0; z-index: 1; background: var(--bg-card); color: var(--text-1); line-height: 1.25; overflow-wrap: break-word; hyphens: auto; }
 .lifeos-root.ff.pa-app .pa-blad thead .pa-taaknaam { background: var(--bg-app); color: var(--text-3); }
-.lifeos-root.ff.pa-app .pa-blad .pa-wanneer { width: 122px; color: var(--text-3); font-size: 12.5px; }
+.lifeos-root.ff.pa-app .pa-blad .pa-wanneer { width: 146px; color: var(--text-3); font-size: 12.5px; }
 .lifeos-root.ff.pa-app .pa-blad .pa-dagkop { width: 76px; padding: 4px; text-align: center; }
 .lifeos-root.ff.pa-app .pa-blad .pa-dagkop b { color: var(--text-1); font-weight: 700; }
 .lifeos-root.ff.pa-app .pa-blad .pa-dagkop[data-vandaag] { background: var(--brand); color: var(--bg-app); }

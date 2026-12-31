@@ -12,11 +12,21 @@ describe('menuVan', () => {
     }
   })
 
-  it('begint altijd met Vandaag en heeft vier vaste tabs, op de clubcomputer vijf', () => {
+  it('laat weg wat de club heeft uitgezet en vult de vrije tab', () => {
+    const uit = { someren: ['rooster', 'notities'] as const }
+    const { vast, meer } = menuVan('clubmanager', 'someren', uit)
+    expect([...vast, ...meer]).not.toContain('rooster')
+    expect([...vast, ...meer]).not.toContain('notities')
+    expect(vast).toHaveLength(4)
+    expect(meer).toContain('instellingen')
+    expect(menuVan('clubmanager', 'budel', uit)).toEqual(menuVan('clubmanager'))
+  })
+
+  it('begint altijd met Vandaag en heeft vier vaste tabs', () => {
     for (const laag of LAGEN) {
       const { vast } = menuVan(laag)
       expect(vast[0], laag).toBeNull()
-      expect(vast, laag).toHaveLength(laag === 'clubcomputer' ? 5 : 4)
+      expect(vast, laag).toHaveLength(4)
     }
   })
 
@@ -24,7 +34,7 @@ describe('menuVan', () => {
     expect(menuVan('trainer').vast).toEqual([null, 'rooster', 'taken', 'uren'])
     expect(menuVan('clubmanager').vast).toEqual([null, 'rooster', 'taken', 'uren'])
     expect(menuVan('regio').vast).toEqual([null, 'rooster', 'taken', 'clubzaken'])
-    expect(menuVan('clubcomputer')).toEqual({ vast: [null, 'taken', 'rooster', 'notities', 'smartcom'], meer: [] })
+    expect(menuVan('clubcomputer')).toEqual({ vast: [null, 'taken', 'rooster', 'lessen'], meer: ['notities', 'smartcom'] })
   })
 })
 

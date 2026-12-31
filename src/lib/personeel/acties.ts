@@ -10,6 +10,7 @@ import { beheer } from './acties/beheer'
 import { clubzaken } from './acties/clubzaken'
 import { inrichten } from './acties/inrichten'
 import type { Antwoord, Context, Handler } from './acties/kern'
+import { instellingen } from './acties/instellingen'
 import { notities } from './acties/notities'
 import { rooster } from './acties/rooster'
 import { smartcom } from './acties/smartcom'
@@ -22,7 +23,7 @@ import { magActie } from './poort'
 
 export type { Antwoord, Context } from './acties/kern'
 
-export const ACTIES: Record<string, Record<string, Handler>> = { rooster, uren, afwezig, team, taken, smartcom, inrichten, notities, clubzaken, beheer }
+export const ACTIES: Record<string, Record<string, Handler>> = { rooster, uren, afwezig, team, taken, smartcom, inrichten, notities, clubzaken, beheer, instellingen }
 
 /** Voer een actie uit; onbekend onderdeel of onbekende actie = null (de route geeft dan een 404). */
 export async function voerUit(c: Context, onderdeel: string, body: unknown): Promise<Antwoord | null> {

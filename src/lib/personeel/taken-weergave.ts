@@ -44,6 +44,11 @@ export function wanneerTekst(t: Pick<Taak, 'dagen' | 'minPerWeek' | 'indienNodig
   return t.dagen.length === 7 ? 'elke dag' : t.dagen.map((d) => DAG[d - 1]).join(', ')
 }
 
+/** De dagen van de verdeling, kort: "ma, do". */
+export function dagenKort(dagen: readonly number[]): string {
+  return dagen.map((d) => DAG[d - 1]).join(', ')
+}
+
 /** "09:05" uit een tijdstip; onleesbaar = "". */
 export function klok(iso: string): string {
   const d = new Date(iso)

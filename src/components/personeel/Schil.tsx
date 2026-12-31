@@ -35,7 +35,7 @@ export function Schil({ toegang, actief, club, clubHref, zonderClubs = false, ch
   ]
   return (
     <>
-      <PaNav laag={sessie.laag} actief={actief} club={menuClub(sessie, club)} account={!kane} />
+      <PaNav laag={sessie.laag} actief={actief} club={menuClub(sessie, club)} account={!kane} uit={toegang.uit} />
       {opties.length > 0 || kane ? (
         <div className="pa-kiesbalk">
           {opties.length > 0 ? <ClubKeuze opties={opties} /> : null}

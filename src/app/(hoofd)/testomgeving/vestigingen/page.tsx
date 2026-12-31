@@ -5,6 +5,7 @@ import { openPagina, type PaginaProps } from '@/lib/personeel/pagina'
 import { appPad } from '@/lib/personeel/paden'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
 import { LAAG_LABEL, ONDERDEEL, zietOnderdeel } from '@/lib/personeel/lagen'
+import { staatUit } from '@/lib/personeel/instellingen'
 import { haalInrichting } from '@/lib/personeel/inricht-opslag'
 import { MEDEWERKER_LAAG_LABEL } from '@/lib/personeel/invoer'
 import { nlDelen } from '@/lib/personeel/tijd'
@@ -49,7 +50,7 @@ export default async function TestVestigingen(props: PaginaProps) {
         </FfHero>
         <nav className="pa-rij" aria-label="Acties">
           {laag === 'regio' && !wijzig ? <Link href={appPad('vestigingen', gekozen, { wijzig: '1' })} className="ptd-chip">Gegevens wijzigen</Link> : null}
-          <Link href={appPad('taken', gekozen)} className="ptd-chip">Taken van vandaag</Link>
+          {staatUit(toegang.uit, gekozen, 'taken') ? null : <Link href={appPad('taken', gekozen)} className="ptd-chip">Taken van vandaag</Link>}
         </nav>
 
         {wijzig ? <VestigingFormulier key={gekozen} gegevens={g} /> : (

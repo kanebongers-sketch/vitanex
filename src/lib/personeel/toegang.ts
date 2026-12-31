@@ -15,6 +15,7 @@ import { leesWie } from './accounts'
 import type { Sessie } from './afscherming'
 import { testSessie } from './club-keuze'
 import { ALS_COOKIE, SESSIE_COOKIE } from './cookies'
+import type { UitPerClub } from './instellingen'
 import { leesLaag } from './lagen'
 import { INLOG_PAD, LIVE } from './paden'
 
@@ -25,6 +26,8 @@ export interface Toegang {
   ptCode: string | null
   /** Kane met de beheerder-sessie: mag "Bekijk als" gebruiken. */
   kane: boolean
+  /** Wat elke club heeft uitgezet; `openPagina` vult dit in. */
+  uit?: UitPerClub
 }
 
 export const huidigeToegang = cache(async (): Promise<Toegang | null> => {

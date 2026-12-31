@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import { eisToegang } from '@/lib/personeel/toegang'
 import { LIVE } from '@/lib/personeel/paden'
-import { FfLogo } from '@/components/lifeos/pt-dashboard/FfLogo'
+import { PaLogo } from '@/components/personeel/PaLogo'
 import { FfMaker } from '@/components/lifeos/pt-dashboard/FfMaker'
 import { FIT_FACTORY } from '@/components/marketing/theme'
 import { PT_FAVICON } from '@/lib/fit-factory/domein'
@@ -28,7 +28,7 @@ export default async function TestLayout({ children }: { children: ReactNode }) 
   return (
     <main className={`lifeos-root ff pa-app ${barlow.variable} ${inter.variable}`}>
       <header className="ff-balk">
-        <FfLogo prioriteit />
+        <PaLogo />
         <div className="ff-balk-rechts">
           <span className="ff-wie">{t.naam}</span>
           {t.ptCode ? <Link href={`/${t.ptCode}`} prefetch={false} className="ff-lifeos">PT-app</Link> : null}

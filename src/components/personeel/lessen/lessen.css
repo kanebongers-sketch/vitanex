@@ -1,0 +1,28 @@
+/* Personeelsapp: groepslesrooster (opdracht Kane 31-12-2026). */
+.lifeos-root.ff.pa-app .pa-lessen { list-style: none; margin: 0; padding: 0; }
+.lifeos-root.ff.pa-app .pa-lessen li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 8px 0; }
+.lifeos-root.ff.pa-app .pa-lessen li + li { border-top: 1px solid var(--line); }
+.lifeos-root.ff.pa-app .pa-lessen span { color: var(--text-2); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lifeos-root.ff.pa-app .pa-lessen strong { color: var(--text-1); font-weight: 600; overflow-wrap: anywhere; }
+.lifeos-root.ff.pa-app .pa-lessen small { color: var(--brand); font-size: 12.5px; }
+.lifeos-root.ff.pa-app .pa-lessen li[data-voorbij] :is(span, strong) { color: var(--text-3); font-weight: 400; }
+.lifeos-root.ff.pa-app .pa-lesweek { display: grid; gap: 1px; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; background: var(--line); }
+.lifeos-root.ff.pa-app .pa-lesweek > section { min-width: 0; padding: 14px; background: var(--bg-card); }
+.lifeos-root.ff.pa-app .pa-lesweek h3 { margin: 0 0 6px; font-size: 16px; }
+.lifeos-root.ff.pa-app .pa-lesweek h3 small { font-size: 12.5px; text-transform: none; }
+.lifeos-root.ff.pa-app .pa-lesweek > section[data-vandaag] h3 { color: var(--brand); }
+/* Dag kiezen op de telefoon, waar de week onder elkaar staat. */
+.lifeos-root.ff.pa-app .pa-lesdagen { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 10px; }
+.lifeos-root.ff.pa-app .pa-lesdagen a { display: grid; place-items: center; min-height: 44px; border: 1px solid var(--line-strong); border-radius: 10px; color: var(--text-1); text-decoration: none; font-weight: 600; }
+.lifeos-root.ff.pa-app .pa-lesdagen a[data-vandaag] { border-color: var(--brand); color: var(--brand); }
+.lifeos-root.ff.pa-app .pa-lesdagen a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.lifeos-root.ff.pa-app .pa-lesweek > section { scroll-margin-top: 76px; }
+@media (min-width: 760px) { .lifeos-root.ff.pa-app .pa-lessen--dag { columns: 320px 3; column-gap: 32px; } .lifeos-root.ff.pa-app .pa-lessen--dag li { break-inside: avoid; } }
+@media (min-width: 1100px) {
+  .lifeos-root.ff.pa-app .pa-lesdagen { display: none; }
+  .lifeos-root.ff.pa-app .pa-lesweek { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .lifeos-root.ff.pa-app .pa-lesweek > section { padding: 12px; }
+  .lifeos-root.ff.pa-app .pa-lesweek .pa-lessen li { grid-template-columns: minmax(0, 1fr); gap: 1px; }
+  .lifeos-root.ff.pa-app .pa-lesweek .pa-lessen span { font-size: 13px; }
+  .lifeos-root.ff.pa-app .pa-lesweek .pa-lessen strong { font-size: 14.5px; line-height: 1.3; }
+}

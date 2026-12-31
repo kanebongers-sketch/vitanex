@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dagenVanWeek } from './tijd'
 import {
-  NAAM_BLIJFT_MS, afsluitStand, afvinkingUitRij, aanDeBeurt, kortWie, moetVandaag, naamVerlopen, normPerWeek, opMoment, ritme,
+  NAAM_BLIJFT_MS, afsluitStand, afvinkingUitRij, aanDeBeurt, kortWie, moetVandaag, naamVerlopen, normPerWeek, opMoment, poetsPlan, ritme,
   taakUitRij, takenDag, takenVanVandaag, weekTeller, type Afvinking, type Taak,
 } from './taken'
 
@@ -68,19 +68,48 @@ describe('takenVanVandaag', () => {
 
   it('dinsdag: geen sauna, wel de rest', () => {
     const items = takenVanVandaag(taken, [], WEEK, '2026-10-13')
-    expect(items.map((i) => `${i.taak.id}:${i.soort}`)).toEqual(['balie:verplicht', 'stofzuigen:verplicht', 'ramen:optioneel', 'deur:verplicht'])
+    expect(items.map((i) => `${i.taak.id}:${i.soort}`)).toEqual(['balie:verplicht', 'ramen:optioneel', 'deur:verplicht'])
   })
   it('een gehaalde weektaak verdwijnt, tenzij hij vandaag gedaan is', () => {
     const v = ['2026-10-12', '2026-10-13', '2026-10-14'].map((d) => vink('stofzuigen', d))
     expect(takenVanVandaag([stofzuigen], v.slice(0, 3), WEEK, '2026-10-15')).toEqual([])
     expect(takenVanVandaag([stofzuigen], v, WEEK, '2026-10-14')[0]).toMatchObject({ soort: 'verplicht', afgevinkt: { datum: '2026-10-14' } })
   })
-  it('moetVandaag telt een weektaak met speling niet mee', () => {
-    expect(moetVandaag(takenVanVandaag(taken, [], WEEK, '2026-10-13'))).toBe(2)
-    expect(moetVandaag(takenVanVandaag(taken, [], WEEK, '2026-10-17'))).toBe(3)
+  it('een weektaak staat alleen op zijn eigen dagen op de lijst', () => {
+    // 3x per week: ma, wo, vr.
+    const op = (dag: string, v: Afvinking[] = []) => takenVanVandaag([stofzuigen], v, WEEK, dag).length
+    expect(WEEK.map((d) => op(d))).toEqual([1, 0, 1, 0, 1, 1, 1]) // in het weekend is het anders niet meer te halen
+    const maWo = [vink('stofzuigen', '2026-10-12'), vink('stofzuigen', '2026-10-14')]
+    expect(['2026-10-15', '2026-10-16', '2026-10-17'].map((d) => op(d, maWo))).toEqual([0, 1, 0])
+    // Dinsdag alvast gedaan: woensdag niet nog een keer.
+    expect(op('2026-10-14', [vink('stofzuigen', '2026-10-12'), vink('stofzuigen', '2026-10-13')])).toBe(0)
+  })
+  it('moetVandaag telt alles wat vandaag op de lijst staat en nog open is', () => {
+    expect(moetVandaag(takenVanVandaag(taken, [], WEEK, '2026-10-12'))).toBe(4)
+    expect(moetVandaag(takenVanVandaag(taken, [vink('balie', '2026-10-12')], WEEK, '2026-10-12'))).toBe(3)
   })
   it('afsluitStand', () => {
     expect(afsluitStand(takenVanVandaag(taken, [vink('deur', '2026-10-13')], WEEK, '2026-10-13'))).toEqual({ klaar: 1, totaal: 1 })
+  })
+})
+
+describe('poetsPlan', () => {
+  const lijst = [3, 3, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1].map((n, i) => taak(`p${i}`, { soort: 'poets', minPerWeek: n, volgorde: i }))
+  it('iedere taak krijgt zijn aantal beurten, gelijk verdeeld over de dagen', () => {
+    const plan = poetsPlan([...lijst, ramen, balie])
+    expect(plan.size).toBe(lijst.length)
+    for (const t of lijst) expect(new Set(plan.get(t.id)).size).toBe(t.minPerWeek)
+    const perDag = ALLE.map((d) => [...plan.values()].filter((x) => x.includes(d)).length)
+    expect(Math.min(...perDag)).toBeGreaterThanOrEqual(3)
+    expect(Math.max(...perDag)).toBeLessThanOrEqual(5)
+  })
+  it('de volgorde van de lijst of een andere club verandert niets', () => {
+    const plan = poetsPlan(lijst)
+    expect(poetsPlan([...lijst].reverse())).toEqual(new Map([...plan].reverse()))
+    expect(poetsPlan([...lijst.map((t) => ({ ...t, id: `x${t.id}`, vestiging: 'someren' as const })), ...lijst]).get('p4')).toEqual(plan.get('p4'))
+  })
+  it('elke dag kan', () => {
+    expect(poetsPlan([taak('x', { minPerWeek: 7 })]).get('x')).toEqual(ALLE)
   })
 })
 
