@@ -33,6 +33,8 @@ const DATA: Record<string, Rij[]> = {
   pa_clubzaken: CLUBS.map((c) => ({ id: `z-${c}`, vestiging: c, soort: 'inkoop', status: 'open', titel: `ZAAK-${c}`, aangemaakt_op: '2026-12-30T10:00:00Z' })),
   pa_taken: CLUBS.map((c) => ({ id: `k-${c}`, vestiging: c, titel: `TAAK-${c}`, soort: 'dagelijks', dagen: [1, 2, 3, 4, 5, 6, 7], actief: true })),
   pa_afwezigheid: CLUBS.map((c) => ({ id: `a-${c}`, medewerker_id: `t-${c}`, soort: 'ziek', van: vandaag, tot: null, status: 'gemeld', opmerking: `ZIEK-${c}` })),
+  pt_klanten: CLUBS.map((c) => ({ id: `tr-${c}`, naam: `KLANT-${c}`, duo_partner: null, locatie: c, abonnement: '1x', startdatum: '2026-01-10', status: 'actief', opgezegd_op: null, persoon_id: `pt-${c}`, prijs_afwijkend: 287, contact: `CONTACT-${c}`, notitie: `NOTITIE-${c}` })),
+  crm_personen: CLUBS.map((c) => ({ id: `pt-${c}`, naam: `PTER-${c}` })),
   pa_protocollen: [{ id: 'p1', hoofdstuk: 'Klachten', titel: 'PROTOCOL', versie: 1, gepubliceerd: true, bijgewerkt_op: '2026-12-30T10:00:00Z' }],
 }
 
@@ -146,6 +148,13 @@ describe('gegevens van een andere club opvragen', () => {
     expect(vel).toContain('>NOTITIE-someren</textarea>')
     expect(vel).toContain('Verwijderen')
     expect(await toon('notities', 'someren', { als: 'clubcomputer' })).not.toContain('Verwijderen')
+  })
+  it('PT-trajecten: de clubmanager ziet de eigen club zonder bedragen, trainer en clubcomputer niets', async () => {
+    const html = await toon('pt', 'someren', { als: 'clubmanager' })
+    for (const x of ['KLANT-someren', 'PTER-someren', '1x per week, sinds 10 jan']) expect(html).toContain(x)
+    for (const x of ['CONTACT', 'NOTITIE', '287', '310', '€']) expect(html).not.toContain(x)
+    for (const als of ['trainer', 'clubcomputer'] as const) expect(await toon('pt', 'someren', { als }), als).not.toMatch(/KLANT-|PTER-|rajecten/)
+    expect(await toon('pt', undefined)).not.toContain('KLANT-')
   })
   it('zonder club gaat een clubmanager naar de eigen club', async () => {
     await expect(toon('taken', undefined, { als: 'clubmanager' })).rejects.toThrow('NAAR /testomgeving/someren/taken')

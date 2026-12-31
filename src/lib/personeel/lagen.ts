@@ -104,8 +104,8 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
     kort: 'Leads, klanten en sessies staan in de PT-app.',
     bron: 'De PT-app zoals die nu draait',
     perLaag: {
-      regio: 'Vanaf hier open je de PT-app met alle cijfers en het team.',
-      clubmanager: 'Vanaf hier open je je eigen PT-app, als je er een hebt.',
+      regio: 'Lopende trajecten per club, en vanaf hier open je de PT-app met alle cijfers en het team.',
+      clubmanager: 'Hoeveel PT-trajecten er op je club lopen en welke. Vanaf hier open je ook je eigen PT-app, als je er een hebt.',
       trainer: 'Personal trainer? Vanaf hier open je je eigen PT-app met leads, klanten en sessies.',
     },
   },

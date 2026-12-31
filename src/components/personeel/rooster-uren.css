@@ -29,3 +29,6 @@
   .lifeos-root.ff .pa-uren-form > .ptd-knop,
   .lifeos-root.ff .pa-uren-form > span { grid-column: 1 / -1; }
 }
+
+/* PT: de trajecten van een PT'er onder de naam. */
+.lifeos-root.ff .pa-traject-pt { display: grid; gap: 8px; margin-top: 10px; }
