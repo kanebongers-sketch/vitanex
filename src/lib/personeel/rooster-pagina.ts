@@ -1,12 +1,9 @@
 // ─── Personeelsapp: de gegevens van de roosterpagina (SERVER-ONLY) ──────────
 // Per laag alleen lezen wat die laag mag zien. Een trainer krijgt de clubs
-// waar die werkt plus de eigen diensten elders; ziek en verlof van anderen
-// lezen we alleen voor de leiding.
+// waar die werkt plus de eigen diensten elders. Ziek en verlof staan in Nmbrs.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { wieBenJij, zichtbareVestigingen, type Sessie } from './afscherming'
-import { inPeriode, vanVestiging, type Afwezigheid } from './afwezig'
-import { haalAfwezigheid } from './afwezig-opslag'
 import { zichtbaar, zichtbareNotities, type DagNotitie, type Kijker } from './rooster'
 import { haalDienstenVan, haalRooster, type Medewerker, type UrenDienst } from './rooster-opslag'
 import { haalRuilen, type RuilMetDienst } from './ruil-opslag'
@@ -32,8 +29,6 @@ export interface RoosterBeeld {
   wie: string | null
   diensten: UrenDienst[]
   notities: DagNotitie[]
-  /** Alleen voor de leiding; anders leeg. */
-  afwezig: Afwezigheid[]
   ruilen: RuilMetDienst[]
 }
 
@@ -52,12 +47,11 @@ export async function haalRoosterBeeld(admin: SupabaseClient, userId: string, v:
   const tot = plusDagen(maandag, 7)
   const clubs = trainer ? zichtbareVestigingen(sessie) : vestiging ? [vestiging] : null
 
-  const [gelezen, afwezigheid, ruilen] = await Promise.all([
+  const [gelezen, ruilen] = await Promise.all([
     haalRooster(admin, userId, van, tot, clubs, true),
-    trainer || computer ? [] : haalAfwezigheid(admin, userId, maandag < vandaag ? maandag : vandaag),
     computer ? [] : haalRuilen(admin, userId, clubs, v.nu),
   ])
-  if (!gelezen || !afwezigheid || !ruilen) return null
+  if (!gelezen || !ruilen) return null
 
   const team = gelezen.medewerkers
   const vanClub = team.filter((m) => m.actief && m.laag !== 'eigenaar' && vestiging !== null && m.vestigingen.includes(vestiging))
@@ -72,6 +66,5 @@ export async function haalRoosterBeeld(admin: SupabaseClient, userId: string, v:
     diensten: zichtbaar(samen(gelezen.diensten, eigen), kijker),
     // Mededelingen horen bij de club die nu open staat.
     notities: zichtbareNotities(gelezen.notities, { ...kijker, clubs: vestiging ? [vestiging] : [] }),
-    afwezig: inPeriode(vanVestiging(afwezigheid, team, vestiging), van, plusDagen(tot, -1)),
   }
 }

@@ -5,7 +5,6 @@
 // `acties/` heeft de invoer, regels en opslag. Elke query filtert op user_id
 // (de eigenaar, LIFEOS_USER_ID).
 
-import { afwezig } from './acties/afwezig'
 import { beheer } from './acties/beheer'
 import { clubzaken } from './acties/clubzaken'
 import { inrichten } from './acties/inrichten'
@@ -23,7 +22,7 @@ import { magActie } from './poort'
 
 export type { Antwoord, Context } from './acties/kern'
 
-export const ACTIES: Record<string, Record<string, Handler>> = { rooster, uren, afwezig, team, taken, smartcom, inrichten, notities, clubzaken, beheer, instellingen }
+export const ACTIES: Record<string, Record<string, Handler>> = { rooster, uren, team, taken, smartcom, inrichten, notities, clubzaken, beheer, instellingen }
 
 /** Voer een actie uit; onbekend onderdeel of onbekende actie = null (de route geeft dan een 404). */
 export async function voerUit(c: Context, onderdeel: string, body: unknown): Promise<Antwoord | null> {

@@ -13,7 +13,7 @@ export function GeenToegang({ toegang, onderdeel, club }: { toegang: Toegang; on
     <Schil toegang={toegang} actief={null} club={club}>
       <section className="pa-leeg">
         <h1>{ONDERDEEL[onderdeel].titel}</h1>
-        <p>De laag {LAAG_LABEL[toegang.sessie.laag].toLowerCase()} ziet dit onderdeel niet. Een medewerker krijgt hier een 404.</p>
+        <p>Een {LAAG_LABEL[toegang.sessie.laag].toLowerCase()} ziet dit onderdeel niet{onderdeel === 'pt' ? ', alleen een personal trainer' : ''}. Een medewerker krijgt hier een 404.</p>
       </section>
     </Schil>
   )

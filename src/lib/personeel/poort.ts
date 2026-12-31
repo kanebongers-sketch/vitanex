@@ -2,7 +2,8 @@
 // Besluit Kane 30-12-2026: "elke club moet goed afgeschermd zijn". Elke
 // schrijfactie gaat eerst hierlangs. De poort kijkt naar de laag, de club in de
 // invoer en de club van het bestaande record in de database. Geen regel, geen
-// record of een leesfout = weigeren. De regiomanager mag alles met een regel.
+// record of een leesfout = weigeren. De regiomanager mag alles met een regel,
+// behalve de notities van een club.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { magAfhandelen, zichtbarePlekken, zichtbareVestigingen, type Sessie } from './afscherming'
@@ -96,16 +97,6 @@ const urenVanDienst: Eis = async (c, b) => {
   return (c.sessie.laag === 'trainer' && c.sessie.test !== true) || recordVanClub('pa_diensten')(c, b)
 }
 
-/** De melding of aanvraag hoort bij iemand uit een eigen club. */
-const afwezigheidVanClub: Eis = async (c, b) => {
-  const a = (await rijen(c, 'pa_afwezigheid', 'id, medewerker_id', [b.id]))?.[0]
-  const m = a ? await haalMedewerker(c, a.medewerker_id) : null
-  return m !== null && vestigingenVan(m).some((v) => mijn(c, v))
-}
-
-/** Ziek melden is altijd bellen (besluit Kane 29-12-2026): een trainer vraagt alleen verlof aan. */
-const ziekAlleenLeiding: Eis = (c, b) => c.sessie.laag !== 'trainer' || b.soort === 'verlof'
-
 const ruilVanClub: Eis = async (c, b) => {
   const r = (await rijen(c, 'pa_ruilverzoeken', 'id, dienst_id', [b.id]))?.[0]
   return r !== undefined && recordVanClub('pa_diensten')(c, { id: r.dienst_id })
@@ -115,12 +106,6 @@ const ruilVanClub: Eis = async (c, b) => {
 const eigenRuil: Eis = async (c, b) => {
   const r = (await rijen(c, 'pa_ruilverzoeken', 'id, van_medewerker', [b.id]))?.[0]
   return r !== undefined && isZelf(c.sessie, r.van_medewerker)
-}
-
-/** Een trainer trekt alleen de eigen aanvraag in. */
-const eigenAfwezigheid: Eis = async (c, b) => {
-  const a = (await rijen(c, 'pa_afwezigheid', 'id, medewerker_id', [b.id]))?.[0]
-  return a !== undefined && isZelf(c.sessie, a.medewerker_id)
 }
 
 const isVloerLaag = (v: unknown): boolean => v === 'trainer' || v === 'pt'
@@ -171,14 +156,6 @@ export const REGELS: Readonly<Record<string, Readonly<Record<string, Regel>>>> =
     doorgeven: { lagen: TEAM, eisen: [urenVanDienst] },
     terug: { lagen: REGIO, eisen: [] },
     verwerkt: { lagen: REGIO, eisen: [] },
-  },
-  afwezig: {
-    melden: { lagen: TEAM, eisen: [ziekAlleenLeiding, medewerkerVanClub()] },
-    beter: { lagen: LEIDING, eisen: [afwezigheidVanClub] },
-    beslis: { lagen: LEIDING, eisen: [afwezigheidVanClub] },
-    intrekken: { lagen: TEAM, eisen: [afwezigheidVanClub, eigenAfwezigheid] },
-    annuleer: { lagen: LEIDING, eisen: [afwezigheidVanClub] },
-    ziekWeg: { lagen: LEIDING, eisen: [afwezigheidVanClub] },
   },
   team: {
     nieuw: { lagen: LEIDING, eisen: [nieuwTeamlid] },
@@ -233,7 +210,8 @@ export async function magActie(c: PoortContext, onderdeel: string, actie: string
   const groep = Object.hasOwn(REGELS, onderdeel) ? REGELS[onderdeel] : undefined
   const regel = groep && Object.hasOwn(groep, actie) ? groep[actie] : undefined
   if (!regel || !regel.lagen.includes(c.sessie.laag)) return false
-  if (c.sessie.laag === 'regio') return true
+  // Notities van een club zijn alleen van de club: ook de regiomanager gaat daar langs de eisen.
+  if (c.sessie.laag === 'regio' && onderdeel !== 'notities') return true
   for (const eis of regel.eisen) if (!(await eis(c, b))) return false
   return regel.eisen.length > 0
 }

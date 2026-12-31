@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { kiesClub, menuClub, testSessie } from './club-keuze'
+import { kiesClub, menuBoek, menuClub, testSessie } from './club-keuze'
 import { LAGEN, ONDERDELEN } from './lagen'
 import { INLOG_PAD, appPad, isPerClub, vertaalPad, type Pagina } from './paden'
 import { GERESERVEERD } from '@/lib/lifeos/leads/leads'
@@ -65,9 +65,15 @@ describe('kiesClub', () => {
   })
   it('pt is alleen een notitieboek, voor regio en trainers', () => {
     expect(kiesClub(regio, 'notities', 'pt', {})).toEqual({ soort: 'open', club: 'pt' })
-    expect(kiesClub(testSessie('trainer'), 'notities', 'pt', {})).toEqual({ soort: 'open', club: 'pt' })
+    expect(kiesClub(testSessie('pt'), 'notities', 'pt', {})).toEqual({ soort: 'open', club: 'pt' })
+    expect(kiesClub(testSessie('trainer'), 'notities', 'pt', {})).toEqual({ soort: 'weg' })
     expect(kiesClub(manager, 'notities', 'pt', {})).toEqual({ soort: 'weg' })
     expect(kiesClub(regio, 'uren', 'pt', {})).toEqual({ soort: 'weg' })
+  })
+  it('de notities van een club zijn voor de regio een 404, het menu wijst naar PT', () => {
+    for (const v of VESTIGINGEN) expect(kiesClub(regio, 'notities', v, {})).toEqual({ soort: 'weg' })
+    expect(menuBoek(regio, 'budel')).toBe('pt')
+    expect(menuBoek(manager, 'someren')).toBe('someren')
   })
   it('zonder club gaat iedereen onder de regio naar de eigen club', () => {
     expect(kiesClub(manager, 'taken', undefined, { als: 'clubmanager', dag: '2026-12-30' })).toEqual({ soort: 'door', naar: '/testomgeving/someren/taken?dag=2026-12-30' })
@@ -76,7 +82,7 @@ describe('kiesClub', () => {
   it('oude adressen gaan naar het nieuwe adres', () => {
     expect(kiesClub(regio, 'clubzaken', undefined, { vestiging: 'budel', soort: 'inkoop' })).toEqual({ soort: 'door', naar: '/testomgeving/budel/clubzaken?soort=inkoop' })
     expect(kiesClub(regio, 'notities', undefined, { plek: 'pt' })).toEqual({ soort: 'door', naar: '/testomgeving/pt/notities' })
-    expect(kiesClub(regio, 'notities', undefined, { vestiging: 'xyz' })).toEqual({ soort: 'open', club: null })
+    expect(kiesClub(regio, 'notities', undefined, { vestiging: 'xyz' })).toEqual({ soort: 'door', naar: '/testomgeving/pt/notities' })
   })
   it('beheer stuurt nooit door (geen lus) en bestaat niet per club', () => {
     expect(kiesClub(manager, 'beheer', undefined, { vestiging: 'budel' })).toEqual({ soort: 'open', club: null })

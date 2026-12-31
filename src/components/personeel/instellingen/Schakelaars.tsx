@@ -11,7 +11,6 @@ import { useActie } from '../useActie'
 /** Wat er verder verandert als dit uit gaat; alleen waar dat niet vanzelf spreekt. */
 const LET_OP: Partial<Record<Schakelbaar, string>> = {
   rooster: 'Zonder rooster komen er geen nieuwe diensten bij, en dus ook geen uren om door te geven.',
-  afwezig: 'De knop om de clubmanager te bellen blijft op Vandaag staan.',
 }
 
 export function Schakelaars({ vestiging, uit }: { vestiging: Vestiging; uit: readonly Schakelbaar[] }) {

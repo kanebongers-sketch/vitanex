@@ -1,10 +1,10 @@
 // ─── Personeelsapp, wijzigen: een week kopiëren (SERVER-ONLY) ───
 // Naar de week erna. Een dag waar al diensten staan slaan we over, zodat een
-// half gevulde week nooit dubbel wordt. Wie dan niet kan (ziek, verlof, elders
+// half gevulde week nooit dubbel wordt. Wie dan niet kan (elders
 // ingepland, uit dienst) krijgt de dienst niet: die komt open in het rooster.
 
 import { alleRijen } from '../alle-rijen'
-import { bezetDoor, haalBezetting, type Bezetting, type Blok } from '../bezet'
+import { haalBezetting, isBezet, type Blok } from '../bezet'
 import { isDatum, isoWeekdag, normaliseerTijd, plusDagen } from '../tijd'
 import { isVestiging } from '../vestigingen'
 import { LEESFOUT } from './dienst'
@@ -20,24 +20,21 @@ interface Bron {
 
 export interface Kopie {
   rijen: Bron[]
-  /** Open gezet door ziekte of verlof. */
-  afwezig: number
   /** Open gezet omdat iemand elders staat of uit dienst is. */
   bezet: number
 }
 
 /** Zet de diensten een week verder; wie niet kan wordt een open dienst. */
-export function verschuif(bron: readonly Bron[], actief: ReadonlySet<string>, bezetting: Bezetting): Kopie {
-  const uit: Kopie = { rijen: [], afwezig: 0, bezet: 0 }
-  const gepland: Blok[] = [...bezetting.diensten]
+export function verschuif(bron: readonly Bron[], actief: ReadonlySet<string>, bezetting: readonly Blok[]): Kopie {
+  const uit: Kopie = { rijen: [], bezet: 0 }
+  const gepland: Blok[] = [...bezetting]
   for (const d of bron) {
     const datum = plusDagen(d.datum, 7)
     const wens = d.medewerker_id ? { id: null, medewerkerId: d.medewerker_id, datum, begin: d.begin, eind: d.eind } : null
-    const waarom = !wens ? null : !actief.has(wens.medewerkerId) ? 'overlap' : bezetDoor(wens, { afwezig: bezetting.afwezig, diensten: gepland })
-    if (waarom === 'afwezig') uit.afwezig++
-    else if (waarom === 'overlap') uit.bezet++
+    const bezet = wens !== null && (!actief.has(wens.medewerkerId) || isBezet(wens, gepland))
+    if (bezet) uit.bezet++
     else if (wens) gepland.push(wens)
-    uit.rijen.push({ ...d, datum, medewerker_id: waarom ? null : d.medewerker_id })
+    uit.rijen.push({ ...d, datum, medewerker_id: bezet ? null : d.medewerker_id })
   }
   return uit
 }
@@ -71,5 +68,5 @@ export const kopieerWeek: Handler = async (c, b) => {
   const { error } = await c.admin.from('pa_diensten').insert(kopie.rijen.map((d) => ({ user_id: c.userId, vestiging: b.vestiging, ...d })))
   if (error) return nee(MISLUKT)
   const overgeslagen = new Set(bron.filter((d) => gevuld.has(plusDagen(d.datum, 7))).map((d) => d.datum)).size
-  return ok({ aantal: kopie.rijen.length, afwezig: kopie.afwezig, bezet: kopie.bezet, overgeslagen })
+  return ok({ aantal: kopie.rijen.length, bezet: kopie.bezet, overgeslagen })
 }

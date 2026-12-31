@@ -19,18 +19,25 @@ describe('lagen', () => {
   test('regio ziet alles', () => {
     expect(onderdelenVan('regio')).toEqual([...ONDERDELEN])
   })
+  test('PT is een extra recht boven trainer, zonder dat recht ziet een trainer het niet', () => {
+    expect(zietOnderdeel('trainer', 'pt')).toBe(false)
+    expect(zietOnderdeel('trainer', 'pt', true)).toBe(true)
+    expect(zietOnderdeel('clubcomputer', 'pt', true)).toBe(false)
+    for (const l of ['regio', 'clubmanager'] as const) expect(zietOnderdeel(l, 'pt')).toBe(true)
+  })
   test('beheer alleen voor regio', () => {
     for (const l of LAGEN) expect(zietOnderdeel(l, 'beheer')).toBe(l === 'regio')
   })
   test('de clubcomputer ziet geen uren, PT, ziekte, team of beheer', () => {
-    for (const o of ['uren', 'pt', 'afwezig', 'team', 'vestigingen', 'beheer'] as const) expect(zietOnderdeel('clubcomputer', o)).toBe(false)
-    expect(onderdelenVan('clubcomputer')).toEqual(['rooster', 'taken', 'lessen', 'notities', 'smartcom'])
+    for (const o of ['uren', 'pt', 'team', 'vestigingen', 'beheer'] as const) expect(zietOnderdeel('clubcomputer', o)).toBe(false)
+    expect(onderdelenVan('clubcomputer')).toEqual(['rooster', 'taken', 'lessen', 'clubinfo', 'notities', 'smartcom'])
   })
   test('iedereen ziet Smartcom', () => {
     for (const l of LAGEN) expect(zietOnderdeel(l, 'smartcom')).toBe(true)
   })
   test('trainer ziet geen team, vestigingen of beheer', () => {
-    expect(onderdelenVan('trainer')).toEqual(['rooster', 'uren', 'taken', 'lessen', 'notities', 'smartcom', 'pt', 'afwezig'])
+    expect(onderdelenVan('trainer')).toEqual(['rooster', 'uren', 'taken', 'lessen', 'clubinfo', 'notities', 'smartcom'])
+    expect(onderdelenVan('trainer', true)).toEqual([...onderdelenVan('trainer'), 'pt'])
   })
   test('geen beloftes over wat er niet is', () => {
     const teksten = ONDERDELEN.flatMap((o) => [ONDERDEEL[o].kort, ONDERDEEL[o].bron, ...Object.values(ONDERDEEL[o].perLaag)])
@@ -49,10 +56,11 @@ describe('lagen', () => {
 })
 
 describe('adressen', () => {
-  test('leesLaag', async () => {
-    const { leesLaag } = await import('./lagen')
-    expect(leesLaag(undefined)).toBe('regio')
-    expect(leesLaag(['trainer'])).toBe('trainer')
-    expect(leesLaag('hacker')).toBe('regio')
+  test('leesAls', async () => {
+    const { leesAls } = await import('./lagen')
+    expect(leesAls(undefined)).toBe('regio')
+    expect(leesAls(['trainer'])).toBe('trainer')
+    expect(leesAls('pt')).toBe('pt')
+    expect(leesAls('hacker')).toBe('regio')
   })
 })

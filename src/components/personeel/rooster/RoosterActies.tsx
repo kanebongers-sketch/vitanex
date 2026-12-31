@@ -11,10 +11,9 @@ const getal = (v: unknown): number => (typeof v === 'number' ? v : 0)
 const diensten = (n: number) => `${n} ${n === 1 ? 'dienst' : 'diensten'}`
 
 function kopieTekst(a: ActieAntwoord): string {
-  const [afwezig, bezet, over] = [getal(a.afwezig), getal(a.bezet), getal(a.overgeslagen)]
+  const [bezet, over] = [getal(a.bezet), getal(a.overgeslagen)]
   return [
     `${diensten(getal(a.aantal))} gekopieerd naar volgende week.`,
-    afwezig > 0 ? `${diensten(afwezig)} open gezet door ziekte of verlof.` : '',
     bezet > 0 ? `${diensten(bezet)} open gezet omdat iemand dan niet kan.` : '',
     over > 0 ? `${over} ${over === 1 ? 'dag' : 'dagen'} overgeslagen: daar stonden al diensten.` : '',
   ].filter(Boolean).join(' ')

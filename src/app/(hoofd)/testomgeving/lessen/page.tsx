@@ -8,6 +8,9 @@ import { appPad } from '@/lib/personeel/paden'
 import { isoWeekdag, nlDelen } from '@/lib/personeel/tijd'
 import { VESTIGINGEN, VESTIGING_LABEL } from '@/lib/personeel/vestigingen'
 import { createLifeosAdminClient, lifeosUserId } from '@/lib/lifeos/admin'
+import { uitlegBij } from '@/lib/personeel/webinfo'
+import { haalWebinfo } from '@/lib/personeel/webinfo-opslag'
+import { UitlegLijst } from '@/components/personeel/clubinfo/Clubinfo'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 import { GeenToegang } from '@/components/personeel/GeenToegang'
@@ -25,7 +28,11 @@ export default async function TestLessen(props: PaginaProps) {
   if (!zietOnderdeel(laag, 'lessen')) return <GeenToegang toegang={toegang} onderdeel="lessen" club={club} />
   const { datum: vandaag, tijd: nu } = nlDelen(new Date())
   const dag = isoWeekdag(vandaag)
-  const roosters = await haalLesroosters(createLifeosAdminClient(), lifeosUserId(), vestiging ? [vestiging] : VESTIGINGEN)
+  const [admin, uid] = [createLifeosAdminClient(), lifeosUserId()]
+  const [roosters, uitleg] = await Promise.all([
+    haalLesroosters(admin, uid, vestiging ? [vestiging] : VESTIGINGEN),
+    vestiging && lesroosterUrl(vestiging) ? haalWebinfo(admin, uid, 'lessen') : null,
+  ])
   const hier = vestiging ? roosters?.[0] : undefined
 
   return (
@@ -39,6 +46,7 @@ export default async function TestLessen(props: PaginaProps) {
         <>
           <LessenVandaag lessen={hier.lessen} dag={dag} nu={nu} vestiging={vestiging} />
           {hier.lessen.length > 0 ? <WeekLessen lessen={hier.lessen} dag={dag} /> : null}
+          <UitlegLijst id="pa-lessen-uitleg" titel="Uitleg per les" kort="tik op een les" lijst={uitlegBij(uitleg?.inhoud ?? [], hier.lessen)} />
           <LessenBron rooster={hier} vandaag={vandaag} />
         </>
       ) : null}

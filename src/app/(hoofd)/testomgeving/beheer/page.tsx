@@ -58,7 +58,7 @@ export default async function TestBeheer(props: PaginaProps) {
                 <tr key={o}>
                   <th scope="row">{ONDERDEEL[o].titel}</th>
                   {LAGEN.map((l) => (
-                    <td key={l}>{zietOnderdeel(l, o)
+                    <td key={l}>{zietOnderdeel(l, o, true)
                       ? <Check aria-label="Ziet dit" size={16} className="pa-status-af" />
                       : <Minus aria-label="Ziet dit niet" size={16} className="pa-zacht" />}</td>
                   ))}

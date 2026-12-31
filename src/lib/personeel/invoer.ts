@@ -109,31 +109,6 @@ export function leesUren(v: unknown): Uitkomst<UrenInvoer> {
   return goed({ begin, eind, pauzeMin: pauze, opmerking })
 }
 
-// ── Afwezigheid ─────────────────────────────────────────────────────────────
-
-export interface AfwezigInvoer {
-  medewerkerId: string
-  soort: 'ziek' | 'verlof'
-  van: string
-  tot: string | null
-  opmerking: string | null
-}
-
-export function leesAfwezig(v: unknown): Uitkomst<AfwezigInvoer> {
-  const r = alsObject(v)
-  if (!r) return fout('Ongeldige invoer.')
-  if (!isId(r.medewerkerId)) return fout('Kies een medewerker.')
-  if (r.soort !== 'ziek' && r.soort !== 'verlof') return fout('Kies ziek of verlof.')
-  if (!isDatum(r.van)) return fout('Kies de eerste dag.')
-  const tot = r.tot === undefined || r.tot === null || r.tot === '' ? null : r.tot
-  if (tot !== null && !isDatum(tot)) return fout('Ongeldige einddatum.')
-  if (r.soort === 'verlof' && tot === null) return fout('Kies ook de laatste verlofdag.')
-  if (tot !== null && tot < r.van) return fout('De laatste dag ligt voor de eerste.')
-  const opmerking = tekst(r.opmerking, 300)
-  if (opmerking === undefined) return fout('De opmerking is te lang (hooguit 300 tekens).')
-  return goed({ medewerkerId: r.medewerkerId, soort: r.soort, van: r.van, tot, opmerking })
-}
-
 // ── Team ────────────────────────────────────────────────────────────────────
 
 export const MEDEWERKER_LAGEN = ['eigenaar', 'clubmanager', 'trainer', 'pt'] as const

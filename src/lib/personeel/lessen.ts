@@ -35,7 +35,8 @@ export const LESDAGEN = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag
 
 const TEKENS: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', ndash: '-', rsquo: "'", lsquo: "'", eacute: '\u00e9', euml: '\u00eb' }
 
-function tekst(html: string): string {
+/** Platte tekst uit een stukje html. */
+export function tekst(html: string): string {
   return html.replace(/<[^>]*>/g, ' ')
     .replace(/&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|([a-z]+));/gi, (heel, hex?: string, dec?: string, naam?: string) => {
       if (naam) return TEKENS[naam.toLowerCase()] ?? heel

@@ -3,9 +3,9 @@
 // zieken, geen teksten). Mislukt het loggen, dan blijft de wijziging gewoon staan.
 
 import type { Context } from './acties/kern'
-import { zichtbarePlekken } from './afscherming'
+import { zichtbarePlekken, zichtbareVestigingen } from './afscherming'
 import { isId } from './invoer'
-import { isPlek } from './notities'
+import { isPlek, type Plek } from './notities'
 
 /** Een notitie slaat zichzelf op tijdens het typen: een regel per persoon per notitie per 10 minuten is genoeg. */
 const VEL_RUST_MS = 10 * 60_000
@@ -18,7 +18,7 @@ async function alGelogd(c: Context, record: string): Promise<boolean> {
 
 export async function schrijfLogboek(c: Context, onderdeel: string, actie: string, b: Record<string, unknown>): Promise<void> {
   // Alleen een plek van deze persoon: invoer die de actie niet gebruikt mag niets verzinnen.
-  const eigen = zichtbarePlekken(c.sessie)
+  const eigen: readonly Plek[] = [...zichtbareVestigingen(c.sessie), ...zichtbarePlekken(c.sessie)]
   const plek = [b.vestiging, b.plek].find((p) => isPlek(p) && eigen.includes(p)) ?? null
   const record = [b.id, b.dienstId, b.taakId].find(isId) ?? null
   if (onderdeel === 'notities' && actie === 'wijzig' && record && (await alGelogd(c, record))) return

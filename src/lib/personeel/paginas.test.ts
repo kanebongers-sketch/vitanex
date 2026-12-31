@@ -3,7 +3,8 @@ import { prerender } from 'react-dom/static'
 import type { ReactElement } from 'react'
 import type { Sessie } from './afscherming'
 import { testSessie } from './club-keuze'
-import type { Laag } from './lagen'
+import type { Clubpagina } from './webinfo'
+import type { Als as AlsKeuze } from './lagen'
 
 // Rendert elke pagina van de personeelsapp met verzonnen gegevens van twee
 // clubs en controleert dat er in de ene club niets van de andere staat
@@ -32,12 +33,22 @@ const DATA: Record<string, Rij[]> = {
   pa_notities: [...CLUBS, 'pt'].map((c) => ({ id: `n-${c}`, plek: c, titel: `NOTITIE-${c}`, inhoud: '', bijgewerkt_op: '2026-12-30T10:00:00Z' })),
   pa_clubzaken: CLUBS.map((c) => ({ id: `z-${c}`, vestiging: c, soort: 'inkoop', status: 'open', titel: `ZAAK-${c}`, aangemaakt_op: '2026-12-30T10:00:00Z' })),
   pa_taken: CLUBS.map((c) => ({ id: `k-${c}`, vestiging: c, titel: `TAAK-${c}`, soort: 'dagelijks', dagen: [1, 2, 3, 4, 5, 6, 7], actief: true })),
-  pa_afwezigheid: CLUBS.map((c) => ({ id: `a-${c}`, medewerker_id: `t-${c}`, soort: 'ziek', van: vandaag, tot: null, status: 'gemeld', opmerking: `ZIEK-${c}` })),
   pt_klanten: CLUBS.map((c) => ({ id: `tr-${c}`, naam: `KLANT-${c}`, duo_partner: null, locatie: c, abonnement: '1x', startdatum: '2026-01-10', status: 'actief', opgezegd_op: null, persoon_id: `pt-${c}`, prijs_afwijkend: 287, contact: `CONTACT-${c}`, notitie: `NOTITIE-${c}` })),
   crm_personen: CLUBS.map((c) => ({ id: `pt-${c}`, naam: `PTER-${c}` })),
   pa_lesroosters: CLUBS.map((c) => ({ vestiging: c, lessen: [1, 2, 3, 4, 5, 6, 7].map((dag) => ({ dag, begin: '09:00', eind: '09:45', naam: `LES-${c}` })), opgehaald_op: new Date().toISOString(), geprobeerd_op: new Date().toISOString() })),
   pa_protocollen: [{ id: 'p1', hoofdstuk: 'Klachten', titel: 'PROTOCOL', versie: 1, gepubliceerd: true, bijgewerkt_op: '2026-12-30T10:00:00Z' }],
 }
+
+const nuIso = new Date().toISOString()
+const clubinfo = (c: string): Clubpagina => ({
+  adres: `ADRES-${c}`, telefoon: '085-000 0000', email: 'club@fitfactory.nl', open: ['Maandag t/m zondag 06:00 tot 23:00'], bemand: [], opmerkingen: [], programmaNoot: null, voorzieningen: ['Cardio'],
+  programmas: [{ naam: 'Fit programma', extra: null, prijs: '9,95', actie: null, gekozen: false, punten: [`PUNT-${c}`] }],
+})
+DATA.pa_webinfo = [
+  ...CLUBS.map((c) => ({ sleutel: c, inhoud: clubinfo(c) })),
+  { sleutel: 'vragen', inhoud: [{ titel: 'VRAAG', regels: ['ANTWOORD', '- PUNTJE'] }] },
+  { sleutel: 'lessen', inhoud: [{ titel: 'Les', regels: ['LESUITLEG'] }, { titel: 'Zumba', regels: ['NIETHIER'] }] },
+].map((r) => ({ ...r, opgehaald_op: nuIso, geprobeerd_op: nuIso }))
 
 /** Een nagemaakte Supabase-query: filtert echt op eq en in, de rest doet niets. */
 function nepQuery(rijen: Rij[]): unknown {
@@ -59,10 +70,10 @@ const PAGINAS = {
   uren: () => import('@/app/(hoofd)/testomgeving/[vestiging]/uren/page'),
   taken: () => import('@/app/(hoofd)/testomgeving/[vestiging]/taken/page'),
   lessen: () => import('@/app/(hoofd)/testomgeving/[vestiging]/lessen/page'),
+  clubinfo: () => import('@/app/(hoofd)/testomgeving/[vestiging]/clubinfo/page'),
   notities: () => import('@/app/(hoofd)/testomgeving/[vestiging]/notities/page'),
   smartcom: () => import('@/app/(hoofd)/testomgeving/[vestiging]/smartcom/page'),
   pt: () => import('@/app/(hoofd)/testomgeving/[vestiging]/pt/page'),
-  afwezig: () => import('@/app/(hoofd)/testomgeving/[vestiging]/afwezig/page'),
   clubzaken: () => import('@/app/(hoofd)/testomgeving/[vestiging]/clubzaken/page'),
   team: () => import('@/app/(hoofd)/testomgeving/[vestiging]/team/page'),
   instellingen: () => import('@/app/(hoofd)/testomgeving/[vestiging]/instellingen/page'),
@@ -71,7 +82,7 @@ const PAGINAS = {
 type Naam = keyof typeof PAGINAS
 const NAMEN = Object.keys(PAGINAS) as Naam[]
 
-type Als = Laag | Sessie
+type Als = AlsKeuze | Sessie
 async function toon(naam: Naam, club: string | undefined, { als = 'regio', ...zoek }: { als?: Als } & Record<string, unknown> = {}): Promise<string> {
   WIE.kane = typeof als === 'string'
   WIE.sessie = typeof als === 'string' ? testSessie(als) : als
@@ -84,7 +95,8 @@ async function toon(naam: Naam, club: string | undefined, { als = 'regio', ...zo
 const VAN = (club: string) => new RegExp(`[A-Z]+-${club}`)
 
 describe('elke pagina', () => {
-  for (const naam of NAMEN) {
+  // Notities van een club zijn niet voor de regio; die staan hieronder apart.
+  for (const naam of NAMEN.filter((n) => n !== 'notities')) {
     it(`${naam || 'vandaag'}: het overzicht en de club openen`, async () => {
       expect(await toon(naam, undefined)).not.toContain('niet geladen')
       expect(await toon(naam, 'budel')).not.toContain('niet geladen')
@@ -105,7 +117,6 @@ describe('elke pagina', () => {
 
 describe('gegevens van een andere club opvragen', () => {
   it('een notitie, dienst of medewerker uit Someren opent niet in Budel', async () => {
-    expect(await toon('notities', 'budel', { notitie: 'n-someren' })).not.toMatch(VAN('someren'))
     expect(await toon('rooster', 'someren', { als: 'clubmanager', plan: 'dienst' })).not.toMatch(VAN('budel'))
     expect(await toon('notities', 'someren', { als: 'clubcomputer', notitie: 'n-budel' })).not.toMatch(VAN('budel'))
     expect(await toon('rooster', 'budel', { dienst: 'd-someren' })).not.toMatch(VAN('someren'))
@@ -146,6 +157,23 @@ describe('gegevens van een andere club opvragen', () => {
       DATA.pa_taken = eerder
     }
   })
+  it('notities: alleen de club zelf ziet ze, de regiomanager en eigenaren krijgen een 404', async () => {
+    const eigenaar: Sessie = { id: 'e', laag: 'regio', vestigingen: ['someren'], pt: true }
+    for (const als of ['regio', eigenaar] as const) {
+      for (const club of CLUBS) await expect(toon('notities', club, { als })).rejects.toThrow('404')
+      await expect(toon('notities', undefined, { als })).rejects.toThrow('NAAR /testomgeving/pt/notities')
+      const thuis = await toon('', 'someren', { als })
+      expect(thuis).toContain('/testomgeving/pt/notities')
+      expect(thuis).not.toContain('/testomgeving/someren/notities')
+      expect(thuis).not.toContain('NOTITIE-')
+    }
+    for (const als of ['clubmanager', 'trainer', 'pt', 'clubcomputer'] as const) {
+      await expect(toon('notities', 'budel', { als })).rejects.toThrow('404')
+      const html = await toon('notities', 'someren', { als })
+      expect(html, als).toContain('NOTITIE-someren')
+      expect(html, als).not.toMatch(VAN('budel'))
+    }
+  })
   it('een notitieboek opent als een vel met de eerste notitie, verwijderen alleen voor de leiding', async () => {
     const vel = await toon('notities', 'someren', { als: 'clubmanager' })
     expect(vel).toContain('>NOTITIE-someren</textarea>')
@@ -156,7 +184,7 @@ describe('gegevens van een andere club opvragen', () => {
     const html = await toon('pt', 'someren', { als: 'clubmanager' })
     for (const x of ['KLANT-someren', 'PTER-someren', '1x per week, sinds 10 jan']) expect(html).toContain(x)
     for (const x of ['CONTACT', 'NOTITIE', '287', '310', '€']) expect(html).not.toContain(x)
-    for (const als of ['trainer', 'clubcomputer'] as const) expect(await toon('pt', 'someren', { als }), als).not.toMatch(/KLANT-|PTER-|rajecten/)
+    for (const als of ['trainer', 'pt', 'clubcomputer'] as const) expect(await toon('pt', 'someren', { als }), als).not.toMatch(/KLANT-|PTER-|rajecten/)
     expect(await toon('pt', undefined)).not.toContain('KLANT-')
   })
   it('wat de club uitzet verdwijnt uit het menu en van Vandaag, alleen in die club', async () => {
@@ -168,7 +196,7 @@ describe('gegevens van een andere club opvragen', () => {
         await expect(toon('notities', 'someren', { als })).rejects.toThrow('NAAR /testomgeving/someren?uit=notities')
       }
       expect(await toon('', 'someren', { als: 'trainer', uit: 'notities' })).toContain('Je clubmanager kan het aanzetten')
-      expect(await toon('', 'budel')).toContain('/testomgeving/budel/notities')
+      expect(await toon('', 'budel')).toContain('/testomgeving/budel/taken')
       expect(await toon('instellingen', undefined)).toContain('Uit: Rooster, Taken en poetsrooster, Notities')
     } finally {
       delete DATA.pa_vestigingen
@@ -178,6 +206,15 @@ describe('gegevens van een andere club opvragen', () => {
     for (const als of ['clubmanager', 'trainer', 'clubcomputer'] as const) {
       expect(await toon('', 'someren', { als }), als).toContain('LES-someren')
       expect(await toon('lessen', 'someren', { als }), als).toContain('LES-someren')
+    }
+  })
+  it('clubinfo: elke laag ziet prijzen, tijden en vragen van de eigen club; bij Lessen alleen uitleg van eigen lessen', async () => {
+    for (const als of ['clubmanager', 'trainer', 'pt', 'clubcomputer'] as const) {
+      const html = await toon('clubinfo', 'someren', { als })
+      for (const x of ['ADRES-someren', 'PUNT-someren', '9,95', 'VRAAG', 'ANTWOORD', '>PUNTJE<', 'tel:0850000000']) expect(html, als).toContain(x)
+      const lessen = await toon('lessen', 'someren', { als })
+      expect(lessen).toContain('LESUITLEG')
+      expect(lessen).not.toContain('NIETHIER')
     }
   })
   it('de clubcomputer ziet de hele week en filtert op persoon, zonder ziek of verlof', async () => {
@@ -233,24 +270,10 @@ describe('een echte medewerker', () => {
   const trainer: Sessie = { id: 't-someren', laag: 'trainer', vestigingen: ['someren'], pt: false }
   const collega = mens('t2-someren', 'COLLEGA', 'trainer', 'someren')
   it('ziet nooit "Bekijk als" of een lijst om iemand anders te kiezen', async () => {
-    for (const naam of ['', 'rooster', 'uren', 'taken', 'afwezig'] as Naam[]) {
+    for (const naam of ['', 'rooster', 'uren', 'taken'] as Naam[]) {
       const html = await toon(naam, 'someren', { als: trainer, wie: 't2-someren' })
       expect(html, naam).not.toContain('Bekijk als')
       expect(html, naam).not.toContain('wie=')
-    }
-  })
-  it('ziet het ziek en verlof van een collega niet', async () => {
-    const [mw, af] = [DATA.pa_medewerkers, DATA.pa_afwezigheid]
-    DATA.pa_medewerkers = [...mw, collega]
-    DATA.pa_afwezigheid = [...af, { id: 'a2', medewerker_id: 't2-someren', soort: 'ziek', van: vandaag, tot: null, status: 'gemeld', opmerking: 'GEHEIM' }]
-    try {
-      const html = await toon('afwezig', 'someren', { als: trainer, wie: 't2-someren' })
-      expect(html).not.toContain('GEHEIM')
-      expect(html).not.toContain('COLLEGA')
-      expect(await toon('', 'someren', { als: trainer })).not.toContain('GEHEIM')
-    } finally {
-      DATA.pa_medewerkers = mw
-      DATA.pa_afwezigheid = af
     }
   })
   it('ziet in het rooster de diensten en uren van collega s uit de eigen club, niet dat iemand ziek is', async () => {
@@ -271,6 +294,15 @@ describe('een echte medewerker', () => {
       DATA.pa_medewerkers = mw
       DATA.pa_diensten = di
     }
+  })
+  it('PT is alleen voor wie PT is: een gewone trainer heeft geen knop en krijgt een 404', async () => {
+    expect(await toon('', 'someren', { als: trainer })).not.toContain('/testomgeving/someren/pt')
+    await expect(toon('pt', 'someren', { als: trainer })).rejects.toThrow('404')
+    await expect(toon('notities', 'pt', { als: trainer })).rejects.toThrow('404')
+    const pter = { ...trainer, pt: true }
+    expect(await toon('', 'someren', { als: pter })).toContain('/testomgeving/someren/pt')
+    expect(await toon('pt', 'someren', { als: pter })).toContain('Open de PT-app')
+    for (const naam of ['rooster', 'uren', 'taken'] as Naam[]) expect(await toon(naam, 'someren', { als: pter }), naam).not.toContain('niet geladen')
   })
   it('krijgt een 404 op wat de eigen laag niet ziet', async () => {
     for (const naam of ['clubzaken', 'vestigingen', 'instellingen'] as Naam[]) await expect(toon(naam, 'someren', { als: trainer }), naam).rejects.toThrow('404')

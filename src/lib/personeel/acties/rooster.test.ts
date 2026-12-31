@@ -3,12 +3,12 @@ import { nepSupabase, type Rij, type Tabellen } from '@/lib/lifeos/pt-dashboard/
 import type { Sessie } from '../afscherming'
 import { voerUit } from '../acties'
 
-// Het echte gedrag van plannen, ruilen, uren en afwezigheid op een database in
+// Het echte gedrag van plannen, ruilen en uren op een database in
 // het geheugen. Vandaag is maandag 11 januari 2027, 12:00 in Nederland.
 
 const id = (n: number) => `20000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const [AN, BO, CEES] = [id(1), id(2), id(3)]
-const [D1, D2, D3, R1, A1] = [id(11), id(12), id(13), id(21), id(31)]
+const [D1, D2, D3, R1] = [id(11), id(12), id(13), id(21)]
 const u = { user_id: 'u' }
 const REGIO: Sessie = { laag: 'regio', vestigingen: [], pt: false }
 const MANAGER: Sessie = { laag: 'clubmanager', vestigingen: ['someren'], pt: false }
@@ -19,13 +19,12 @@ const dienst = (o: Rij): Rij => ({
   uur_status: 'gepland', gewerkt_begin: null, gewerkt_eind: null, pauze_min: 0, uren_opmerking: null, ...o,
 })
 const ruil = (o: Rij = {}): Rij => ({ ...u, id: R1, dienst_id: D1, van_medewerker: AN, naar_medewerker: null, status: 'open', opmerking: null, ...o })
-const weg = (o: Rij): Rij => ({ ...u, id: A1, medewerker_id: AN, soort: 'ziek', van: '2027-01-12', tot: null, status: 'gemeld', opmerking: null, ...o })
 
 let t: Tabellen
 function zet(o: Tabellen) {
   t = {
     pa_medewerkers: [AN, BO, CEES].map((x) => ({ ...u, id: x, laag: 'trainer', vestigingen: x === CEES ? ['someren', 'budel'] : ['someren'], actief: true, naam: x })),
-    pa_diensten: [], pa_ruilverzoeken: [], pa_afwezigheid: [], ...o,
+    pa_diensten: [], pa_ruilverzoeken: [], ...o,
   }
 }
 const doe = (s: Sessie, onderdeel: string, actie: string, b: Rij) => voerUit({ admin: nepSupabase(t), userId: 'u', sessie: s, door: 'Test' }, onderdeel, { actie, ...b })
@@ -70,15 +69,7 @@ describe('bezet', () => {
     expect(JSON.stringify(uit)).not.toMatch(/budel|GEHEIM|11:00|15:00/i)
     expect((await doe(MANAGER, 'rooster', 'nieuw', vorm({ medewerkerId: CEES, eind: '11:00' })))?.ok).toBe(true)
   })
-  it('weigert ziek en goedgekeurd verlof, een aanvraag niet; herhalen kijkt elke week', async () => {
-    zet({ pa_afwezigheid: [weg({ soort: 'verlof', status: 'aangevraagd', van: '2027-01-20', tot: '2027-01-20' })] })
-    expect((await doe(MANAGER, 'rooster', 'nieuw', vorm({ weken: '2' })))?.ok).toBe(true)
-    zet({ pa_afwezigheid: [weg({ soort: 'verlof', status: 'goedgekeurd', van: '2027-01-20', tot: '2027-01-20' })] })
-    expect((await doe(MANAGER, 'rooster', 'nieuw', vorm({ weken: '1' })))?.ok).toBe(true)
-    expect(await doe(MANAGER, 'rooster', 'nieuw', vorm({ weken: '2', begin: '13:00', eind: '15:00' }))).toMatchObject({ ok: false, fout: expect.stringContaining('wo 20 jan') })
-    expect(t.pa_diensten).toHaveLength(1)
-  })
-  it('oppakken kan niet als je dan al werkt, ziek bent of de dienst begonnen is', async () => {
+  it('oppakken kan niet als je dan al werkt of de dienst begonnen is', async () => {
     zet({ pa_diensten: [dienst({ medewerker_id: null }), dienst({ id: D2, vestiging: 'budel', begin: '10:00' }), dienst({ id: D3, medewerker_id: null, datum: '2027-01-11' })] })
     expect((await doe(trainer(AN), 'rooster', 'neem', { id: D1, medewerkerId: AN }))?.ok).toBe(false)
     expect((await doe(trainer(BO), 'rooster', 'neem', { id: D3, medewerkerId: BO }))?.ok).toBe(false)
@@ -88,7 +79,7 @@ describe('bezet', () => {
   })
   it('een leesfout is nooit een vrije baan', async () => {
     zet({})
-    const kapot = { from: (tabel: string) => (tabel === 'pa_afwezigheid' ? kapotte : nepSupabase(t).from(tabel)) }
+    const kapot = { from: (tabel: string) => (tabel === 'pa_diensten' ? kapotte : nepSupabase(t).from(tabel)) }
     const kapotte: unknown = new Proxy({}, { get: (_, n) => (n === 'then' ? (k: (x: unknown) => void) => k({ data: null, error: { message: 'weg' } }) : () => kapotte) })
     const uit = await voerUit({ admin: kapot as never, userId: 'u', sessie: REGIO, door: 'Test' }, 'rooster', { actie: 'nieuw', ...vorm() })
     expect(uit?.ok).toBe(false)
@@ -101,11 +92,10 @@ describe('week kopiëren', () => {
   it('wie niet kan wordt open, met aantallen', async () => {
     zet({
       pa_diensten: [dienst({}), dienst({ id: D2, medewerker_id: BO }), dienst({ id: D3, medewerker_id: CEES }), dienst({ id: id(14), vestiging: 'budel', medewerker_id: CEES, datum: '2027-01-20' })],
-      pa_afwezigheid: [weg({ van: '2027-01-18' })],
     })
-    expect(await kopie()).toEqual({ ok: true, waarde: { aantal: 3, afwezig: 1, bezet: 1, overgeslagen: 0 } })
+    expect(await kopie()).toEqual({ ok: true, waarde: { aantal: 3, bezet: 1, overgeslagen: 0 } })
     const nieuw = t.pa_diensten.filter((d) => d.datum === '2027-01-20' && d.vestiging === 'someren')
-    expect(nieuw.map((d) => d.medewerker_id)).toEqual([null, BO, null])
+    expect(nieuw.map((d) => d.medewerker_id)).toEqual([AN, BO, null])
   })
   it('een half gevulde week wordt nooit dubbel, ook niet na twee keer klikken', async () => {
     zet({ pa_diensten: [dienst({}), dienst({ id: D2, datum: '2027-01-14' }), dienst({ id: D3, datum: '2027-01-20', medewerker_id: BO })] })
@@ -143,8 +133,8 @@ describe('ruilen', () => {
     await doe(MANAGER, 'rooster', 'wijzig', { id: D1, ...vorm({ medewerkerId: BO }) })
     expect(t.pa_ruilverzoeken[0].status).toBe('ingetrokken')
   })
-  it('goedkeuren kan niet als de collega intussen ziek is of de uren vastliggen', async () => {
-    zet({ pa_diensten: [dienst({})], pa_ruilverzoeken: [ruil({ status: 'overgenomen', naar_medewerker: BO })], pa_afwezigheid: [weg({ medewerker_id: BO })] })
+  it('goedkeuren kan niet als de collega intussen elders werkt of de uren vastliggen', async () => {
+    zet({ pa_diensten: [dienst({}), dienst({ id: D2, vestiging: 'budel', medewerker_id: BO })], pa_ruilverzoeken: [ruil({ status: 'overgenomen', naar_medewerker: BO })] })
     expect((await doe(MANAGER, 'rooster', 'ruilBeslis', { id: R1, goed: true }))?.ok).toBe(false)
     zet({ pa_diensten: [dienst({ uur_status: 'verwerkt' })], pa_ruilverzoeken: [ruil({ status: 'overgenomen', naar_medewerker: BO })] })
     expect((await doe(MANAGER, 'rooster', 'ruilBeslis', { id: R1, goed: true }))?.ok).toBe(false)
@@ -183,42 +173,5 @@ describe('uren', () => {
     zet({ pa_diensten: [dienst({ uur_status: 'doorgegeven', gewerkt_begin: '08:00', gewerkt_eind: '12:00' })], pa_ruilverzoeken: [ruil({ status: 'overgenomen', naar_medewerker: BO })] })
     expect((await doe(MANAGER, 'rooster', 'ruilBeslis', { id: R1, goed: true }))?.ok).toBe(true)
     expect(rij(D1)).toMatchObject({ medewerker_id: BO, uur_status: 'gepland', gewerkt_begin: null })
-  })
-})
-
-describe('ziek en verlof', () => {
-  it('ziek zonder einddatum opent alle diensten vanaf die dag, ook vooraf doorgegeven, behalve wat vandaag al gewerkt is, en laat ruilen vervallen', async () => {
-    zet({
-      pa_diensten: [dienst({ datum: '2027-01-11' }), dienst({ id: D2, datum: '2027-01-12' }), dienst({ id: D3, datum: '2027-03-01' }), dienst({ id: id(14), datum: '2027-01-12', uur_status: 'doorgegeven', gewerkt_begin: '08:00' }), dienst({ id: id(15), datum: '2027-01-11', uur_status: 'doorgegeven' })],
-      pa_ruilverzoeken: [ruil({ dienst_id: D3 })],
-    })
-    expect(await doe(MANAGER, 'afwezig', 'melden', { medewerkerId: AN, soort: 'ziek', van: '2027-01-11', tot: null })).toEqual({ ok: true, waarde: { open: 4 } })
-    expect(t.pa_diensten.map((d) => d.medewerker_id)).toEqual([null, null, null, null, AN])
-    expect(t.pa_ruilverzoeken[0].status).toBe('ingetrokken')
-    expect((await doe(MANAGER, 'afwezig', 'melden', { medewerkerId: AN, soort: 'ziek', van: '2027-01-14', tot: null }))?.ok).toBe(false)
-  })
-  it('beter vanaf vrijdag: donderdag nog ziek, vrijdag weer te plannen', async () => {
-    zet({ pa_afwezigheid: [weg({})] })
-    expect((await doe(MANAGER, 'afwezig', 'beter', { id: A1, datum: '2027-01-11' }))?.ok).toBe(false)
-    expect((await doe(MANAGER, 'afwezig', 'beter', { id: A1, datum: '2027-01-15' }))?.ok).toBe(true)
-    expect(t.pa_afwezigheid[0]).toMatchObject({ status: 'beter', tot: '2027-01-14' })
-    expect((await doe(MANAGER, 'afwezig', 'beter', { id: A1, datum: '2027-01-15' }))?.ok).toBe(false)
-    expect((await doe(MANAGER, 'rooster', 'nieuw', vorm({ datum: '2027-01-14' })))?.ok).toBe(false)
-    expect((await doe(MANAGER, 'rooster', 'nieuw', vorm({ datum: '2027-01-15' })))?.ok).toBe(true)
-  })
-  it('verlof intrekken kan tot het besluit, daarna annuleert de leiding', async () => {
-    zet({ pa_afwezigheid: [weg({ soort: 'verlof', status: 'aangevraagd', tot: '2027-01-13' })], pa_diensten: [dienst({})] })
-    expect(await doe(MANAGER, 'afwezig', 'beslis', { id: A1, goed: true })).toEqual({ ok: true, waarde: { open: 1 } })
-    expect((await doe(MANAGER, 'afwezig', 'beslis', { id: A1, goed: false }))?.ok).toBe(false)
-    expect((await doe(trainer(AN), 'afwezig', 'intrekken', { id: A1 }))?.ok).toBe(false)
-    expect(await doe(trainer(AN), 'afwezig', 'annuleer', { id: A1 })).toBeNull()
-    expect((await doe(MANAGER, 'afwezig', 'annuleer', { id: A1 }))?.ok).toBe(true)
-    expect((await doe(MANAGER, 'rooster', 'neem', { id: D1, medewerkerId: AN }))?.ok).toBe(true)
-  })
-  it('een foute ziekmelding is helemaal weg, verlof kan zo niet weg', async () => {
-    zet({ pa_afwezigheid: [weg({}), weg({ id: id(32), soort: 'verlof', status: 'goedgekeurd', tot: '2027-01-13' })] })
-    expect((await doe(MANAGER, 'afwezig', 'ziekWeg', { id: id(32) }))?.ok).toBe(false)
-    expect((await doe(MANAGER, 'afwezig', 'ziekWeg', { id: A1 }))?.ok).toBe(true)
-    expect(t.pa_afwezigheid).toHaveLength(1)
   })
 })

@@ -34,7 +34,7 @@ describe('menuVan', () => {
     expect(menuVan('trainer').vast).toEqual([null, 'rooster', 'taken', 'uren'])
     expect(menuVan('clubmanager').vast).toEqual([null, 'rooster', 'taken', 'uren'])
     expect(menuVan('regio').vast).toEqual([null, 'rooster', 'taken', 'clubzaken'])
-    expect(menuVan('clubcomputer')).toEqual({ vast: [null, 'taken', 'rooster', 'lessen'], meer: ['notities', 'smartcom'] })
+    expect(menuVan('clubcomputer')).toEqual({ vast: [null, 'taken', 'rooster', 'lessen'], meer: ['clubinfo', 'notities', 'smartcom'] })
   })
 })
 

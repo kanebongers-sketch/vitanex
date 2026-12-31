@@ -16,7 +16,7 @@ import type { Sessie } from './afscherming'
 import { testSessie } from './club-keuze'
 import { ALS_COOKIE, SESSIE_COOKIE } from './cookies'
 import type { UitPerClub } from './instellingen'
-import { leesLaag } from './lagen'
+import { leesAls } from './lagen'
 import { INLOG_PAD, LIVE } from './paden'
 
 export interface Toegang {
@@ -60,7 +60,7 @@ async function alsBeheerder(admin: Admin): Promise<Toegang | null> {
   for (const r of data as { code: string }[]) {
     const s = await ptSessie(r.code)
     if (s?.ingelogd && s.link.rol === 'beheerder') {
-      return { naam: s.link.naam, ptCode: s.link.code, kane: true, sessie: testSessie(leesLaag((await cookies()).get(ALS_COOKIE)?.value)) }
+      return { naam: s.link.naam, ptCode: s.link.code, kane: true, sessie: testSessie(leesAls((await cookies()).get(ALS_COOKIE)?.value)) }
     }
   }
   return null

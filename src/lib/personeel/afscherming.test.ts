@@ -21,6 +21,12 @@ describe('afscherming per locatie', () => {
     expect(magBeheren(s({ laag: 'clubcomputer' }), 'someren')).toBe(false)
     expect(magBeheren(s({ laag: 'regio', vestigingen: [] }), 'budel')).toBe(true)
   })
+  it('regio en eigenaren zien geen notities van een club, ook niet via Bekijk als zodra de app live is', () => {
+    expect(zichtbarePlekken(s({ laag: 'regio', vestigingen: [], pt: true }))).toEqual(['pt'])
+    expect(zichtbarePlekken(s({ laag: 'regio', vestigingen: ['someren'] }))).toEqual(['pt'])
+    expect(zichtbarePlekken(s({ laag: 'clubmanager', test: true }), true)).toEqual([])
+    expect(zichtbarePlekken(s({ laag: 'clubmanager' }), true)).toEqual(['someren'])
+  })
   it('het notitieboek PT is alleen voor PT\'ers en regio', () => {
     expect(zichtbarePlekken(s({ pt: true }))).toEqual(['someren', 'pt'])
     expect(zichtbarePlekken(s({ pt: false }))).toEqual(['someren'])

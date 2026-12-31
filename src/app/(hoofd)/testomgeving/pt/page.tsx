@@ -21,8 +21,8 @@ import '@/components/personeel/rooster-uren.css'
 export const metadata: Metadata = { title: ONDERDEEL.pt.titel }
 
 export default async function TestPt(props: PaginaProps) {
-  const { toegang, laag, club, vestiging } = await openPagina(props, 'pt')
-  if (!zietOnderdeel(laag, 'pt')) return <GeenToegang toegang={toegang} onderdeel="pt" club={club} />
+  const { toegang, sessie, laag, club, vestiging } = await openPagina(props, 'pt')
+  if (!zietOnderdeel(laag, 'pt', sessie.pt)) return <GeenToegang toegang={toegang} onderdeel="pt" club={club} />
   const info = ONDERDEEL.pt
   const leiding = laag === 'regio' || laag === 'clubmanager'
   const trajecten = leiding ? await haalTrajecten(createLifeosAdminClient(), lifeosUserId(), vestiging ? PT_CLUB[vestiging] : null) : []

@@ -2,7 +2,8 @@
 // Testomgeving (opdracht Kane 29-12-2026). Vier lagen:
 //   regio        regiomanager (Kane) en de eigenaren: alles, alle vestigingen
 //   clubmanager  de eigen vestiging(en): plannen, goedkeuren, team
-//   trainer      trainer en personal trainer: eigen rooster, uren, taken, PT
+//   trainer      eigen rooster, uren en taken. Een personal trainer is altijd
+//                trainer, met PT als extra recht (`pt` in de sessie, Kane 31-12-2026)
 //   clubcomputer het account dat op de pc in de club openstaat: alleen wat
 //                op de vloer nodig is, nooit persoonlijke gegevens of uren
 // Wie wat ziet staat alleen hier (`zietOnderdeel`); elke pagina vraagt het na.
@@ -13,14 +14,14 @@ export type Laag = (typeof LAGEN)[number]
 export const LAAG_LABEL: Record<Laag, string> = {
   regio: 'Regiomanager en eigenaren',
   clubmanager: 'Clubmanager',
-  trainer: 'Trainer en PT',
+  trainer: 'Trainer',
   clubcomputer: 'Clubcomputer',
 }
 
 export const LAAG_UITLEG: Record<Laag, string> = {
   regio: 'Ziet alles van alle 8 vestigingen.',
   clubmanager: 'Ziet en plant de eigen vestiging.',
-  trainer: 'Eigen rooster, uren, taken en PT.',
+  trainer: 'Eigen rooster, uren en taken; een PT\'er heeft daarnaast PT.',
   clubcomputer: 'Staat open op de pc in de club: vandaag, taken en protocollen.',
 }
 
@@ -28,7 +29,7 @@ export function isLaag(v: unknown): v is Laag {
   return typeof v === 'string' && (LAGEN as readonly string[]).includes(v)
 }
 
-export const ONDERDELEN = ['rooster', 'uren', 'taken', 'lessen', 'notities', 'smartcom', 'pt', 'afwezig', 'clubzaken', 'team', 'vestigingen', 'instellingen', 'beheer'] as const
+export const ONDERDELEN = ['rooster', 'uren', 'taken', 'lessen', 'clubinfo', 'notities', 'smartcom', 'pt', 'clubzaken', 'team', 'vestigingen', 'instellingen', 'beheer'] as const
 export type Onderdeel = (typeof ONDERDELEN)[number]
 
 export function isOnderdeel(v: unknown): v is Onderdeel {
@@ -88,12 +89,23 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
       clubcomputer: 'De groepslessen van vandaag en de hele week.',
     },
   },
+  clubinfo: {
+    titel: 'Clubinfo',
+    kort: 'Tijden, abonnementen, voorzieningen en veelgestelde vragen van fitfactory.nl.',
+    bron: 'fitfactory.nl, vanzelf bijgewerkt',
+    perLaag: {
+      regio: 'Wat er op de website over elke vestiging staat.',
+      clubmanager: 'Wat er op de website over de eigen vestiging staat.',
+      trainer: 'Antwoord op vragen van leden: prijzen, tijden en voorwaarden.',
+      clubcomputer: 'Aan de balie: prijzen, tijden en veelgestelde vragen.',
+    },
+  },
   notities: {
     titel: 'Notities',
     kort: 'Een notitieboek per club, plus een voor personal training.',
     bron: 'Zelf ingevoerd in de personeelsapp',
     perLaag: {
-      regio: 'Alle notitieboeken: 8 vestigingen en PT.',
+      regio: 'Het notitieboek van PT. De notities van een club ziet alleen de club zelf.',
       clubmanager: 'Notitieboek van de eigen vestiging: schrijven, vastzetten, opruimen.',
       trainer: 'Notitieboek van de eigen vestiging en van PT lezen en aanvullen.',
       clubcomputer: 'Notitieboek van de club lezen en aanvullen.',
@@ -117,17 +129,7 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
     perLaag: {
       regio: 'Lopende trajecten per club, en vanaf hier open je de PT-app met alle cijfers en het team.',
       clubmanager: 'Hoeveel PT-trajecten er op je club lopen en welke. Vanaf hier open je ook je eigen PT-app, als je er een hebt.',
-      trainer: 'Personal trainer? Vanaf hier open je je eigen PT-app met leads, klanten en sessies.',
-    },
-  },
-  afwezig: {
-    titel: 'Ziek en verlof',
-    kort: 'Ziekmeldingen (na het telefoontje) en verlof.',
-    bron: 'Zelf ingevoerd in de personeelsapp',
-    perLaag: {
-      regio: 'Overzicht van ziekte en verlof over alle vestigingen.',
-      clubmanager: 'Ziekmelding invoeren na het telefoontje en verlof goedkeuren.',
-      trainer: 'Ziek? Altijd bellen met je clubmanager. Verlof vraag je hier aan.',
+      trainer: 'Alleen voor personal trainers: vanaf hier open je je eigen PT-app met leads, klanten en sessies.',
     },
   },
   clubzaken: {
@@ -176,20 +178,30 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
   },
 }
 
-/** Ziet deze laag dit onderdeel? Een regel in `perLaag` = ja. */
-export function zietOnderdeel(laag: Laag, onderdeel: Onderdeel): boolean {
+/** Ziet deze laag dit onderdeel? Een regel in `perLaag` = ja; een trainer ziet PT alleen met het extra recht `pt`. */
+export function zietOnderdeel(laag: Laag, onderdeel: Onderdeel, pt = false): boolean {
+  if (onderdeel === 'pt' && laag === 'trainer' && !pt) return false
   return ONDERDEEL[onderdeel].perLaag[laag] !== undefined
 }
 
 /** De onderdelen van een laag, in vaste volgorde. */
-export function onderdelenVan(laag: Laag): Onderdeel[] {
-  return ONDERDELEN.filter((o) => zietOnderdeel(laag, o))
+export function onderdelenVan(laag: Laag, pt = false): Onderdeel[] {
+  return ONDERDELEN.filter((o) => zietOnderdeel(laag, o, pt))
 }
 
-/** De laag uit de cookie van "Bekijk als"; zonder of onbekend = regio. */
-export function leesLaag(v: unknown): Laag {
+/** "Bekijk als": elke laag, en een trainer ook met het extra recht PT. */
+export const ALS_KEUZES = ['regio', 'clubmanager', 'trainer', 'pt', 'clubcomputer'] as const
+export type Als = (typeof ALS_KEUZES)[number]
+export const alsLabel = (a: Als): string => (a === 'pt' ? 'Trainer met PT' : LAAG_LABEL[a])
+
+export function isAls(v: unknown): v is Als {
+  return typeof v === 'string' && (ALS_KEUZES as readonly string[]).includes(v)
+}
+
+/** De keuze uit de cookie van "Bekijk als"; zonder of onbekend = regio. */
+export function leesAls(v: unknown): Als {
   const w = Array.isArray(v) ? v[0] : v
-  return isLaag(w) ? w : 'regio'
+  return isAls(w) ? w : 'regio'
 }
 
 /** De hoofdstukken van Smartcom. Leeg tot de eigenaar de protocollen aanlevert. */

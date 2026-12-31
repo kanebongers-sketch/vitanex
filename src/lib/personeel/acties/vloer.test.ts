@@ -123,7 +123,7 @@ describe('notities', () => {
     expect(await doe(PC, 'notities', 'wijzig', { ...b, bijgewerktOp: 'oud' })).toMatchObject({ ok: false, fout: expect.stringContaining('net gewijzigd') })
     expect(t.pa_notities[0].inhoud).toBe('van Bo')
     expect((await doe(PC, 'notities', 'wijzig', { ...b, bijgewerktOp: 'nieuw' }))?.ok).toBe(true)
-    expect(await doe(REGIO, 'notities', 'weg', { id: id(77) })).toMatchObject({ ok: false })
+    expect(await doe(testSessie('clubmanager'), 'notities', 'weg', { id: id(77) })).toBeNull()
   })
 })
 

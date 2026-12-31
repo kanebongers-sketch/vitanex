@@ -35,10 +35,10 @@ export function menuTitel(punt: MenuPunt): string {
 }
 
 /** Wat de club heeft uitgezet valt weg; de vrije plek onderin gaat naar het volgende onderdeel. */
-export function menuVan(laag: Laag, club: Vestiging | null = null, uit?: UitPerClub): Menu {
+export function menuVan(laag: Laag, club: Vestiging | null = null, uit?: UitPerClub, pt = false): Menu {
   const aan = (p: MenuPunt) => !staatUit(uit, club, p)
-  const vast = VAST[laag].filter((p) => (p === null || zietOnderdeel(laag, p)) && aan(p))
-  const rest = onderdelenVan(laag).filter((o) => !vast.includes(o) && aan(o))
+  const vast = VAST[laag].filter((p) => (p === null || zietOnderdeel(laag, p, pt)) && aan(p))
+  const rest = onderdelenVan(laag, pt).filter((o) => !vast.includes(o) && aan(o))
   const erbij = rest.filter((o) => menuLabel(o).length <= 9).slice(0, VAST[laag].length - vast.length)
   return { vast: [...vast, ...erbij], meer: rest.filter((o) => !erbij.includes(o)) }
 }

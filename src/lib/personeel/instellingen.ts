@@ -8,7 +8,7 @@ import type { Onderdeel } from './lagen'
 import { isVestiging, type Vestiging } from './vestigingen'
 
 /** Wat een club zelf aan en uit zet. Uren staat er niet bij: die heeft de loonadministratie nodig. */
-export const SCHAKELBAAR = ['rooster', 'taken', 'lessen', 'notities', 'smartcom', 'pt', 'afwezig', 'clubzaken'] as const satisfies readonly Onderdeel[]
+export const SCHAKELBAAR = ['rooster', 'taken', 'lessen', 'clubinfo', 'notities', 'smartcom', 'pt', 'clubzaken'] as const satisfies readonly Onderdeel[]
 export type Schakelbaar = (typeof SCHAKELBAAR)[number]
 
 export function isSchakelbaar(v: unknown): v is Schakelbaar {

@@ -3,7 +3,7 @@
 // club waar iemand niet bij hoort is een 404, nooit stilletjes een andere.
 
 import { begrens, zichtbarePlekken, zichtbareVestigingen, type Sessie } from './afscherming'
-import type { Laag } from './lagen'
+import type { Als } from './lagen'
 import type { Plek } from './notities'
 import { appPad, isPerClub, oudeClub, restVraag, type Pagina, type Zoek } from './paden'
 import { isVestiging, type Vestiging } from './vestigingen'
@@ -12,8 +12,9 @@ import { isVestiging, type Vestiging } from './vestigingen'
 export const TESTLOCATIE: Vestiging = 'someren'
 
 /** "Bekijk als" van Kane: een nagebootste sessie die bij de testlocatie hoort. */
-export function testSessie(laag: Laag): Sessie {
-  return { laag, vestigingen: laag === 'regio' ? [] : [TESTLOCATIE], pt: laag === 'trainer', test: true }
+export function testSessie(als: Als): Sessie {
+  const laag = als === 'pt' ? 'trainer' : als
+  return { laag, vestigingen: laag === 'regio' ? [] : [TESTLOCATIE], pt: als === 'pt', test: true }
 }
 
 export type ClubKeuze =
@@ -31,6 +32,7 @@ export function kiesClub(s: Sessie, pagina: Pagina, segment: string | undefined,
   }
   const oud = oudeClub(zoek)
   if (oud) return { soort: 'door', naar: appPad(pagina, oud, restVraag(zoek)) }
+  if (pagina === 'notities' && s.laag === 'regio') return { soort: 'door', naar: appPad('notities', 'pt', restVraag(zoek)) }
   const eigen = begrens(s, null)
   if (eigen === 'geweigerd') return { soort: 'weg' }
   return eigen === null ? { soort: 'open', club: null } : { soort: 'door', naar: appPad(pagina, eigen, restVraag(zoek)) }
@@ -41,4 +43,10 @@ export function menuClub(s: Sessie, club: Plek | null): Vestiging | null {
   const mag = zichtbareVestigingen(s)
   if (isVestiging(club) && mag.includes(club)) return club
   return s.laag === 'regio' ? null : (mag[0] ?? null)
+}
+
+/** Het notitieboek voor de knop in het menu: dat van de club, anders PT; null = geen boek, geen knop. */
+export function menuBoek(s: Sessie, club: Plek | null): Plek | null {
+  const mag = zichtbarePlekken(s)
+  return mag.find((p) => p === menuClub(s, club)) ?? (mag.includes('pt') ? 'pt' : null)
 }

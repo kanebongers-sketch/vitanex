@@ -99,14 +99,13 @@ export function Mededelingen({ lijst, metClub }: { lijst: readonly DagNotitie[];
   )
 }
 
-export function PerVestiging({ standVan, ziekIn }: { standVan: (v: Vestiging) => Stand; ziekIn: (v: Vestiging) => number }) {
+export function PerVestiging({ standVan }: { standVan: (v: Vestiging) => Stand }) {
   return (
     <section className="ptd-sectie" aria-labelledby="pa-vandaag-vest">
       <div className="ptd-sectiekop"><h2 id="pa-vandaag-vest">Per vestiging</h2><span>kies een club</span></div>
       <ul className="pa-vest-kaarten">
         {VESTIGINGEN.map((v) => {
           const s = standVan(v)
-          const ziek = ziekIn(v)
           return (
             <li key={v}>
               <Link href={appPad(null, v)} className={`pa-vest-kaart${isPremium(v) ? ' is-premium' : ''}`}>
@@ -116,7 +115,6 @@ export function PerVestiging({ standVan, ziekIn }: { standVan: (v: Vestiging) =>
                 <span className="pa-vest-cijfers">
                   <span>{s.werk.length} aan het werk</span>
                   {s.open > 0 ? <span className="pa-status-open">{s.open} open</span> : null}
-                  {ziek > 0 ? <span className="pa-status-open">{ziek} ziek</span> : null}
                 </span>
               </Link>
             </li>

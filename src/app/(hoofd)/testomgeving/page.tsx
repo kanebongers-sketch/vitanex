@@ -11,15 +11,13 @@ import { haalRooster, type Medewerker } from '@/lib/personeel/rooster-opslag'
 import { isAfwezig, isOpen, type WeekDienst } from '@/lib/personeel/rooster'
 import { afsluitStand, takenDag, takenVanVandaag, tellerStanden, TELLERS, TELLER_LABEL, type Afvinking, type Taak } from '@/lib/personeel/taken'
 import { haalAfvinkingen, haalTaken } from '@/lib/personeel/taken-opslag'
-import { haalAfwezigheid } from '@/lib/personeel/afwezig-opslag'
-import { deelIn, vanVestiging } from '@/lib/personeel/afwezig'
 import { lesroosterUrl } from '@/lib/personeel/lessen'
 import { haalLesroosters } from '@/lib/personeel/lessen-opslag'
 import { dagenVanWeek, isoWeekdag, maandagVan, nlDelen, plusDagen } from '@/lib/personeel/tijd'
 import { dagLang } from '@/lib/personeel/taken-weergave'
 import { feestdagOp, komendeFeestdagen } from '@/lib/personeel/feestdagen'
 import '@/components/personeel/taken-clubzaken.css'
-import { BelClubmanager } from '@/components/personeel/afwezig/BelClubmanager'
+import { BelClubmanager } from '@/components/personeel/BelClubmanager'
 import { Schil } from '@/components/personeel/Schil'
 import { Verversen } from '@/components/personeel/Verversen'
 import { EigenDienst, Mededelingen, PerVestiging, TakenPaneel, WieWerkt, type Stand } from '@/components/personeel/VandaagDelen'
@@ -30,8 +28,8 @@ import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 
 // /testomgeving (alle clubs) en /testomgeving/<club>: Vandaag, uit de eigen
 // gegevens. De volgorde volgt het werk: een trainer ziet eerst de eigen dienst,
-// de clubcomputer eerst de taken, de leiding eerst de cijfers. Alleen de leiding
-// ziet hoeveel mensen er ziek zijn.
+// de clubcomputer eerst de taken, de leiding eerst de cijfers. Ziek en
+// verlof staan in Nmbrs (besluit Kane 31-12-2026).
 
 export const metadata: Metadata = { title: 'Vandaag' }
 
@@ -64,15 +62,14 @@ export default async function TestVandaag(props: PaginaProps) {
   const leiding = laag === 'regio' || laag === 'clubmanager'
   const admin = createLifeosAdminClient()
   const uid = lifeosUserId()
-  const [rooster, taken, afw, lesroosters] = await Promise.all([
+  const [rooster, taken, lesroosters] = await Promise.all([
     // Een trainer kan ook in een andere club staan; daarvan blijft hieronder alleen de eigen dienst over.
     haalRooster(admin, uid, vandaag, plusDagen(vandaag, trainer ? VOORUIT : 1), trainer ? null : vestiging),
     haalTaken(admin, uid, vestiging),
-    leiding ? haalAfwezigheid(admin, uid, vandaag) : [],
     vestiging && lesroosterUrl(vestiging) && !staatUit(toegang.uit, vestiging, 'lessen') ? haalLesroosters(admin, uid, [vestiging]) : null,
   ])
   const vinkjes = taken ? await haalAfvinkingen(admin, uid, taken, week[0], week[6]) : null
-  if (!rooster || !taken || !vinkjes || !afw) {
+  if (!rooster || !taken || !vinkjes) {
     return <Schil toegang={toegang} actief={null} club={club}><Foutmelding bericht="Vandaag kon niet geladen worden. Vernieuw de pagina." /></Schil>
   }
 
@@ -87,7 +84,6 @@ export default async function TestVandaag(props: PaginaProps) {
 
   const van = (v: Vestiging | null) => standVan(v, rooster.diensten, taken, vinkjes, dag, vandaag)
   const stand = van(vestiging)
-  const indeling = deelIn(vanVestiging(afw, team, vestiging), vandaag)
   // Een mededeling voor een persoon ziet alleen die persoon zelf en de leiding.
   const mededelingen = rooster.notities.filter((n) => n.datum === vandaag && n.soort === 'mededeling' && (!vestiging || n.vestiging === vestiging)
     && (leiding || n.medewerkerId === null || n.medewerkerId === wie))
@@ -103,7 +99,6 @@ export default async function TestVandaag(props: PaginaProps) {
         const { af, totaal } = stand.tellers[t]
         return <LinkTegel key={t} naar="taken" club={vestiging} getal={String(totaal - af)} label={TELLER_LABEL[t]} uitleg={totaal > 0 ? `nog te doen, ${af} van ${totaal} af` : 'geen vandaag'} accent={totaal > af} />
       }) : null}
-      {aan('afwezig') ? <LinkTegel naar="afwezig" club={vestiging} getal={String(indeling.ziek.length)} label="Ziek" uitleg={indeling.aanvragen.length > 0 ? `${indeling.aanvragen.length} verlof wacht op besluit` : 'nu gemeld'} /> : null}
     </div>
   )
 
@@ -126,7 +121,7 @@ export default async function TestVandaag(props: PaginaProps) {
         <>
           {tegels}
           {mededelingBlok}
-          <PerVestiging standVan={van} ziekIn={(v) => vanVestiging(indeling.ziek, team, v).length} />
+          <PerVestiging standVan={van} />
         </>
       ) : trainer ? (
         <>

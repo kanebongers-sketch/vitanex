@@ -9,8 +9,8 @@ import { REGELS } from './poort'
 // Budel is blijft voor iemand uit Someren onaantastbaar.
 
 const id = (n: number) => `10000000-0000-4000-8000-${String(n).padStart(12, '0')}`
-const B = { trainer: id(1), dienst: id(2), taak: id(3), notitie: id(4), zaak: id(5), afwezig: id(6), mededeling: id(7), taaknotitie: id(8), ruil: id(10), openDienst: id(11) }
-const S = { trainer: id(21), dienst: id(22), taak: id(23), notitie: id(24), zaak: id(25), afwezig: id(26), mededeling: id(27), taaknotitie: id(28), ruil: id(30), openDienst: id(31) }
+const B = { trainer: id(1), dienst: id(2), taak: id(3), notitie: id(4), zaak: id(5), mededeling: id(7), taaknotitie: id(8), ruil: id(10), openDienst: id(11) }
+const S = { trainer: id(21), dienst: id(22), taak: id(23), notitie: id(24), zaak: id(25), mededeling: id(27), taaknotitie: id(28), ruil: id(30), openDienst: id(31) }
 const PT_NOTITIE = id(40)
 const MANAGER_S = id(41)
 const BEIDE = id(42)
@@ -26,7 +26,6 @@ function data(): Tabellen {
     pa_taken: [{ ...u, id: x.taak, vestiging: v, actief: true, titel: 'taak' }],
     pa_notities: [{ ...u, id: x.notitie, plek: v, titel: 'oud', inhoud: '' }],
     pa_clubzaken: [{ ...u, id: x.zaak, vestiging: v, soort: 'inkoop', status: 'open' }],
-    pa_afwezigheid: [{ ...u, id: x.afwezig, medewerker_id: x.trainer, soort: 'verlof', status: 'aangevraagd', van: '2026-12-01', tot: '2026-12-02' }],
     pa_rooster_notities: [{ ...u, id: x.mededeling, vestiging: v }],
     pa_taak_notities: [{ ...u, id: x.taaknotitie, vestiging: v }],
     pa_ruilverzoeken: [{ ...u, id: x.ruil, dienst_id: x.dienst, van_medewerker: x.trainer, status: 'open' }],
@@ -66,8 +65,6 @@ const OP_BUDEL: [string, string, Record<string, unknown>][] = [
   ['rooster', 'ruilOvernemen', { id: B.ruil, medewerkerId: S.trainer }], ['rooster', 'ruilBeslis', { id: B.ruil, goed: false }], ['rooster', 'ruilIntrekken', { id: B.ruil }],
   ['uren', 'doorgeven', { id: B.dienst, begin: '08:00', eind: '12:00', pauzeMin: 0 }], 
   ['uren', 'terug', { id: B.dienst }], ['uren', 'verwerkt', { ids: [B.dienst] }],
-  ['afwezig', 'melden', { medewerkerId: B.trainer, soort: 'verlof', van: '2026-12-01', tot: '2026-12-02' }], ['afwezig', 'beter', { id: B.afwezig, datum: '2026-12-02' }], ['afwezig', 'beslis', { id: B.afwezig, goed: true }],
-  ['afwezig', 'intrekken', { id: B.afwezig }], ['afwezig', 'annuleer', { id: B.afwezig }], ['afwezig', 'ziekWeg', { id: B.afwezig }],
   ['team', 'nieuw', lid(['budel'])], ['team', 'nieuw', lid(['someren', 'budel'])], ['team', 'wijzig', { id: B.trainer, ...lid(['someren']) }], ['team', 'wijzig', { id: S.trainer, ...lid(['someren', 'budel']) }],
   ['team', 'wijzig', { id: BEIDE, ...lid(['someren']) }], ['team', 'uitDienst', { id: B.trainer }], ['team', 'uitDienst', { id: BEIDE }],
   ['taken', 'nieuw', taak('budel')], ['taken', 'wijzig', { id: B.taak, ...taak('someren') }], ['taken', 'wijzig', { id: S.taak, ...taak('budel') }], ['taken', 'weg', { id: B.taak }],
@@ -107,9 +104,14 @@ describe('notities per club', () => {
     expect((await doe(m, 'notities', 'vastzetten', { id: S.notitie, vastgezet: true })).uit?.ok).toBe(true)
     expect((await doe(m, 'notities', 'weg', { id: S.notitie })).gewijzigd).toBe(true)
   })
-  it('een notitie verhuist nooit naar een andere club, ook niet door de regiomanager', async () => {
-    const r = await doe(testSessie('regio'), 'notities', 'wijzig', { id: B.notitie, plek: 'someren', titel: 'nieuw' })
-    expect(r.tabellen.pa_notities.find((n) => n.id === B.notitie)).toMatchObject({ plek: 'budel', titel: 'nieuw' })
+  it('een notitie verhuist nooit naar een andere club, ook niet door de club zelf', async () => {
+    const r = await doe(m, 'notities', 'wijzig', { id: S.notitie, plek: 'budel', titel: 'nieuw' })
+    expect(r.tabellen.pa_notities.find((n) => n.id === S.notitie)).toMatchObject({ plek: 'someren', titel: 'nieuw' })
+  })
+  it('de regiomanager komt niet aan de notities van een club, wel aan het boek van PT', async () => {
+    const r = testSessie('regio')
+    for (const [actie, b] of [['nieuw', { plek: 'budel', titel: 'x' }], ['wijzig', { id: B.notitie, plek: 'pt', titel: 'x' }], ['vastzetten', { id: B.notitie, vastgezet: true }], ['weg', { id: B.notitie }]] as const) expect(await doe(r, 'notities', actie, b), actie).toMatchObject({ uit: null, gewijzigd: false })
+    expect((await doe(r, 'notities', 'wijzig', { id: PT_NOTITIE, plek: 'pt', titel: 'x' })).uit?.ok).toBe(true)
   })
   it('het boek van PT is alleen voor PT', async () => {
     expect((await doe(m, 'notities', 'nieuw', { plek: 'pt', titel: 'x' })).uit).toBeNull()
@@ -149,7 +151,6 @@ describe('binnen de eigen club', () => {
   it('een trainer handelt alleen namens zichzelf', async () => {
     expect((await doe({ ...trainer, id: BEIDE }, 'uren', 'doorgeven', { id: S.dienst, begin: '08:00', eind: '12:00', pauzeMin: 0 })).uit).toBeNull()
     expect((await doe(trainer, 'rooster', 'neem', { id: S.openDienst, medewerkerId: BEIDE })).uit).toBeNull()
-    expect((await doe(trainer, 'afwezig', 'melden', { medewerkerId: BEIDE, soort: 'verlof', van: '2026-12-01', tot: '2026-12-02' })).uit).toBeNull()
     expect((await doe({ ...trainer, id: undefined }, 'rooster', 'neem', { id: S.openDienst, medewerkerId: S.trainer })).uit).toBeNull()
   })
   it('een invaller geeft de eigen uren in een andere club door, van een ander nooit', async () => {
@@ -160,15 +161,9 @@ describe('binnen de eigen club', () => {
     expect((await doe(trainer, 'uren', 'doorgeven', { id: B.openDienst, ...uren })).uit).toBeNull()
     expect((await doe({ ...m, id: MANAGER_S, test: undefined }, 'uren', 'doorgeven', { id: B.dienst, ...uren })).uit).toBeNull()
   })
-  it('een trainer meldt zich nooit ziek via de app, de clubmanager voert het in', async () => {
-    const ziek = { medewerkerId: S.trainer, soort: 'ziek', van: '2026-12-01', tot: null }
-    expect((await doe(trainer, 'afwezig', 'melden', ziek)).uit).toBeNull()
-  })
-  it('een trainer trekt alleen het eigen verlof en het eigen ruilaanbod in', async () => {
+  it('een trainer trekt alleen het eigen ruilaanbod in', async () => {
     const collega: Sessie = { ...trainer, id: BEIDE }
-    expect((await doe(trainer, 'afwezig', 'intrekken', { id: S.afwezig })).uit?.ok).toBe(true)
     expect((await doe(trainer, 'rooster', 'ruilIntrekken', { id: S.ruil })).uit?.ok).toBe(true)
-    expect((await doe(collega, 'afwezig', 'intrekken', { id: S.afwezig })).uit).toBeNull()
     expect((await doe(collega, 'rooster', 'ruilIntrekken', { id: S.ruil })).uit).toBeNull()
   })
   it('met een eigen login bevestig je zelf dat je iets gelezen hebt, alleen voor jezelf', async () => {
@@ -180,16 +175,8 @@ describe('binnen de eigen club', () => {
     }
     expect((await doe(trainer, 'smartcom', 'gelezen', { id: id(77), versie: 2, medewerkerId: BEIDE })).uit).toBeNull()
   })
-  it('van een invaller uit een andere club zegt de melding nooit ziek of verlof', async () => {
-    const tabellen = data()
-    Object.assign(tabellen.pa_diensten.find((d) => d.id === S.openDienst)!, { medewerker_id: B.trainer })
-    Object.assign(tabellen.pa_afwezigheid.find((a) => a.id === B.afwezig)!, { status: 'goedgekeurd' })
-    const uit = await voerUit({ admin: nepSupabase(tabellen), userId: 'u', sessie: m, door: 'Test' }, 'rooster', { actie: 'wijzig', id: S.openDienst, ...dienst('someren', B.trainer) })
-    expect(uit?.ok).toBe(false)
-    expect(JSON.stringify(uit)).not.toMatch(/ziek|verlof/)
-  })
   it('een trainer plant, keurt en beheert niets', async () => {
-    for (const [o, a, b] of [['rooster', 'nieuw', dienst('someren', null)], ['uren', 'verwerkt', { ids: [S.dienst] }], ['team', 'nieuw', lid(['someren'])], ['afwezig', 'beslis', { id: S.afwezig, goed: true }], ['taken', 'weg', { id: S.taak }], ['clubzaken', 'nieuw', zaak('someren')]] as const) {
+    for (const [o, a, b] of [['rooster', 'nieuw', dienst('someren', null)], ['uren', 'verwerkt', { ids: [S.dienst] }], ['team', 'nieuw', lid(['someren'])], ['taken', 'weg', { id: S.taak }], ['clubzaken', 'nieuw', zaak('someren')]] as const) {
       expect((await doe(trainer, o, a, b)).uit, `${o} ${a}`).toBeNull()
     }
   })

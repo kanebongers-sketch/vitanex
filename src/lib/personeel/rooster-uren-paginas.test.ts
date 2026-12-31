@@ -34,7 +34,6 @@ function metOr(q: object): object {
 const PAGINAS = {
   rooster: () => import('@/app/(hoofd)/testomgeving/[vestiging]/rooster/page'),
   uren: () => import('@/app/(hoofd)/testomgeving/[vestiging]/uren/page'),
-  afwezig: () => import('@/app/(hoofd)/testomgeving/[vestiging]/afwezig/page'),
 }
 const u = { user_id: 'u' }
 const mens = (id: string, naam: string, o: Rij = {}): Rij => ({ ...u, id, naam, laag: 'trainer', vestigingen: ['someren'], actief: true, ...o })
@@ -57,10 +56,6 @@ const DATA = (): Tabellen => ({
     { ...u, id: 'r1', dienst_id: 'd5', van_medewerker: 'an', naar_medewerker: null, status: 'open', opmerking: 'Tandarts', aangemaakt_op: '1' },
     { ...u, id: 'r2', dienst_id: 'd7', van_medewerker: 'bo', naar_medewerker: null, status: 'open', opmerking: null, aangemaakt_op: '2' },
     { ...u, id: 'r3', dienst_id: 'd6', van_medewerker: 'bo', naar_medewerker: 'an', status: 'overgenomen', opmerking: 'VERVALLEN', aangemaakt_op: '3' },
-  ],
-  pa_afwezigheid: [
-    { ...u, id: 'a1', medewerker_id: 'bo', soort: 'ziek', van: '2027-01-10', tot: null, status: 'gemeld', opmerking: 'RUG', behandeld_door: 'Mieke' },
-    { ...u, id: 'a2', medewerker_id: 'an', soort: 'verlof', van: '2027-02-01', tot: '2027-02-05', status: 'aangevraagd', opmerking: 'Skiën', behandeld_door: null },
   ],
 })
 const TRAINER: Sessie = { id: 'an', laag: 'trainer', vestigingen: ['someren'], pt: false }
@@ -87,13 +82,12 @@ describe('rooster', () => {
   it('trainer: ruilen met de eigen diensten, geen ziek van collega s en geen vervallen aanbod', async () => {
     const html = await toon('rooster', TRAINER)
     for (const x of ['Intrekken', 'Overnemen', 'Tandarts', 'Oppakken', 'wo 13 jan']) expect(html).toContain(x)
-    for (const x of ['VERVALLEN', 'Ziek of verlof', 'RUG', 'Goedkeuren', 'Dienst toevoegen']) expect(html).not.toContain(x)
+    for (const x of ['VERVALLEN', 'Ziek of verlof', 'Goedkeuren', 'Dienst toevoegen']) expect(html).not.toContain(x)
   })
-  it('clubmanager: telt wie ziek is, beslist over ruilen en haalt een mededeling weg', async () => {
+  it('clubmanager: beslist over ruilen en haalt een mededeling weg', async () => {
     const html = await toon('rooster', MANAGER)
-    expect(html).toMatch(/Ziek of verlof<\/p><p class="ptd-getal">1</)
     for (const x of ['Bram zoekt iemand', 'Mededelingen deze week', 'Verwijderen', 'Week kopiëren', 'Bekijken']) expect(html).toContain(x)
-    expect(html).not.toContain('RUG')
+    expect(html).not.toContain('Ziek of verlof')
   })
   it('een dienst met verwerkte uren opent zonder opslaan of verwijderen', async () => {
     const vast = await toon('rooster', MANAGER, { dienst: 'd9' })
@@ -103,10 +97,9 @@ describe('rooster', () => {
     expect(await toon('rooster', MANAGER, { dienst: 'd5' })).toContain('Opslaan')
   })
   it('de clubcomputer ziet wie er is ingepland, maar niet wie ziek is, en geen ruilen of uren per persoon', async () => {
-    // Bram is ziek gemeld, zijn dienst van de 15e staat nog gewoon in het rooster.
     const html = await toon('rooster', COMPUTER)
     expect(html).toContain('Bram')
-    for (const x of [/\(ziek\)|\(verlof\)|>Ziek<|Ziek of verlof/, /pa-(blok|dienst)--afwezig/, 'RUG', 'Ruilen', 'Uren ingepland']) expect(html).not.toMatch(x)
+    for (const x of [/\(ziek\)|\(verlof\)|>Ziek<|Ziek of verlof/, /pa-(blok|dienst)--afwezig/, 'Ruilen', 'Uren ingepland']) expect(html).not.toMatch(x)
   })
 })
 
@@ -135,17 +128,5 @@ describe('uren', () => {
     vi.setSystemTime(new Date('2027-01-17T11:00:00Z'))
     expect(await toon('uren', MANAGER)).toContain('Te laat, nog')
     expect(await toon('uren', TRAINER)).toContain('Te laat, geef nu door')
-  })
-})
-
-describe('ziek en verlof', () => {
-  it('trainer: bellen bij ziek, geen ziekmeldknop, eigen aanvraag intrekken', async () => {
-    const html = await toon('afwezig', TRAINER)
-    for (const x of ['tel:', 'Intrekken', 'Skiën']) expect(html).toContain(x)
-    for (const x of ['RUG', 'Bram', 'Kies een medewerker', 'Beter melden', 'value="ziek"', 'Ziek melden</button']) expect(html).not.toContain(x)
-  })
-  it('clubmanager: beter melden, weghalen, besluiten en de opmerking', async () => {
-    const html = await toon('afwezig', MANAGER)
-    for (const x of ['Weer beter vanaf', 'Klopt niet, weghalen', 'Goedkeuren', 'Afwijzen', 'RUG', 'Kies een medewerker']) expect(html).toContain(x)
   })
 })

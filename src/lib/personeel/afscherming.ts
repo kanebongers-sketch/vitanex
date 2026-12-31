@@ -9,6 +9,7 @@
 import { VESTIGINGEN, type Vestiging } from './vestigingen'
 import type { Laag } from './lagen'
 import type { Plek } from './notities'
+import { LIVE } from './paden'
 
 export interface Sessie {
   /** De medewerker (pa_medewerkers.id); leeg voor de regiomanager zonder rij. */
@@ -48,10 +49,14 @@ export function magBeheren(s: Sessie, v: Vestiging): boolean {
   return s.laag === 'clubmanager' && s.vestigingen.includes(v)
 }
 
-/** De notitieboeken van deze sessie: eigen vestiging(en), PT alleen voor PT'ers en regio. */
-export function zichtbarePlekken(s: Sessie): Plek[] {
-  const eigen: Plek[] = zichtbareVestigingen(s)
-  return s.laag === 'regio' || (s.laag === 'trainer' && s.pt) ? [...eigen, 'pt'] : eigen
+/**
+ * De notitieboeken van deze sessie. Het boek van een club is alleen voor de club
+ * zelf: de regiomanager en de eigenaren zien het niet (besluit Kane 31-12-2026),
+ * ook niet via "Bekijk als" zodra de app live is. Het boek PT is voor PT'ers en regio.
+ */
+export function zichtbarePlekken(s: Sessie, live = LIVE): Plek[] {
+  const clubs: Plek[] = s.laag === 'regio' || (s.test && live) ? [] : zichtbareVestigingen(s)
+  return s.laag === 'regio' || (s.laag === 'trainer' && s.pt) ? [...clubs, 'pt'] : clubs
 }
 
 /**

@@ -7,10 +7,8 @@ import { after } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { meldVastgelopen } from './lessen-melding'
 import { hoeVerversen, leesLesrooster, lesroosterUrl, lessenUitRij, type Les } from './lessen'
+import { haalEnLees } from './website'
 import { isVestiging, type Vestiging } from './vestigingen'
-
-const WACHT_MS = 8_000
-const MAX_TEKENS = 3_000_000
 
 export interface Lesrooster {
   vestiging: Vestiging
@@ -18,26 +16,12 @@ export interface Lesrooster {
   opgehaaldOp: string | null
 }
 
-async function haalVanSite(v: Vestiging, url: string): Promise<Les[] | null> {
-  try {
-    const r = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(WACHT_MS), headers: { accept: 'text/html' } })
-    if (!r.ok) throw new Error(`status ${r.status}`)
-    const html = await r.text()
-    const lessen = html.length > MAX_TEKENS ? null : leesLesrooster(html)
-    if (!lessen) throw new Error('geen leesbaar rooster')
-    return lessen
-  } catch (e) {
-    console.error(`[personeel] groepslesrooster ${v} ophalen mislukt:`, e instanceof Error ? e.message : 'onbekend')
-    return null
-  }
-}
-
 async function ververs(admin: SupabaseClient, userId: string, v: Vestiging, url: string, misluktSinds: string | null): Promise<Lesrooster | null> {
   const nu = new Date().toISOString()
   const sleutel = { user_id: userId, vestiging: v, geprobeerd_op: nu }
   // Eerst de poging vastleggen, zodat andere schermen niet tegelijk ook gaan halen.
   await admin.from('pa_lesroosters').upsert(sleutel, { onConflict: 'user_id,vestiging' })
-  const lessen = await haalVanSite(v, url)
+  const lessen = await haalEnLees(url, `groepslesrooster ${v}`, leesLesrooster)
   if (!lessen) {
     await admin.from('pa_lesroosters').upsert({ ...sleutel, mislukt_sinds: misluktSinds ?? nu }, { onConflict: 'user_id,vestiging' })
     await meldVastgelopen(admin, userId)

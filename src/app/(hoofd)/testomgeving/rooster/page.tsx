@@ -19,7 +19,7 @@ import { WeekRaster } from '@/components/personeel/rooster/WeekRaster'
 import { BezettingTabel } from '@/components/personeel/rooster/BezettingTabel'
 import { WeekAgenda } from '@/components/personeel/rooster/WeekAgenda'
 import { WeekNav } from '@/components/personeel/rooster/WeekNav'
-import { AfwezigLijst, UrenLijst } from '@/components/personeel/rooster/WeekDelen'
+import { UrenLijst } from '@/components/personeel/rooster/WeekDelen'
 import { RuilenLeiding, RuilenTrainer } from '@/components/personeel/rooster/RuilBord'
 import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
@@ -51,13 +51,11 @@ function Tegels({ beeld, laag }: { beeld: RoosterBeeld; laag: Laag }) {
   const c = weekCijfers(beeld.diensten)
   // Een trainer ziet het hele rooster, maar de cijfers bovenaan zijn de eigen.
   const eigen = laag === 'trainer' ? weekCijfers(beeld.diensten.filter((d) => d.medewerkerId === beeld.wie)) : c
-  const leiding = laag === 'regio' || laag === 'clubmanager'
   return (
     <div className="ptd-tegels">
       <Tegel getal={String(eigen.diensten - eigen.open - eigen.afwezig)} label="Diensten" uitleg={laag === 'trainer' ? 'van jou' : 'ingepland'} />
       {laag !== 'clubcomputer' ? <Tegel getal={urenTekst(eigen.minuten)} label="Uren" uitleg={laag === 'trainer' ? 'van jou' : 'ingepland'} accent /> : null}
       <Tegel getal={String(c.open)} label="Open diensten" uitleg={c.open > 0 ? 'nog niemand ingepland' : 'alles bezet'} />
-      {leiding ? <Tegel getal={String(new Set(beeld.afwezig.map((a) => a.medewerkerId)).size)} label="Ziek of verlof" uitleg="medewerkers deze week" /> : null}
     </div>
   )
 }
@@ -146,7 +144,6 @@ function OnderRooster({ beeld, mensen, laag, vestiging, dagen, clubs, nu }: { be
   return (
     <>
       <RuilenLeiding ruilen={beeld.ruilen} mensen={mensen} />
-      <AfwezigLijst lijst={beeld.afwezig} mensen={mensen} />
       <UrenLijst uren={urenPerMedewerker(beeld.diensten)} mensen={mensen} />
     </>
   )

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { zichtbareVestigingen } from '@/lib/personeel/afscherming'
-import { menuClub } from '@/lib/personeel/club-keuze'
+import { zichtbarePlekken, zichtbareVestigingen } from '@/lib/personeel/afscherming'
+import { menuBoek, menuClub } from '@/lib/personeel/club-keuze'
 import type { Onderdeel } from '@/lib/personeel/lagen'
 import type { Plek } from '@/lib/personeel/notities'
 import { appPad, isPerClub } from '@/lib/personeel/paden'
@@ -27,7 +27,8 @@ interface Props {
 
 export function Schil({ toegang, actief, club, clubHref, zonderClubs = false, children }: Props) {
   const { sessie, kane } = toegang
-  const clubs = zonderClubs || !isPerClub(actief) ? [] : zichtbareVestigingen(sessie)
+  const boeken = zichtbarePlekken(sessie)
+  const clubs = zonderClubs || !isPerClub(actief) ? [] : zichtbareVestigingen(sessie).filter((v) => actief !== 'notities' || boeken.includes(v))
   const naarClub = clubHref ?? ((v: Vestiging | null) => appPad(actief, v))
   const opties: ClubOptie[] = clubs.length < 2 ? [] : [
     ...(sessie.laag === 'regio' ? [{ sleutel: 'alle', label: 'Alle clubs', href: naarClub(null), gekozen: club === null }] : []),
@@ -35,11 +36,11 @@ export function Schil({ toegang, actief, club, clubHref, zonderClubs = false, ch
   ]
   return (
     <>
-      <PaNav laag={sessie.laag} actief={actief} club={menuClub(sessie, club)} account={!kane} uit={toegang.uit} />
+      <PaNav laag={sessie.laag} pt={sessie.pt} actief={actief} club={menuClub(sessie, club)} boek={menuBoek(sessie, club)} account={!kane} uit={toegang.uit} />
       {opties.length > 0 || kane ? (
         <div className="pa-kiesbalk">
           {opties.length > 0 ? <ClubKeuze opties={opties} /> : null}
-          {kane ? <LaagKeuze laag={sessie.laag} /> : null}
+          {kane ? <LaagKeuze als={sessie.laag === 'trainer' && sessie.pt ? 'pt' : sessie.laag} /> : null}
         </div>
       ) : null}
       {children}
