@@ -5,6 +5,7 @@
 import { VESTIGINGEN, VESTIGING_LABEL } from './vestigingen'
 import type { Laag } from './lagen'
 import type { Uitkomst } from './invoer'
+import { nlDelen, plusDagen } from './tijd'
 
 export const PLEKKEN = [...VESTIGINGEN, 'pt'] as const
 export type Plek = (typeof PLEKKEN)[number]
@@ -33,6 +34,23 @@ export function magVerwijderen(laag: Laag): boolean {
 /** Vastgezet bovenaan, daarna het laatst bijgewerkt. */
 export function sorteer(lijst: readonly Notitie[]): Notitie[] {
   return [...lijst].sort((a, b) => Number(b.vastgezet) - Number(a.vastgezet) || b.bijgewerktOp.localeCompare(a.bijgewerktOp))
+}
+
+export interface NotitieGroep { kop: string; notities: Notitie[] }
+
+/** De lijst in groepjes zoals Notities van Apple; de volgorde van `lijst` blijft. */
+export function groepeer(lijst: readonly Notitie[], nu: Date): NotitieGroep[] {
+  const vandaag = nlDelen(nu).datum
+  const week = plusDagen(vandaag, -7)
+  const kop = (n: Notitie): string => {
+    if (n.vastgezet) return 'Vastgezet'
+    const moment = new Date(n.bijgewerktOp)
+    const dag = Number.isNaN(moment.getTime()) ? '' : nlDelen(moment).datum
+    return dag >= vandaag ? 'Vandaag' : dag >= week ? 'Afgelopen 7 dagen' : 'Eerder'
+  }
+  return ['Vastgezet', 'Vandaag', 'Afgelopen 7 dagen', 'Eerder']
+    .map((k) => ({ kop: k, notities: lijst.filter((n) => kop(n) === k) }))
+    .filter((g) => g.notities.length > 0)
 }
 
 /** Zoeken in titel en tekst, hoofdletters maken niet uit; elk woord moet erin staan. */
@@ -65,6 +83,17 @@ export const NOTITIE_WEG = 'Deze notitie bestaat niet meer.'
 export function naarVel(n: Pick<Notitie, 'titel' | 'inhoud'>): string {
   if (n.titel.endsWith('…') && n.inhoud.startsWith(n.titel.slice(0, -1))) return n.inhoud
   return n.inhoud ? `${n.titel}\n${n.inhoud}` : n.titel
+}
+
+/** Het vel op het scherm: de eerste regel (groot) en alles eronder. */
+export function splitsVel(tekst: string): { titel: string; rest: string } {
+  const eind = tekst.indexOf('\n')
+  return eind < 0 ? { titel: tekst, rest: '' } : { titel: tekst.slice(0, eind), rest: tekst.slice(eind + 1) }
+}
+
+/** Terug naar een tekst. Zonder tekst eronder komt er geen lege regel bij. */
+export function plakVel(titel: string, rest: string): string {
+  return rest === '' ? titel : `${titel}\n${rest}`
 }
 
 /** Titel en inhoud uit het vel; null = er staat nog niets. */

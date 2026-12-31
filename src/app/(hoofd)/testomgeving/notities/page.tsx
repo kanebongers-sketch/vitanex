@@ -70,7 +70,6 @@ export default async function TestNotities(props: PaginaProps) {
   const plek = club
   return (
     <Schil toegang={toegang} actief="notities" club={club}>
-      <FfHero beeld="binnen" klein boventitel={`Personeelsapp · ${LAAG_LABEL[laag]}`} titel={`Notities ${PLEK_LABEL[plek]}`} />
       <Verversen />
       {plekken.length > 1 ? (
         <nav className="ptd-keuzes" aria-label="Notitieboek">

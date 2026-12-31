@@ -1,45 +1,49 @@
 'use client'
 
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
 import { ChevronLeft, Pin, PinOff } from 'lucide-react'
-import { MAX_VEL, type Notitie, type Plek } from '@/lib/personeel/notities'
+import type { Notitie, Plek } from '@/lib/personeel/notities'
 import { opMoment } from '@/lib/personeel/taken-weergave'
 import { BevestigKnop } from '../BevestigKnop'
 import { useActie } from '../useActie'
+import { VelTekst, type TekstHandvat } from './VelTekst'
 import { useVel, type VelStatus } from './useVel'
 
-// Het open vel, zoals Notities op de iPhone: typen en klaar. De eerste regel is
-// de titel in de lijst. Geen knop Opslaan; bovenin staat of het bewaard is.
+// Het open vel, zoals Notities van Apple: aanklikken en typen. De eerste regel
+// is de titel in de lijst. Geen knop Opslaan; bovenin staat of het bewaard is.
+// Een vel dat je verlaat blijft op de achtergrond bestaan en slaat zichzelf op.
 
 const STATUS: Record<VelStatus, string> = {
-  rust: '', typt: '', bezig: 'Opslaan…', bewaard: 'Opgeslagen', leeg: 'Een leeg vel wordt niet opgeslagen', fout: 'Niet opgeslagen',
+  rust: '', typt: '', bezig: 'Opslaan…', bewaard: 'Opgeslagen', leeg: '', fout: 'Niet opgeslagen',
 }
+
+export interface VelHandvat extends TekstHandvat { bewaar: () => Promise<boolean> }
 
 interface Props {
   notitie: Notitie | null
   plek: Plek
   magWeg: boolean
-  /** Meteen kunnen typen (Nieuwe notitie). */
-  focus: boolean
-  /** Hiermee laat het boek dit vel bewaren voor het een ander opent. */
-  bewaarRef: RefObject<(() => Promise<boolean>) | null>
+  inBeeld: boolean
   opGemaakt: (id: string) => void
-  /** Er wordt getypt: het boek houdt dit vel vast, ook als de lijst verandert. */
-  opTypen: () => void
+  /** Iemand is hier bezig: het boek houdt dit vel vast, ook als de lijst verandert. */
+  opBezig: () => void
+  /** Het opslaan lukt niet (true) of weer wel (false). */
+  opMis: (mis: boolean) => void
   opTerug: () => void
   opWeg: () => void
+  ref: Ref<VelHandvat>
 }
 
-export function Vel({ notitie, plek, magWeg, focus, bewaarRef, opGemaakt, opTypen, opTerug, opWeg }: Props) {
+export function Vel({ notitie, plek, magWeg, inBeeld, opGemaakt, opBezig, opMis, opTerug, opWeg, ref }: Props) {
   const { tekst, status, fout, typ, bewaar, alsNieuw, vergeet } = useVel({ notitie, plek, opGemaakt })
   const actie = useActie('notities')
-  const veld = useRef<HTMLTextAreaElement>(null)
+  const veld = useRef<TekstHandvat>(null)
+  useImperativeHandle(ref, () => ({ bewaar, focus: () => veld.current?.focus() }), [bewaar])
 
-  useEffect(() => {
-    bewaarRef.current = bewaar
-    return () => { bewaarRef.current = null }
-  }, [bewaarRef, bewaar])
-  useEffect(() => { if (focus) veld.current?.focus() }, [focus])
+  const mis = fout !== null
+  const meld = useRef(opMis)
+  useEffect(() => { meld.current = opMis }, [opMis])
+  useEffect(() => { meld.current(mis) }, [mis])
 
   async function verwijder(id: string) {
     if (!(await actie.doe('weg', { id }))) return
@@ -48,17 +52,20 @@ export function Vel({ notitie, plek, magWeg, focus, bewaarRef, opGemaakt, opType
   }
 
   return (
-    <section className="pa-vel" aria-label={notitie ? `Notitie ${notitie.titel}` : 'Nieuwe notitie'}>
+    <section className="pa-vel" aria-label={notitie ? `Notitie ${notitie.titel}` : 'Nieuwe notitie'} hidden={!inBeeld}>
       <div className="pa-vel-balk">
-        <button type="button" className="ptd-tekstknop pa-vel-terug" onClick={opTerug}><ChevronLeft size={18} aria-hidden /> Notities</button>
-        <span className="pa-vel-status" role="status" data-fout={status === 'fout' ? '' : undefined}>{STATUS[status]}</span>
+        <button type="button" className="ptd-tekstknop pa-vel-terug" onClick={opTerug}><ChevronLeft size={20} aria-hidden /> Notities</button>
+        <span className="pa-vel-status" role="status" data-fout={status === 'fout' ? '' : undefined}>
+          {status === 'leeg' && notitie ? 'Een leeg vel wordt niet opgeslagen' : STATUS[status]}
+        </span>
         {notitie ? (
           <span className="pa-vel-knoppen">
-            <button type="button" className="ptd-knop ptd-knop--klein" disabled={actie.bezig} onClick={() => void actie.doe('vastzetten', { id: notitie.id, vastgezet: !notitie.vastgezet })}>
-              {notitie.vastgezet ? <PinOff aria-hidden size={16} /> : <Pin aria-hidden size={16} />} {notitie.vastgezet ? 'Losmaken' : 'Vastzetten'}
+            <button type="button" className="pa-vel-icoon" disabled={actie.bezig} aria-label={notitie.vastgezet ? 'Losmaken' : 'Vastzetten'} title={notitie.vastgezet ? 'Losmaken' : 'Vastzetten'}
+              onClick={() => void actie.doe('vastzetten', { id: notitie.id, vastgezet: !notitie.vastgezet })}>
+              {notitie.vastgezet ? <PinOff aria-hidden size={19} /> : <Pin aria-hidden size={19} />}
             </button>
             {magWeg ? (
-              <BevestigKnop className="ptd-knop ptd-knop--klein pa-gevaar" label="Verwijderen" vraag="Deze notitie verwijderen? Dit kan niet terug." bevestig="Ja, verwijderen" bezig={actie.bezig} onBevestig={() => verwijder(notitie.id)} />
+              <BevestigKnop className="ptd-tekstknop pa-vel-weg" label="Verwijderen" vraag="Deze notitie verwijderen? Dit kan niet terug." bevestig="Ja, verwijderen" bezig={actie.bezig} onBevestig={() => verwijder(notitie.id)} />
             ) : null}
           </span>
         ) : null}
@@ -71,20 +78,8 @@ export function Vel({ notitie, plek, magWeg, focus, bewaarRef, opGemaakt, opType
             : 'Je tekst staat hier nog; de app probeert het vanzelf opnieuw.'}
         </p>
       ) : null}
-      <textarea
-        ref={veld}
-        className="pa-vel-tekst"
-        value={tekst}
-        onChange={(e) => { opTypen(); typ(e.target.value) }}
-        onBlur={() => void bewaar()}
-        maxLength={MAX_VEL}
-        aria-label="Notitie, de eerste regel is de titel"
-        placeholder="Begin met typen"
-        spellCheck
-      />
-      <p className="pa-vel-voet">
-        {notitie ? `Bijgewerkt ${opMoment(notitie.bijgewerktOp)}${notitie.door ? ` door ${notitie.door}` : ''}. ` : ''}Geen medische of andere gevoelige gegevens over personen.
-      </p>
+      {notitie ? <p className="pa-vel-datum">{opMoment(notitie.bijgewerktOp)}{notitie.door ? ` · ${notitie.door}` : ''}</p> : null}
+      <VelTekst ref={veld} tekst={tekst} typ={typ} opFocus={opBezig} opBlur={() => void bewaar()} />
     </section>
   )
 }

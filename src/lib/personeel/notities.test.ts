@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PLEKKEN, leesNotitieInvoer, naarVel, sorteer, uitVel, voorbeeld, zoek, type Notitie } from './notities'
+import { PLEKKEN, groepeer, leesNotitieInvoer, naarVel, plakVel, sorteer, splitsVel, uitVel, voorbeeld, zoek, type Notitie } from './notities'
 
 const n = (id: string, o: Partial<Notitie> = {}): Notitie => ({ id, plek: 'someren', titel: id, inhoud: '', vastgezet: false, door: null, bijgewerktOp: '2026-12-01T10:00:00Z', ...o })
 
@@ -11,6 +11,15 @@ describe('notities', () => {
   it('zet vastgezette notities bovenaan, daarna de nieuwste', () => {
     const lijst = sorteer([n('a'), n('b', { bijgewerktOp: '2026-12-02T10:00:00Z' }), n('c', { vastgezet: true })])
     expect(lijst.map((x) => x.id)).toEqual(['c', 'b', 'a'])
+  })
+  it('groepeert zoals Notities van Apple, op de Nederlandse dag', () => {
+    const lijst = [n('a', { vastgezet: true }), n('b', { bijgewerktOp: '2026-12-30T23:30:00Z' }), n('c', { bijgewerktOp: '2026-12-30T10:00:00Z' }), n('d')]
+    expect(groepeer(lijst, new Date('2026-12-31T10:00:00Z')).map((g) => [g.kop, g.notities.map((x) => x.id)])).toEqual([
+      ['Vastgezet', ['a']], ['Vandaag', ['b']], ['Afgelopen 7 dagen', ['c']], ['Eerder', ['d']],
+    ])
+  })
+  it('splitst een vel in de eerste regel en de rest, en weer terug', () => {
+    for (const t of ['', 'Titel', 'Titel\nregel\n\nnog een', '\nzonder titel']) expect(plakVel(splitsVel(t).titel, splitsVel(t).rest)).toBe(t)
   })
   it('zoekt op alle woorden in titel en tekst', () => {
     const lijst = [n('Sleutel kluis', { inhoud: 'Code staat bij de manager' }), n('Leverancier', { inhoud: 'Bel op maandag' })]

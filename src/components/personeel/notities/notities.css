@@ -1,35 +1,60 @@
 /* Notitieboek: lijst en een open vel naast elkaar; op de telefoon een van de twee. */
 .lifeos-root.ff.pa-app .pa-notes { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); border: 1px solid var(--line); border-radius: 14px; background: var(--bg-card); overflow: hidden; }
-.lifeos-root.ff.pa-app .pa-notes-lijst { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--line); }
-.lifeos-root.ff.pa-app .pa-notes-lijst > ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; max-height: 72dvh; }
-.lifeos-root.ff.pa-app .pa-notes-lijst > .ptd-hint { padding: 14px; margin: 0; }
-.lifeos-root.ff.pa-app .pa-notes-balk { display: flex; gap: 8px; padding: 10px; border-bottom: 1px solid var(--line); }
-.lifeos-root.ff.pa-app .pa-notes-balk .ptd-invoer { flex: 1; min-width: 0; min-height: 44px; font-size: 16px; }
-.lifeos-root.ff.pa-app .pa-notes-rij { display: grid; gap: 3px; width: 100%; padding: 11px 14px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
+.lifeos-root.ff.pa-app .pa-notes-lijst { display: flex; flex-direction: column; min-width: 0; max-height: 82dvh; overflow-y: auto; border-right: 1px solid var(--line); }
+.lifeos-root.ff.pa-app .pa-notes-lijst ul { list-style: none; margin: 0; padding: 0 8px; }
+.lifeos-root.ff.pa-app .pa-notes-lijst > .ptd-hint, .lifeos-root.ff.pa-app .pa-notes-lijst > .ptd-fout { padding: 12px 16px; margin: 0; }
+.lifeos-root.ff.pa-app .pa-notes-balk { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 10px 8px 6px 16px; }
+.lifeos-root.ff.pa-app .pa-notes-balk h1 { margin: 0; font-size: 24px; line-height: 1.15; }
+.lifeos-root.ff.pa-app .pa-notes-balk h1 small { display: block; color: var(--text-3); font-size: 13px; letter-spacing: 0.04em; }
+.lifeos-root.ff.pa-app .pa-notes-balk .ptd-invoer { grid-column: 1 / -1; width: calc(100% - 8px); min-width: 0; min-height: 44px; font-size: 16px; }
+.lifeos-root.ff.pa-app .pa-notes-groep h2 { margin: 0; padding: 12px 16px 4px; color: var(--text-2); font-size: 13px; letter-spacing: 0.06em; }
+.lifeos-root.ff.pa-app .pa-notes-rij { display: grid; gap: 3px; width: 100%; padding: 10px; border: 0; border-radius: 10px; background: transparent; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
 .lifeos-root.ff.pa-app .pa-notes-rij:hover { background: var(--bg-app); }
-.lifeos-root.ff.pa-app .pa-notes-rij[aria-current] { background: var(--brand-soft); box-shadow: inset 3px 0 0 var(--brand); }
+.lifeos-root.ff.pa-app .pa-notes-rij[aria-current] { background: var(--brand-soft); }
 .lifeos-root.ff.pa-app .pa-notes-rij:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
-.lifeos-root.ff.pa-app .pa-notes-rij > strong { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lifeos-root.ff.pa-app .pa-notes-rij > strong { font-size: 15.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lifeos-root.ff.pa-app .pa-notes-rij > strong svg { display: inline; margin-right: 5px; vertical-align: -1px; color: var(--brand); }
 .lifeos-root.ff.pa-app .pa-notes-rij > span { color: var(--text-3); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lifeos-root.ff.pa-app .pa-vel { display: flex; flex-direction: column; min-width: 0; }
-.lifeos-root.ff.pa-app .pa-vel > .ptd-fout { margin: 0; padding: 10px 20px 0; }
-.lifeos-root.ff.pa-app .pa-vel-balk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 65px; padding: 10px 14px 10px 20px; border-bottom: 1px solid var(--line); }
+.lifeos-root.ff.pa-app .pa-notes-voet { margin: auto 0 0; padding: 14px 16px; color: var(--text-3); font-size: 12.5px; }
+
+.lifeos-root.ff.pa-app .pa-vel { display: flex; flex-direction: column; min-width: 0; min-height: 82dvh; }
+.lifeos-root.ff.pa-app .pa-vel[hidden] { display: none; }
+.lifeos-root.ff.pa-app .pa-vel > .ptd-fout { margin: 0; padding: 6px 28px; }
+.lifeos-root.ff.pa-app .pa-vel-balk { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 56px; padding: 6px 12px 6px 28px; }
 .lifeos-root.ff.pa-app .pa-vel-terug { display: none; }
 .lifeos-root.ff.pa-app .pa-vel-status { flex: 1; color: var(--text-3); font-size: 13px; }
 .lifeos-root.ff.pa-app .pa-vel-status[data-fout] { color: var(--status-aandacht); }
-.lifeos-root.ff.pa-app .pa-vel-knoppen { display: flex; flex-wrap: wrap; gap: 8px; }
-.lifeos-root.ff.pa-app .pa-vel-tekst { flex: 1; width: 100%; min-height: 60dvh; padding: 20px; border: 0; outline: 0; background: transparent; color: var(--text-1); caret-color: var(--brand); font: inherit; font-size: 17px; line-height: 1.6; resize: none; field-sizing: content; }
-.lifeos-root.ff.pa-app .pa-vel:has(.pa-vel-tekst:focus-visible) .pa-vel-balk { border-bottom-color: var(--brand); }
-.lifeos-root.ff.pa-app .pa-vel-tekst::placeholder { color: var(--text-3); }
-.lifeos-root.ff.pa-app .pa-vel-voet { margin: 0; padding: 10px 20px 14px; color: var(--text-3); font-size: 12.5px; }
+.lifeos-root.ff.pa-app .pa-vel-knoppen { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.lifeos-root.ff.pa-app .pa-vel-icoon { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--brand); cursor: pointer; }
+.lifeos-root.ff.pa-app .pa-vel-icoon:hover { background: var(--bg-app); }
+.lifeos-root.ff.pa-app .pa-vel-icoon:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.lifeos-root.ff.pa-app .pa-vel-weg { min-height: 44px; padding: 0 8px; }
+.lifeos-root.ff.pa-app .pa-vel-datum { margin: 0; color: var(--text-3); font-size: 12.5px; text-align: center; }
+
+/* De twee velden van het vel groeien mee met de tekst: een onzichtbare kopie van
+   de tekst (::after) maakt het vak zo hoog als nodig is, in elke browser. */
+.lifeos-root.ff.pa-app .pa-vel-tekst { display: flex; flex: 1; flex-direction: column; padding: 6px 28px 24px; }
+.lifeos-root.ff.pa-app .pa-vel-groei { display: grid; }
+.lifeos-root.ff.pa-app .pa-vel-groei::after { content: attr(data-tekst) ' '; visibility: hidden; }
+.lifeos-root.ff.pa-app .pa-vel-groei::after,
+.lifeos-root.ff.pa-app .pa-vel-groei > textarea { grid-area: 1 / 1; min-width: 0; width: 100%; margin: 0; padding: 0; border: 0; font: inherit; letter-spacing: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.lifeos-root.ff.pa-app .pa-vel-groei > textarea { height: 100%; outline: 0; background: transparent; color: var(--text-1); caret-color: var(--brand); resize: none; overflow: hidden; }
+.lifeos-root.ff.pa-app .pa-vel-groei > textarea::placeholder { color: var(--text-3); }
+.lifeos-root.ff.pa-app .pa-vel-titel { font-size: 26px; font-weight: 700; line-height: 1.3; }
+.lifeos-root.ff.pa-app .pa-vel-rest { flex: 1; margin-top: 4px; font-size: 17px; line-height: 1.6; }
 
 @media (max-width: 799px) {
-  .lifeos-root.ff.pa-app .pa-notes { grid-template-columns: minmax(0, 1fr); }
-  .lifeos-root.ff.pa-app .pa-notes-lijst { border-right: 0; }
-  .lifeos-root.ff.pa-app .pa-notes-lijst > ul { max-height: none; }
+  .lifeos-root.ff.pa-app .pa-notes { grid-template-columns: minmax(0, 1fr); border: 0; border-radius: 0; background: transparent; }
+  .lifeos-root.ff.pa-app .pa-notes-lijst { max-height: none; border-right: 0; }
+  .lifeos-root.ff.pa-app .pa-notes-lijst ul { padding: 0; }
+  .lifeos-root.ff.pa-app .pa-notes-balk { padding: 0 0 6px 10px; }
+  .lifeos-root.ff.pa-app .pa-notes-balk .ptd-invoer { width: 100%; }
+  .lifeos-root.ff.pa-app .pa-notes-groep h2 { padding: 12px 10px 4px; }
+  .lifeos-root.ff.pa-app .pa-notes-rij { padding: 12px 10px; }
   .lifeos-root.ff.pa-app .pa-notes:not([data-vel]) > .pa-vel, .lifeos-root.ff.pa-app .pa-notes[data-vel] > .pa-notes-lijst { display: none; }
-  .lifeos-root.ff.pa-app .pa-vel-terug { display: inline-flex; align-items: center; gap: 2px; }
-  .lifeos-root.ff.pa-app .pa-vel-balk { padding: 8px 12px; }
-  .lifeos-root.ff.pa-app .pa-vel-tekst { padding: 16px; }
+  .lifeos-root.ff.pa-app .pa-vel { min-height: 70dvh; }
+  .lifeos-root.ff.pa-app .pa-vel-terug { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; }
+  .lifeos-root.ff.pa-app .pa-vel-balk { padding: 0; }
+  .lifeos-root.ff.pa-app .pa-vel > .ptd-fout { padding: 6px 4px; }
+  .lifeos-root.ff.pa-app .pa-vel-tekst { padding: 6px 4px 24px; }
 }
