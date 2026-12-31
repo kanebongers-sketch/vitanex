@@ -17,8 +17,8 @@ import { VestigingTaken, type Weergave } from '@/components/personeel/taken/Vest
 import { RegioTaken } from '@/components/personeel/taken/RegioTaken'
 
 // /testomgeving/[club/]taken: taken en poetsrooster, overgenomen uit AI Your Gym
-// (opdracht Kane 29-12-2026) op de eigen gegevens. Clubcomputer: vandaag
-// afvinken met je naam. Trainer: dag en week. Clubmanager en regiomanager ook
+// (opdracht Kane 29-12-2026) op de eigen gegevens. Clubcomputer: vandaag en
+// deze week (opdracht Kane 31-12-2026), met je naam. Trainer: dag en week. Clubmanager en regiomanager ook
 // het overzicht en Beheren (de lijst van de club aanpassen); de regiomanager
 // begint bij alle vestigingen. Tot 04:00 hoort alles nog bij de vorige dag.
 
@@ -28,7 +28,7 @@ const WEERGAVEN: Record<Laag, Weergave[]> = {
   regio: ['dag', 'week', 'overzicht', 'beheren'],
   clubmanager: ['dag', 'week', 'overzicht', 'beheren'],
   trainer: ['dag', 'week'],
-  clubcomputer: ['dag'],
+  clubcomputer: ['dag', 'week'],
 }
 const WEERGAVE_LABEL: Record<Weergave, string> = { dag: 'Dag', week: 'Week', overzicht: 'Overzicht', beheren: 'Beheren' }
 
@@ -44,9 +44,14 @@ function pad(k: Keuze): string {
   return appPad('taken', k.vestiging, { weergave: k.weergave, dag: k.dag })
 }
 
+/** De week op het scherm: "Week 53 · 28 december tot en met 3 januari". */
+function weekTitel(dag: string): string {
+  return `Week ${isoWeek(dag).week} · ${weekLabel(maandagVan(dag))}`
+}
+
 function Bladeren({ k, vandaag }: { k: Keuze; vandaag: string }) {
   const stap = k.weergave === 'dag' ? 1 : 7
-  const label = k.weergave === 'dag' ? dagLang(k.dag) : `Week ${isoWeek(k.dag).week} · ${weekLabel(maandagVan(k.dag))}`
+  const label = k.weergave === 'dag' ? dagLang(k.dag) : weekTitel(k.dag)
   const volgende = plusDagen(k.dag, stap)
   return (
     <div className="pa-weeknav">
@@ -94,7 +99,7 @@ export default async function TestTaken(props: PaginaProps) {
                 ))}
               </nav>
             ) : null}
-            {weergave === 'beheren' ? null : laag !== 'clubcomputer' ? <Bladeren k={k} vandaag={vandaag} /> : <p className="ptd-label">{dagLang(vandaag)}</p>}
+            {weergave === 'beheren' ? null : laag !== 'clubcomputer' ? <Bladeren k={k} vandaag={vandaag} /> : <p className="ptd-label">{weergave === 'week' ? weekTitel(vandaag) : dagLang(vandaag)}</p>}
           </div>
           {nacht && dag === vandaag ? <p className="ptd-hint" role="status">Dit is nog de lijst van {dagLang(vandaag)}. Om 04:00 begint de nieuwe dag.</p> : null}
           <VestigingTaken admin={admin} userId={userId} vestiging={vestiging} weergave={weergave} dag={dag} vandaag={vandaag} laag={laag} eigenId={eigenMedewerker(sessie)} eigenNaam={toegang.naam} />

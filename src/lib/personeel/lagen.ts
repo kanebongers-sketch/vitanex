@@ -74,7 +74,7 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
       regio: 'Per vestiging hoeveel er deze week gedaan is, en de takenlijsten beheren.',
       clubmanager: 'Taken en poetsrooster van de eigen vestiging: afvinken, terugkijken en beheren.',
       trainer: 'Taken van de eigen club afvinken.',
-      clubcomputer: 'Taken van vandaag afvinken met je naam.',
+      clubcomputer: 'Taken en poetsrooster van vandaag en deze week, afvinken met je naam.',
     },
   },
   notities: {

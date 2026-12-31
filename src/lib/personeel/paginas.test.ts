@@ -122,6 +122,24 @@ describe('gegevens van een andere club opvragen', () => {
       DATA.pa_diensten = eerder
     }
   })
+  it('elke laag ziet het poetsrooster als weekoverzicht', async () => {
+    const eerder = DATA.pa_taken
+    DATA.pa_taken = [{ id: 'poets', vestiging: 'someren', titel: 'POETSTAAK', soort: 'poets', dagen: [], min_per_week: 3, actief: true }]
+    try {
+      for (const als of ['regio', 'clubmanager', 'trainer', 'clubcomputer'] as const) {
+        const kolommen = (html: string) => html.match(/class="pa-dagkop"/g)?.length
+        const week = await toon('taken', 'someren', { als, weergave: 'week' })
+        expect(week, als).toMatch(/Poetsrooster<\/h2>/)
+        expect(week, als).toContain('POETSTAAK')
+        expect(kolommen(week), als).toBe(7)
+        const dag = await toon('taken', 'someren', { als })
+        expect(kolommen(dag), als).toBe(1)
+        expect(dag, als).toContain('weergave=week')
+      }
+    } finally {
+      DATA.pa_taken = eerder
+    }
+  })
   it('zonder club gaat een clubmanager naar de eigen club', async () => {
     await expect(toon('taken', undefined, { als: 'clubmanager' })).rejects.toThrow('NAAR /testomgeving/someren/taken')
   })
