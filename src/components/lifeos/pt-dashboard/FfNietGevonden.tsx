@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { FfLogo } from '@/components/lifeos/pt-dashboard/FfLogo'
+import { BeheerderTerug } from '@/components/lifeos/pt-dashboard/BeheerderTerug'
 import { FfMaker } from '@/components/lifeos/pt-dashboard/FfMaker'
 import { barlow, inter } from '@/app/fonts/fit-factory'
 
@@ -9,6 +10,7 @@ import { barlow, inter } from '@/app/fonts/fit-factory'
 export function FfNietGevonden() {
   return (
     <main className={`lifeos-root ff ${barlow.variable} ${inter.variable}`}>
+      <BeheerderTerug />
       <header className="ff-balk">
         <FfLogo prioriteit />
       </header>
