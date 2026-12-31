@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { UrenDienst } from './rooster-opslag'
-import { exportRegels, gewerktMin, inStukken, naarCsv, periodeVan, schuif, teruggestuurd, urenStand, urenVast } from './uren'
+import { deadlineVan, exportRegels, gewerktMin, magDoorgeven, inStukken, naarCsv, periodeVan, schuif, urenStand, urenVast } from './uren'
 
 const d = (x: Partial<UrenDienst>): UrenDienst => ({
   id: 'd', vestiging: 'someren', datum: '2026-12-22', begin: '09:00', eind: '17:00', medewerkerId: 'm1', status: 'gepland', uursoort: 'werk',
-  notitie: null, demo: false, gewerktBegin: null, gewerktEind: null, pauzeMin: 0, uurStatus: 'gepland', urenOpmerking: null, goedgekeurdDoor: null, ...x,
+  notitie: null, demo: false, gewerktBegin: null, gewerktEind: null, pauzeMin: 0, uurStatus: 'gepland', urenOpmerking: null, ...x,
 })
 
 describe('periodeVan', () => {
@@ -17,6 +17,22 @@ describe('periodeVan', () => {
   })
 })
 
+describe('doorgeven voor de 16e', () => {
+  const periode = periodeVan('2027-01-18')
+  it('de deadline is de 16e van de maand waarin de periode afloopt', () => {
+    expect(deadlineVan(periode)).toBe('2027-01-16')
+    expect(deadlineVan(periodeVan('2026-12-20'))).toBe('2026-12-16')
+  })
+  it('vanaf een week ervoor kan de hele periode, daarvoor alleen wat begonnen is', () => {
+    const straks = { datum: '2027-01-18', begin: '08:00' }
+    expect(magDoorgeven(straks, new Date('2027-01-08T12:00:00Z'))).toBe(false)
+    expect(magDoorgeven(straks, new Date('2027-01-09T12:00:00Z'))).toBe(true)
+    expect(magDoorgeven({ datum: '2027-01-08', begin: '08:00' }, new Date('2027-01-08T12:00:00Z'))).toBe(true)
+    // De volgende periode hoort nog niet bij deze deadline.
+    expect(magDoorgeven({ datum: '2027-01-21', begin: '08:00' }, new Date('2027-01-16T12:00:00Z'))).toBe(false)
+  })
+})
+
 describe('gewerktMin', () => {
   it('neemt de doorgegeven tijd min pauze, anders de planning', () => {
     expect(gewerktMin(d({}))).toBe(480)
@@ -25,21 +41,21 @@ describe('gewerktMin', () => {
 })
 
 describe('urenStand', () => {
-  it('telt per status en wat te laat is', () => {
+  it('telt per status en de doorgegeven uren', () => {
     const s = urenStand([
       d({ id: '1', datum: '2026-12-22' }),
       d({ id: '2', datum: '2026-12-30' }),
       d({ id: '3', uurStatus: 'doorgegeven', gewerktBegin: '09:00', gewerktEind: '13:00' }),
       d({ id: '4', medewerkerId: null }),
       d({ id: '5', uursoort: 'ziek' }),
-    ], '2026-12-29')
-    expect(s).toEqual([{ medewerkerId: 'm1', gepland: 2, doorgegeven: 1, goedgekeurd: 0, verwerkt: 0, minuten: 240, teLaat: 1 }])
+    ])
+    expect(s).toEqual([{ medewerkerId: 'm1', gepland: 2, doorgegeven: 1, verwerkt: 0, minuten: 240 }])
   })
 })
 
 describe('export', () => {
-  it('neemt alleen goedgekeurde uren en schrijft veilige CSV', () => {
-    const r = exportRegels([d({ uurStatus: 'goedgekeurd', urenOpmerking: 'later; weg' }), d({ id: 'x' })], () => 'Test')
+  it('neemt alleen doorgegeven uren en schrijft veilige CSV', () => {
+    const r = exportRegels([d({ uurStatus: 'doorgegeven', urenOpmerking: 'later; weg' }), d({ id: 'x' })], () => 'Test')
     expect(r).toHaveLength(2)
     expect(r[1][6]).toBe('8,00')
     expect(naarCsv(r).split('\r\n')[1]).toContain('"later; weg"')
@@ -54,14 +70,9 @@ describe('formules in de export', () => {
   })
 })
 
-describe('vast en teruggestuurd', () => {
-  it('goedgekeurd en verwerkt liggen vast', () => {
-    expect((['gepland', 'doorgegeven', 'goedgekeurd', 'verwerkt'] as const).map((uurStatus) => urenVast({ uurStatus }))).toEqual([false, false, true, true])
-  })
-  it('teruggestuurd is gepland met gewerkte tijden en een reden', () => {
-    expect(teruggestuurd(d({ gewerktBegin: '09:00', urenOpmerking: 'Pauze vergeten' }))).toBe('Pauze vergeten')
-    expect(teruggestuurd(d({ urenOpmerking: 'los' }))).toBeNull()
-    expect(teruggestuurd(d({ uurStatus: 'doorgegeven', gewerktBegin: '09:00', urenOpmerking: 'x' }))).toBeNull()
+describe('vast', () => {
+  it('alleen verwerkt ligt vast', () => {
+    expect((['gepland', 'doorgegeven', 'verwerkt'] as const).map((uurStatus) => urenVast({ uurStatus }))).toEqual([false, false, true])
   })
   it('knipt een lange lijst zonder iets te missen', () => {
     const lijst = Array.from({ length: 1201 }, (_, i) => i)

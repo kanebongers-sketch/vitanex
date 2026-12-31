@@ -64,8 +64,8 @@ const OP_BUDEL: [string, string, Record<string, unknown>][] = [
   ['rooster', 'kopieerWeek', { maandag: '2026-11-30', vestiging: 'budel' }], ['rooster', 'notitie', { vestiging: 'budel', datum: '2026-12-01', tekst: 'x' }],
   ['rooster', 'notitieWeg', { id: B.mededeling }], ['rooster', 'ruilAanbieden', { dienstId: B.dienst, medewerkerId: B.trainer }],
   ['rooster', 'ruilOvernemen', { id: B.ruil, medewerkerId: S.trainer }], ['rooster', 'ruilBeslis', { id: B.ruil, goed: false }], ['rooster', 'ruilIntrekken', { id: B.ruil }],
-  ['uren', 'doorgeven', { id: B.dienst, begin: '08:00', eind: '12:00', pauzeMin: 0 }], ['uren', 'goedkeuren', { ids: [B.dienst] }], ['uren', 'goedkeuren', { ids: [S.dienst, B.dienst] }],
-  ['uren', 'terugsturen', { id: B.dienst, reden: 'x' }], ['uren', 'terug', { id: B.dienst }], ['uren', 'verwerkt', { ids: [B.dienst] }],
+  ['uren', 'doorgeven', { id: B.dienst, begin: '08:00', eind: '12:00', pauzeMin: 0 }], 
+  ['uren', 'terug', { id: B.dienst }], ['uren', 'verwerkt', { ids: [B.dienst] }],
   ['afwezig', 'melden', { medewerkerId: B.trainer, soort: 'verlof', van: '2026-12-01', tot: '2026-12-02' }], ['afwezig', 'beter', { id: B.afwezig, datum: '2026-12-02' }], ['afwezig', 'beslis', { id: B.afwezig, goed: true }],
   ['afwezig', 'intrekken', { id: B.afwezig }], ['afwezig', 'annuleer', { id: B.afwezig }], ['afwezig', 'ziekWeg', { id: B.afwezig }],
   ['team', 'nieuw', lid(['budel'])], ['team', 'nieuw', lid(['someren', 'budel'])], ['team', 'wijzig', { id: B.trainer, ...lid(['someren']) }], ['team', 'wijzig', { id: S.trainer, ...lid(['someren', 'budel']) }],
@@ -166,13 +166,13 @@ describe('binnen de eigen club', () => {
     expect(JSON.stringify(uit)).not.toMatch(/ziek|verlof/)
   })
   it('een trainer plant, keurt en beheert niets', async () => {
-    for (const [o, a, b] of [['rooster', 'nieuw', dienst('someren', null)], ['uren', 'goedkeuren', { ids: [S.dienst] }], ['team', 'nieuw', lid(['someren'])], ['afwezig', 'beslis', { id: S.afwezig, goed: true }], ['taken', 'weg', { id: S.taak }], ['clubzaken', 'nieuw', zaak('someren')]] as const) {
+    for (const [o, a, b] of [['rooster', 'nieuw', dienst('someren', null)], ['uren', 'verwerkt', { ids: [S.dienst] }], ['team', 'nieuw', lid(['someren'])], ['afwezig', 'beslis', { id: S.afwezig, goed: true }], ['taken', 'weg', { id: S.taak }], ['clubzaken', 'nieuw', zaak('someren')]] as const) {
       expect((await doe(trainer, o, a, b)).uit, `${o} ${a}`).toBeNull()
     }
   })
   it('de clubmanager werkt in de eigen club', async () => {
     expect((await doe(m, 'rooster', 'nieuw', dienst('someren', S.trainer))).uit?.ok).toBe(true)
-    expect((await doe(m, 'uren', 'goedkeuren', { ids: [S.dienst] })).uit?.ok).toBe(true)
+    expect((await doe(m, 'uren', 'doorgeven', { id: S.dienst, begin: '06:00', eind: '08:00', pauzeMin: 0 })).uit?.ok).toBe(true)
     expect((await doe(m, 'team', 'nieuw', lid(['someren']))).uit?.ok).toBe(true)
     expect((await doe(m, 'team', 'wijzig', { id: S.trainer, ...lid(['someren']) })).uit?.ok).toBe(true)
     expect((await doe(m, 'taken', 'nieuw', taak('someren'))).uit?.ok).toBe(true)
@@ -190,7 +190,7 @@ describe('binnen de eigen club', () => {
     expect((await doe(s, 'clubzaken', 'status', { id: B.zaak, status: 'klaar' })).uit?.ok).toBe(true)
   })
   it('de regiomanager kan overal bij', async () => {
-    expect((await doe(testSessie('regio'), 'uren', 'goedkeuren', { ids: [B.dienst, S.dienst] })).uit?.ok).toBe(true)
+    expect((await doe(testSessie('regio'), 'uren', 'doorgeven', { id: B.dienst, begin: '06:00', eind: '08:00', pauzeMin: 0 })).uit?.ok).toBe(true)
   })
 })
 

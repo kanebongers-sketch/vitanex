@@ -1,9 +1,11 @@
 // ─── Personeelsapp: uren (puur) ─────────────────────────────────────────────
 // Periode van de 21e tot en met de 20e (zoals de PT-uren), gewerkte minuten per
-// dienst en de stand per medewerker: gepland, doorgegeven, goedgekeurd, verwerkt.
+// dienst en de stand per medewerker: gepland, doorgegeven, verwerkt. Niemand hoeft
+// uren goed te keuren (besluit Kane 31-12-2026, "niet dubbel checken"): wat iemand
+// uiterlijk de 16e doorgeeft, gaat zo naar de administratie.
 
 import type { UrenDienst } from './rooster-opslag'
-import { plusDagen, tijdNaarMinuten } from './tijd'
+import { isBegonnen, nlDelen, plusDagen, tijdNaarMinuten } from './tijd'
 
 export interface UrenPeriode {
   /** Eerste dag (de 21e). */
@@ -38,6 +40,17 @@ export function periodeLabel(p: UrenPeriode): string {
 /** De dag na de periode (voor een query met `lt`). */
 export const periodeEind = (p: UrenPeriode): string => plusDagen(p.tot, 1)
 
+/** Uiterlijk dan geeft iedereen de uren van de periode door: de 16e, zoals bij de PT-uren. */
+export const deadlineVan = (p: UrenPeriode): string => `${p.tot.slice(0, 8)}16`
+
+/** Zo lang voor de deadline kun je de hele periode doorgeven, ook de dagen die nog komen. */
+const VOORAF_DAGEN = 7
+
+/** Kun je de uren van deze dienst nu doorgeven? Zodra hij begonnen is, en vanaf een week voor de deadline de hele periode. */
+export function magDoorgeven(d: { datum: string; begin: string }, nu: Date): boolean {
+  return isBegonnen(d, nu) || nlDelen(nu).datum >= plusDagen(deadlineVan(periodeVan(d.datum)), -VOORAF_DAGEN)
+}
+
 /** Gewerkte minuten: doorgegeven tijden min pauze, anders de geplande tijd. */
 export function gewerktMin(d: Pick<UrenDienst, 'begin' | 'eind' | 'gewerktBegin' | 'gewerktEind' | 'pauzeMin'>): number {
   const b = d.gewerktBegin ?? d.begin
@@ -45,18 +58,9 @@ export function gewerktMin(d: Pick<UrenDienst, 'begin' | 'eind' | 'gewerktBegin'
   return Math.max(0, tijdNaarMinuten(e) - tijdNaarMinuten(b) - (d.gewerktBegin ? d.pauzeMin : 0))
 }
 
-/** Goedgekeurde of verwerkte uren liggen vast: de dienst wijzigt of verdwijnt dan niet meer. */
+/** Verwerkte uren liggen vast: de dienst wijzigt of verdwijnt dan niet meer. */
 export function urenVast(d: { uurStatus: UrenDienst['uurStatus'] }): boolean {
-  return d.uurStatus === 'goedgekeurd' || d.uurStatus === 'verwerkt'
-}
-
-/**
- * De reden waarom de leiding uren terugstuurde, of null. Terugsturen zet de
- * dienst op gepland, laat de doorgegeven tijden staan en zet de reden in de
- * opmerking; een dienst die gewoon gepland is heeft geen gewerkte tijden.
- */
-export function teruggestuurd(d: Pick<UrenDienst, 'uurStatus' | 'gewerktBegin' | 'urenOpmerking'>): string | null {
-  return d.uurStatus === 'gepland' && d.gewerktBegin ? d.urenOpmerking : null
+  return d.uurStatus === 'verwerkt'
 }
 
 /** Een lange lijst in stukken: een verzoek is begrensd. */
@@ -68,33 +72,29 @@ export interface UrenStand {
   medewerkerId: string
   gepland: number
   doorgegeven: number
-  goedgekeurd: number
   verwerkt: number
-  /** Minuten (doorgegeven, goedgekeurd en verwerkt samen). */
+  /** Minuten (doorgegeven en verwerkt samen). */
   minuten: number
-  /** Diensten in het verleden die nog niet zijn doorgegeven. */
-  teLaat: number
 }
 
 /** Stand per medewerker; alleen werkdiensten met een medewerker tellen. */
-export function urenStand(diensten: readonly UrenDienst[], vandaag: string): UrenStand[] {
+export function urenStand(diensten: readonly UrenDienst[]): UrenStand[] {
   const per = new Map<string, UrenStand>()
   for (const d of diensten) {
     if (!d.medewerkerId || d.uursoort !== 'werk') continue
-    const s = per.get(d.medewerkerId) ?? { medewerkerId: d.medewerkerId, gepland: 0, doorgegeven: 0, goedgekeurd: 0, verwerkt: 0, minuten: 0, teLaat: 0 }
+    const s = per.get(d.medewerkerId) ?? { medewerkerId: d.medewerkerId, gepland: 0, doorgegeven: 0, verwerkt: 0, minuten: 0 }
     s[d.uurStatus] += 1
     if (d.uurStatus !== 'gepland') s.minuten += gewerktMin(d)
-    else if (d.datum < vandaag) s.teLaat += 1
     per.set(d.medewerkerId, s)
   }
   return [...per.values()]
 }
 
-/** Regels voor de export naar de administratie (alleen goedgekeurd en verwerkt). */
+/** Regels voor de export naar de administratie (alleen doorgegeven en verwerkt). */
 export function exportRegels(diensten: readonly UrenDienst[], naam: (id: string) => string): string[][] {
   const kop = ['Medewerker', 'Vestiging', 'Datum', 'Begin', 'Eind', 'Pauze (min)', 'Uren', 'Status', 'Opmerking']
   const regels = diensten
-    .filter((d) => d.medewerkerId && d.uursoort === 'werk' && (d.uurStatus === 'goedgekeurd' || d.uurStatus === 'verwerkt'))
+    .filter((d) => d.medewerkerId && d.uursoort === 'werk' && d.uurStatus !== 'gepland')
     .sort((a, b) => naam(a.medewerkerId as string).localeCompare(naam(b.medewerkerId as string)) || a.datum.localeCompare(b.datum))
     .map((d) => [
       naam(d.medewerkerId as string), d.vestiging, d.datum, d.gewerktBegin ?? d.begin, d.gewerktEind ?? d.eind,

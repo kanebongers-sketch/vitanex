@@ -10,6 +10,9 @@ import { nu, type Context } from './kern'
 export const LEESFOUT = 'Controleren is niet gelukt. Er is niets gewijzigd, probeer het opnieuw.'
 export const INTUSSEN = 'Deze dienst is intussen gewijzigd. Vernieuw de pagina en probeer het opnieuw.'
 
+/** De gewerkte tijden horen niet meer bij deze dienst: terug naar gepland. */
+export const ZONDER_UREN = { uur_status: 'gepland', gewerkt_begin: null, gewerkt_eind: null, pauze_min: 0, uren_opmerking: null }
+
 /** De dienst zoals hij nu in de database staat; null = er niet, 'fout' = lezen mislukt. */
 export async function leesDienstRij(c: Context, id: string): Promise<UrenDienst | null | 'fout'> {
   const { data, error } = await c.admin.from('pa_diensten').select(DIENST_KOLOMMEN).eq('user_id', c.userId).eq('id', id).maybeSingle()
@@ -19,10 +22,7 @@ export async function leesDienstRij(c: Context, id: string): Promise<UrenDienst 
 
 /** Waarom deze dienst vastligt, of null als wijzigen mag. */
 export function vastTekst(d: Pick<UrenDienst, 'uurStatus'>): string | null {
-  if (!urenVast(d)) return null
-  return d.uurStatus === 'verwerkt'
-    ? 'De uren van deze dienst zijn al verwerkt. Laat de regiomanager ze eerst terugzetten bij Uren.'
-    : 'De uren van deze dienst zijn al goedgekeurd. Zet ze eerst terug bij Uren.'
+  return urenVast(d) ? 'De uren van deze dienst zijn al verwerkt. Laat de regiomanager ze eerst terugzetten bij Uren.' : null
 }
 
 /** Werkt deze persoon in een eigen club? Van een invaller uit een andere club zeggen we nooit dat die ziek is. */

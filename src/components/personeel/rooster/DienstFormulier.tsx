@@ -25,13 +25,13 @@ interface Props {
   datum: string
   /** Begintijd vooraf (klik in de agenda). */
   begin?: string
-  dienst?: { id: string; vestiging: Vestiging; datum: string; begin: string; eind: string; medewerkerId: string | null; notitie: string | null; uurStatus: 'gepland' | 'doorgegeven' | 'goedgekeurd' | 'verwerkt' }
+  dienst?: { id: string; vestiging: Vestiging; datum: string; begin: string; eind: string; medewerkerId: string | null; notitie: string | null; uurStatus: 'gepland' | 'doorgegeven' | 'verwerkt' }
   /** De pagina Uren, om vaste uren eerst terug te zetten. */
   urenHref: string
 }
 
 export function DienstFormulier({ medewerkers, terug, vestiging, datum, begin, dienst, urenHref }: Props) {
-  const vast = dienst?.uurStatus === 'goedgekeurd' || dienst?.uurStatus === 'verwerkt'
+  const vast = dienst?.uurStatus === 'verwerkt'
   // Na een klik in de agenda: standaard 4 uur, hooguit tot 23:00.
   const eindStandaard = begin ? minutenNaarTijd(Math.min(23 * 60, tijdNaarMinuten(begin) + 240)) : '14:00'
   const router = useRouter()
@@ -65,7 +65,7 @@ export function DienstFormulier({ medewerkers, terug, vestiging, datum, begin, d
     <form className="ptd-form pa-paneel" onSubmit={(e) => void opslaan(e)} aria-labelledby="pa-dienst-kop">
       <h2 id="pa-dienst-kop">{dienst ? 'Dienst wijzigen' : 'Dienst toevoegen'}</h2>
       {vast ? (
-        <p className="ptd-hint">De uren van deze dienst zijn al {dienst?.uurStatus}, daarom ligt de dienst vast. Klopt er iets niet, zet de uren dan eerst terug bij <Link href={urenHref}>Uren</Link>.</p>
+        <p className="ptd-hint">De uren van deze dienst zijn al verwerkt, daarom ligt de dienst vast. Klopt er iets niet, dan zet de regiomanager de uren eerst terug bij <Link href={urenHref}>Uren</Link>.</p>
       ) : dienst?.uurStatus === 'doorgegeven' ? (
         <p className="ptd-hint">Voor deze dienst zijn al uren doorgegeven. Wijzig je de medewerker, dag of tijd, dan moeten die opnieuw.</p>
       ) : null}

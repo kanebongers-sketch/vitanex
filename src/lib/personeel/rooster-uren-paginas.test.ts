@@ -40,17 +40,17 @@ const u = { user_id: 'u' }
 const mens = (id: string, naam: string, o: Rij = {}): Rij => ({ ...u, id, naam, laag: 'trainer', vestigingen: ['someren'], actief: true, ...o })
 const dienst = (id: string, datum: string, medewerker_id: string | null, o: Rij = {}): Rij => ({
   ...u, id, vestiging: 'someren', datum, begin: '08:00:00', eind: '12:00:00', medewerker_id, soort: 'werk', notitie: null,
-  uur_status: 'gepland', gewerkt_begin: null, gewerkt_eind: null, pauze_min: 0, uren_opmerking: null, goedgekeurd_door: null, ...o,
+  uur_status: 'gepland', gewerkt_begin: null, gewerkt_eind: null, pauze_min: 0, uren_opmerking: null, ...o,
 })
 const DATA = (): Tabellen => ({
   pa_medewerkers: [mens('an', 'Anna'), mens('bo', 'Bram', { telefoon: null }), mens('oud', 'Olga', { actief: false }), mens('ma', 'Mieke', { laag: 'clubmanager', telefoon: '0600000000' })],
   pa_diensten: [
     dienst('d1', '2027-01-08', 'an', { uur_status: 'doorgegeven', gewerkt_begin: '08:00', gewerkt_eind: '13:00' }),
-    dienst('d2', '2027-01-07', 'an', { uur_status: 'goedgekeurd', gewerkt_begin: '08:00', gewerkt_eind: '12:00', goedgekeurd_door: 'Mieke' }),
+    dienst('d2', '2027-01-07', 'an', { uur_status: 'doorgegeven', gewerkt_begin: '08:00', gewerkt_eind: '12:00' }),
     dienst('d3', '2027-01-06', 'oud', { uur_status: 'verwerkt' }),
-    dienst('d4', '2027-01-05', 'an', { gewerkt_begin: '08:00', gewerkt_eind: '12:00', uren_opmerking: 'Pauze vergeten' }),
+    dienst('d4', '2027-01-05', 'an'),
     dienst('d5', '2027-01-13', 'an'), dienst('d6', '2027-01-14', 'an'), dienst('d7', '2027-01-15', 'bo'), dienst('d8', '2027-01-16', null),
-    dienst('d9', '2027-01-11', 'an', { uur_status: 'goedgekeurd' }),
+    dienst('d9', '2027-01-11', 'an', { uur_status: 'verwerkt' }),
   ],
   pa_rooster_notities: [{ ...u, id: 'n1', vestiging: 'someren', datum: '2027-01-12', van: null, tot: null, soort: 'mededeling', medewerker_id: null, tekst: 'Onderhoud apparaten' }],
   pa_ruilverzoeken: [
@@ -95,7 +95,7 @@ describe('rooster', () => {
     for (const x of ['Bram zoekt iemand', 'Mededelingen deze week', 'Verwijderen', 'Week kopiëren', 'Bekijken']) expect(html).toContain(x)
     expect(html).not.toContain('RUG')
   })
-  it('een dienst met goedgekeurde uren opent zonder opslaan of verwijderen', async () => {
+  it('een dienst met verwerkte uren opent zonder opslaan of verwijderen', async () => {
     const vast = await toon('rooster', MANAGER, { dienst: 'd9' })
     expect(vast).toContain('ligt de dienst vast')
     expect(vast).not.toContain('Opslaan')
@@ -109,25 +109,30 @@ describe('rooster', () => {
 })
 
 describe('uren', () => {
-  it('trainer: teruggestuurd met reden, goedgekeurd alleen lezen, geen formulier voor straks', async () => {
+  it('trainer: doorgeven is klaar, ook voor de dagen tot en met de 20e; verwerkt alleen lezen', async () => {
     const html = await toon('uren', TRAINER)
-    expect(html).toContain('Pauze vergeten. Pas de tijden aan')
-    expect(html).toContain('Nog niet geweest')
-    // Alleen d1 (doorgegeven) en d4 (teruggestuurd) hebben een formulier.
-    expect(html.match(/name="begin"/g)).toHaveLength(2)
-    expect(html).not.toContain('Terugsturen')
+    for (const x of ['uiterlijk za 16 jan', 'Nog doorgeven', 'Doorgegeven', 'Verwerkt']) expect(html).toContain(x)
+    // d1, d2, d4, d5 en d6; d9 is verwerkt.
+    expect(html.match(/name="begin"/g)).toHaveLength(5)
+    expect(html).not.toMatch(/goedkeur|goedgekeurd|terugsturen/i)
   })
-  it('clubmanager: corrigeren, terugsturen en invoeren namens iemand; oud-medewerker met naam', async () => {
+  it('clubmanager: wie nog moet en namens iemand invoeren, zonder goedkeuren of geplande tijden', async () => {
     const html = await toon('uren', MANAGER)
-    for (const x of ['Corrigeren', 'Terugsturen', 'Namens iemand invoeren', 'Olga', 'Goedkeuring terugdraaien']) expect(html).toContain(x)
-    for (const x of ['Onbekend', 'Exporteren', 'Terug naar goedgekeurd']) expect(html).not.toContain(x)
+    for (const x of ['Per medewerker', 'Compleet', 'Verbeteren', 'Namens iemand invoeren', 'Olga']) expect(html).toContain(x)
+    for (const x of ['Onbekend', 'Exporteren', 'Terugzetten']) expect(html).not.toContain(x)
+    expect(html).not.toMatch(/goedkeur|goedgekeurd|terugsturen|gepland \d/i)
   })
   it('regio: exporteren blijft als alles verwerkt is', async () => {
     WIE.t.pa_diensten = WIE.t.pa_diensten.filter((d) => d.id === 'd3')
     const html = await toon('uren', REGIO)
     expect(html).toContain('Exporteren')
-    expect(html).toContain('Terug naar goedgekeurd')
+    expect(html).toContain('Terugzetten')
     expect(html).not.toContain('Markeer als verwerkt')
+  })
+  it('na de 16e staat wat ontbreekt op te laat', async () => {
+    vi.setSystemTime(new Date('2027-01-17T11:00:00Z'))
+    expect(await toon('uren', MANAGER)).toContain('Te laat, nog')
+    expect(await toon('uren', TRAINER)).toContain('Te laat, geef nu door')
   })
 })
 

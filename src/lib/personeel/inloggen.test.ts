@@ -151,11 +151,11 @@ describe('van uitnodiging tot ingelogd', () => {
     expect((await doe(testSessie('regio'), 'beheer', { actie: 'uitnodigen', id: TRAINER }))?.ok).toBe(false)
     vi.unstubAllEnvs()
   })
-  it('uit dienst: gewerkte diensten blijven op naam, komende worden open', async () => {
+  it('uit dienst: begonnen diensten blijven op naam, komende worden open, ook met vooraf doorgegeven uren', async () => {
     const d = { user_id: 'u', vestiging: 'someren', medewerker_id: TRAINER, soort: 'werk', uur_status: 'gepland', begin: '08:00', eind: '12:00', gewerkt_begin: null }
-    db.pa_diensten = [{ ...d, id: 'a', datum: '2099-01-01' }, { ...d, id: 'b', datum: '2099-01-02', gewerkt_begin: '08:00', gewerkt_eind: '12:00' }, { ...d, id: 'c', datum: new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' }), begin: '00:00', eind: '23:59' }]
+    db.pa_diensten = [{ ...d, id: 'a', datum: '2099-01-01' }, { ...d, id: 'b', datum: '2099-01-02', uur_status: 'doorgegeven', gewerkt_begin: '08:00', gewerkt_eind: '12:00' }, { ...d, id: 'c', datum: new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' }), begin: '00:00', eind: '23:59' }]
     expect((await voerUit({ admin, userId: 'u', sessie: testSessie('regio'), door: 'x' }, 'team', { actie: 'uitDienst', id: TRAINER }))?.ok).toBe(true)
-    expect(db.pa_diensten.map((x) => x.medewerker_id)).toEqual([null, TRAINER, TRAINER])
+    expect(db.pa_diensten.map((x) => x.medewerker_id)).toEqual([null, null, TRAINER])
   })
   it('een link werkt een keer, verloopt, en een nieuwe maakt de oude ongeldig', async () => {
     const a = await accountVoor(admin, 'u', { medewerkerId: TRAINER })

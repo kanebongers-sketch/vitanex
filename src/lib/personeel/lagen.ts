@@ -58,12 +58,12 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
   },
   uren: {
     titel: 'Uren',
-    kort: 'Gewerkte uren doorgeven en goedkeuren.',
+    kort: 'Gewerkte uren doorgeven, uiterlijk de 16e.',
     bron: 'Uren uit het rooster, per periode van de 21e tot en met de 20e',
     perLaag: {
-      regio: 'Uren van iedereen per periode, goedkeuren, exporteren voor de administratie en als verwerkt markeren.',
-      clubmanager: 'Uren van de eigen vestiging controleren en goedkeuren.',
-      trainer: 'Eigen uren doorgeven per periode (21e tot en met de 20e).',
+      regio: 'Uren van iedereen per periode, exporteren voor de administratie en als verwerkt markeren.',
+      clubmanager: 'Zien wie de uren van de eigen vestiging al heeft doorgegeven, en namens iemand invoeren.',
+      trainer: 'Eigen uren van de 21e tot en met de 20e doorgeven, uiterlijk de 16e.',
     },
   },
   taken: {

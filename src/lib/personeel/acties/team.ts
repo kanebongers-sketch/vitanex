@@ -8,21 +8,21 @@ import { stuurAdresMelding } from '../inlog-mail'
 import { isBegonnen } from '../tijd'
 import { inStukken } from '../uren'
 import { DIENST_KOLOMMEN, dienstUit } from '../rooster-opslag'
-import { vervalRuilen } from './dienst'
+import { ZONDER_UREN, vervalRuilen } from './dienst'
 import { MISLUKT, nee, nu, ok, type Context, type Handler } from './kern'
 
 /** Een dubbel e-mailadres (de inlognaam) krijgt een eigen melding; een club hoort niet wie er elders werkt. */
 const reden = (c: Context, e: { code?: string }): string =>
   e.code !== '23505' ? MISLUKT : c.sessie.laag === 'regio' ? 'Iemand anders heeft dit e-mailadres al.' : 'Dit e-mailadres kan niet. Controleer het of vraag de regiomanager.'
 
-/** De geplande diensten die nog moeten beginnen; wat al begonnen of gewerkt is blijft op naam voor de uren. */
+/** De geplande diensten die nog moeten beginnen; ook met uren die vooraf zijn doorgegeven. Wat al begonnen is blijft op naam voor de uren. */
 async function openToekomst(c: Context, medewerkerId: string): Promise<boolean> {
   const { data, error } = await c.admin.from('pa_diensten').select(DIENST_KOLOMMEN)
-    .eq('user_id', c.userId).eq('medewerker_id', medewerkerId).gte('datum', dagSleutelNl(new Date())).eq('uur_status', 'gepland').is('gewerkt_begin', null)
+    .eq('user_id', c.userId).eq('medewerker_id', medewerkerId).gte('datum', dagSleutelNl(new Date())).neq('uur_status', 'verwerkt')
   if (error) return false
   const ids = ((data ?? []) as unknown as Record<string, unknown>[]).flatMap((r) => dienstUit(r) ?? []).filter((d) => !isBegonnen(d, new Date())).map((d) => d.id)
   for (const stuk of inStukken(ids, 100)) {
-    const { error: f } = await c.admin.from('pa_diensten').update({ medewerker_id: null, bijgewerkt_op: nu() }).eq('user_id', c.userId).in('id', stuk).eq('uur_status', 'gepland')
+    const { error: f } = await c.admin.from('pa_diensten').update({ medewerker_id: null, ...ZONDER_UREN, bijgewerkt_op: nu() }).eq('user_id', c.userId).in('id', stuk).neq('uur_status', 'verwerkt')
     if (f) return false
   }
   await vervalRuilen(c, ids)

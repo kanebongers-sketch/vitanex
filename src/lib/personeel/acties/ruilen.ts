@@ -6,7 +6,7 @@
 import { isId } from '../invoer'
 import type { UrenDienst } from '../rooster-opslag'
 import { ruilUit, ruilbaar, type Ruil } from '../ruil-opslag'
-import { LEESFOUT, bezetFout, leesDienstRij, vervalRuilen } from './dienst'
+import { LEESFOUT, ZONDER_UREN, bezetFout, leesDienstRij, vervalRuilen } from './dienst'
 import { MISLUKT, medewerkerBestaat, nee, nu, ok, type Context, type Handler } from './kern'
 
 const VERVALLEN = 'Deze ruil is vervallen: de dienst is gewijzigd, al begonnen of niet meer van deze persoon.'
@@ -32,8 +32,8 @@ async function zet(c: Context, id: string, was: readonly Ruil['status'][], naar:
 
 /** De dienst overzetten; het verzoek is dan al geclaimd en gaat terug als het niet lukt. */
 async function zetOver(c: Context, r: Ruil, naar: string): Promise<string | null> {
-  const { data, error } = await c.admin.from('pa_diensten').update({ medewerker_id: naar, bijgewerkt_op: nu() })
-    .eq('user_id', c.userId).eq('id', r.dienstId).eq('medewerker_id', r.van).eq('uur_status', 'gepland').select('id')
+  const { data, error } = await c.admin.from('pa_diensten').update({ medewerker_id: naar, ...ZONDER_UREN, bijgewerkt_op: nu() })
+    .eq('user_id', c.userId).eq('id', r.dienstId).eq('medewerker_id', r.van).neq('uur_status', 'verwerkt').select('id')
   if (!error && data?.length) return null
   const { error: terug } = await c.admin.from('pa_ruilverzoeken').update({ status: error ? 'overgenomen' : 'ingetrokken', bijgewerkt_op: nu() }).eq('user_id', c.userId).eq('id', r.id)
   if (terug) console.error('[personeel-ruilen] verzoek terugzetten mislukt', r.id)
@@ -47,7 +47,7 @@ export const ruilen: Record<string, Handler> = {
     const d = await leesDienstRij(c, b.dienstId)
     if (d === 'fout') return nee(LEESFOUT)
     if (!d || d.medewerkerId !== b.medewerkerId) return nee('Dit is niet jouw dienst.')
-    if (!ruilbaar(d, b.medewerkerId, new Date())) return nee('Deze dienst is al begonnen of heeft al uren. Ruilen kan niet meer.')
+    if (!ruilbaar(d, b.medewerkerId, new Date())) return nee('Deze dienst is al begonnen of verwerkt. Ruilen kan niet meer.')
     const { data, error: leesfout } = await c.admin.from('pa_ruilverzoeken').select('id, van_medewerker').eq('user_id', c.userId).eq('dienst_id', d.id).in('status', ['open', 'overgenomen'])
     if (leesfout) return nee(LEESFOUT)
     const lopend = (data ?? []) as { van_medewerker: string }[]

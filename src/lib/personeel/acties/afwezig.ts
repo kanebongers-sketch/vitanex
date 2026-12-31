@@ -5,21 +5,26 @@
 import { zichtbareVestigingen } from '../afscherming'
 import { laatsteZiektedag } from '../afwezig'
 import { isId, leesAfwezig, type AfwezigInvoer } from '../invoer'
-import { isDatum } from '../tijd'
-import { LEESFOUT, vervalRuilen } from './dienst'
+import { isDatum, nlDelen, plusDagen } from '../tijd'
+import { LEESFOUT, ZONDER_UREN, vervalRuilen } from './dienst'
 import { MISLUKT, medewerkerBestaat, nee, nu, ok, type Antwoord, type Context, type Handler } from './kern'
 
 /**
  * De geplande diensten van iemand openen, in elke club. Zonder `tot` alle
- * diensten vanaf `van`. Een teruggestuurde dienst (met gewerkte tijden) is echt
- * gedaan en blijft staan. Geeft het aantal in de eigen clubs, of null als het niet lukte.
+ * diensten vanaf `van`. Doorgegeven uren van vandaag of eerder zijn echt gewerkt
+ * en blijven staan; uren die vooraf zijn doorgegeven vervallen. Geeft het aantal
+ * in de eigen clubs, of null als het niet lukte.
  */
 async function openDiensten(c: Context, medewerkerId: string, van: string, tot: string | null): Promise<number | null> {
-  const q = c.admin.from('pa_diensten').update({ medewerker_id: null, bijgewerkt_op: nu() })
-    .eq('user_id', c.userId).eq('medewerker_id', medewerkerId).eq('soort', 'werk').eq('uur_status', 'gepland').is('gewerkt_begin', null).gte('datum', van)
-  const { data, error } = await (tot ? q.lte('datum', tot) : q).select('id, vestiging')
-  if (error || !data) return null
-  const rijen = data as { id: string; vestiging: string }[]
+  const zetOpen = (status: 'gepland' | 'doorgegeven', vanaf: string) => {
+    const q = c.admin.from('pa_diensten').update({ medewerker_id: null, ...ZONDER_UREN, bijgewerkt_op: nu() })
+      .eq('user_id', c.userId).eq('medewerker_id', medewerkerId).eq('soort', 'werk').eq('uur_status', status).gte('datum', vanaf)
+    return (tot ? q.lte('datum', tot) : q).select('id, vestiging')
+  }
+  const morgen = plusDagen(nlDelen(new Date()).datum, 1)
+  const gedaan = await Promise.all([zetOpen('gepland', van), zetOpen('doorgegeven', van > morgen ? van : morgen)])
+  if (gedaan.some((g) => g.error || !g.data)) return null
+  const rijen = gedaan.flatMap((g) => g.data as { id: string; vestiging: string }[])
   await vervalRuilen(c, rijen.map((d) => d.id))
   const eigen: readonly string[] = zichtbareVestigingen(c.sessie)
   return rijen.filter((d) => eigen.includes(d.vestiging)).length

@@ -53,12 +53,11 @@ export interface UrenDienst extends WeekDienst {
   gewerktBegin: string | null
   gewerktEind: string | null
   pauzeMin: number
-  uurStatus: 'gepland' | 'doorgegeven' | 'goedgekeurd' | 'verwerkt'
+  uurStatus: 'gepland' | 'doorgegeven' | 'verwerkt'
   urenOpmerking: string | null
-  goedgekeurdDoor: string | null
 }
 
-const UUR_STATUS = ['gepland', 'doorgegeven', 'goedgekeurd', 'verwerkt'] as const
+const UUR_STATUS = ['gepland', 'doorgegeven', 'verwerkt'] as const
 
 export function dienstUit(r: Rij): UrenDienst | null {
   const begin = normaliseerTijd(r.begin)
@@ -81,7 +80,6 @@ export function dienstUit(r: Rij): UrenDienst | null {
     pauzeMin: typeof r.pauze_min === 'number' ? r.pauze_min : 0,
     uurStatus: (UUR_STATUS as readonly string[]).includes(String(r.uur_status)) ? (r.uur_status as UrenDienst['uurStatus']) : 'gepland',
     urenOpmerking: tekstOfNull(r.uren_opmerking),
-    goedgekeurdDoor: tekstOfNull(r.goedgekeurd_door),
   }
 }
 
@@ -99,7 +97,7 @@ export function notitieUit(r: Rij): DagNotitie | null {
   }
 }
 
-export const DIENST_KOLOMMEN = 'id, vestiging, datum, begin, eind, medewerker_id, soort, notitie, gewerkt_begin, gewerkt_eind, pauze_min, uur_status, uren_opmerking, goedgekeurd_door'
+export const DIENST_KOLOMMEN = 'id, vestiging, datum, begin, eind, medewerker_id, soort, notitie, gewerkt_begin, gewerkt_eind, pauze_min, uur_status, uren_opmerking'
 
 /** Een vestiging, een lijst (de eigen clubs van iemand) of null = alle. */
 export type Waar = Vestiging | readonly Vestiging[] | null

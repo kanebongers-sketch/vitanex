@@ -169,9 +169,7 @@ export const REGELS: Readonly<Record<string, Readonly<Record<string, Regel>>>> =
   },
   uren: {
     doorgeven: { lagen: TEAM, eisen: [urenVanDienst] },
-    terugsturen: { lagen: LEIDING, eisen: [dienst] },
-    goedkeuren: { lagen: LEIDING, eisen: [recordVanClub('pa_diensten', 'ids')] },
-    terug: { lagen: LEIDING, eisen: [dienst] },
+    terug: { lagen: REGIO, eisen: [] },
     verwerkt: { lagen: REGIO, eisen: [] },
   },
   afwezig: {

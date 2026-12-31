@@ -35,9 +35,9 @@ export function ruilUit(r: Rij): Ruil | null {
   }
 }
 
-/** Kan deze dienst nog geruild worden door deze persoon? */
+/** Kan deze dienst nog geruild worden door deze persoon? Ook als de uren vooraf zijn doorgegeven; die vervallen dan. */
 export function ruilbaar(d: Pick<UrenDienst, 'medewerkerId' | 'uursoort' | 'uurStatus' | 'datum' | 'begin'>, van: string, nu: Date): boolean {
-  return d.medewerkerId === van && d.uursoort === 'werk' && d.uurStatus === 'gepland' && !isBegonnen(d, nu)
+  return d.medewerkerId === van && d.uursoort === 'werk' && d.uurStatus !== 'verwerkt' && !isBegonnen(d, nu)
 }
 
 /** Lopende ruilverzoeken van deze clubs (null = alle), op datum. Null = lezen mislukt. */

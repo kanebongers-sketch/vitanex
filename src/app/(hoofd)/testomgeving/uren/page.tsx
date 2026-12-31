@@ -8,8 +8,8 @@ import { dagSleutelNl } from '@/lib/lifeos/leads/leads'
 import { LAAG_LABEL, ONDERDEEL, zietOnderdeel } from '@/lib/personeel/lagen'
 import { haalDiensten, haalDienstenVan, haalTeam, type UrenDienst } from '@/lib/personeel/rooster-opslag'
 import { urenTekst } from '@/lib/personeel/rooster'
-import { isDatum } from '@/lib/personeel/tijd'
-import { exportRegels, naarCsv, periodeEind, periodeLabel, periodeVan, schuif, urenStand, type UrenPeriode } from '@/lib/personeel/uren'
+import { dagDatum, isDatum } from '@/lib/personeel/tijd'
+import { deadlineVan, exportRegels, magDoorgeven, naarCsv, periodeEind, periodeLabel, periodeVan, schuif, urenStand, type UrenPeriode } from '@/lib/personeel/uren'
 import { VESTIGING_LABEL, type Vestiging } from '@/lib/personeel/vestigingen'
 import { Schil } from '@/components/personeel/Schil'
 import { GeenToegang } from '@/components/personeel/GeenToegang'
@@ -17,13 +17,13 @@ import { FfHero } from '@/components/lifeos/pt-dashboard/FfHero'
 import { Tegel } from '@/components/lifeos/pt-dashboard/Tegel'
 import { Foutmelding } from '@/components/lifeos/os/Foutmelding'
 import { ExportKnoppen } from '@/components/personeel/uren/UrenActies'
-import { Goedkeuren, NogDoorgeven, StandTabel, VasteUren } from '@/components/personeel/uren/UrenLeiding'
+import { DoorgegevenUren, NogDoorgeven, StandTabel } from '@/components/personeel/uren/UrenLeiding'
 import { UrenTrainer } from '@/components/personeel/uren/UrenTrainer'
 import '@/components/personeel/rooster-uren.css'
 
 // /testomgeving/[club/]uren: gewerkte uren per periode (21e tot en met de 20e). Trainer geeft
-// per dienst de echte tijden door; clubmanager keurt goed (eigen vestiging);
-// regiomanager ziet alles, exporteert voor de administratie en markeert als verwerkt.
+// per dienst de echte tijden door, uiterlijk de 16e. Niemand keurt goed (besluit Kane
+// 31-12-2026); de clubmanager ziet wie nog moet, de regiomanager exporteert voor de administratie en markeert als verwerkt.
 
 export const metadata: Metadata = { title: 'Uren' }
 
@@ -47,24 +47,26 @@ function PeriodeKeuze({ k, vandaag }: { k: Keuze; vandaag: string }) {
   )
 }
 
-function Leiding({ diensten, naam, periode, vestiging, vandaag, regio }: { diensten: readonly UrenDienst[]; naam: (id: string | null) => string; periode: UrenPeriode; vestiging: Vestiging | null; vandaag: string; regio: boolean }) {
-  const stand = urenStand(diensten, vandaag).sort((a, b) => naam(a.medewerkerId).localeCompare(naam(b.medewerkerId)))
+interface LeidingProps { diensten: readonly UrenDienst[]; naam: (id: string | null) => string; periode: UrenPeriode; vestiging: Vestiging | null; nu: Date; teLaat: boolean; regio: boolean }
+
+function Leiding({ diensten, naam, periode, vestiging, nu, teLaat, regio }: LeidingProps) {
+  const stand = urenStand(diensten).sort((a, b) => naam(a.medewerkerId).localeCompare(naam(b.medewerkerId)))
   const met = (s: UrenDienst['uurStatus']) => diensten.filter((d) => d.uurStatus === s)
-  const [wachten, goed] = [met('doorgegeven'), met('goedgekeurd')]
-  const teLaat = met('gepland').filter((d) => d.datum < vandaag)
+  const door = met('doorgegeven')
+  const open = met('gepland').filter((d) => magDoorgeven(d, nu))
+  const compleet = stand.filter((s) => s.gepland === 0).length
   return (
     <>
       <div className="ptd-tegels">
-        <Tegel getal={String(wachten.length)} label="Wacht op goedkeuring" uitleg="diensten" accent={wachten.length > 0} />
-        <Tegel getal={String(teLaat.length)} label="Nog niet doorgegeven" uitleg="voorbije diensten" />
+        <Tegel getal={`${compleet}/${stand.length}`} label="Compleet" uitleg="medewerkers met alles doorgegeven" accent />
+        <Tegel getal={String(open.length)} label="Nog niet doorgegeven" uitleg={`diensten, uiterlijk ${dagDatum(deadlineVan(periode))}`} />
         <Tegel getal={urenTekst(stand.reduce((s, x) => s + x.minuten, 0))} label="Uren" uitleg="doorgegeven deze periode" />
       </div>
-      <Goedkeuren wachten={wachten} naam={naam} waar={vestiging ? VESTIGING_LABEL[vestiging] : 'alle vestigingen'} />
-      <NogDoorgeven diensten={teLaat} naam={naam} perClub={vestiging !== null} />
-      <StandTabel stand={stand} naam={naam} periode={periodeLabel(periode)} />
-      <VasteUren goed={goed} verwerkt={met('verwerkt')} naam={naam} magVerwerkt={regio}>
-        {regio ? <ExportKnoppen csv={naarCsv(exportRegels(diensten, naam))} bestand={`uren-${periode.van}${vestiging ? `-${vestiging}` : ''}.csv`} ids={goed.map((d) => d.id)} /> : null}
-      </VasteUren>
+      <StandTabel stand={stand} naam={naam} periode={periodeLabel(periode)} teLaat={teLaat} />
+      <NogDoorgeven diensten={open} naam={naam} perClub={vestiging !== null} />
+      <DoorgegevenUren door={door} verwerkt={met('verwerkt')} naam={naam} perClub={vestiging !== null} magTerug={regio}>
+        {regio ? <ExportKnoppen csv={naarCsv(exportRegels(diensten, naam))} bestand={`uren-${periode.van}${vestiging ? `-${vestiging}` : ''}.csv`} ids={door.map((d) => d.id)} gezienOp={nu.toISOString()} /> : null}
+      </DoorgegevenUren>
     </>
   )
 }
@@ -88,7 +90,9 @@ export default async function TestUren(props: PaginaProps) {
   const namen = new Map(team.map((m) => [m.id, m.naam]))
   const naam = (id: string | null) => (id ? namen.get(id) : undefined) ?? 'Onbekend'
   const k: Keuze = { periode, vestiging, wie: sessie.test ? wie : null }
-  const stand = urenStand(mijn, vandaag)[0]
+  const stand = urenStand(mijn)[0]
+  const deadline = deadlineVan(periode)
+  const teLaat = vandaag > deadline
 
   return (
     <Schil toegang={toegang} actief="uren" club={club} clubHref={laag === 'trainer' ? undefined : (v) => pad({ ...k, vestiging: v })}>
@@ -96,7 +100,7 @@ export default async function TestUren(props: PaginaProps) {
         <p className="ff-hero-sub">{ONDERDEEL.uren.perLaag[laag]}</p>
       </FfHero>
       <PeriodeKeuze k={k} vandaag={vandaag} />
-      {laag !== 'trainer' ? <Leiding diensten={alle.filter(isWerk)} naam={naam} periode={periode} vestiging={vestiging} vandaag={vandaag} regio={laag === 'regio'} /> : (
+      {laag !== 'trainer' ? <Leiding diensten={alle.filter(isWerk)} naam={naam} periode={periode} vestiging={vestiging} nu={nu} teLaat={teLaat} regio={laag === 'regio'} /> : (
         <>
           {sessie.test && metDiensten.length > 1 ? (
             <nav className="pa-rij" aria-label="Bekijk als medewerker">
@@ -104,11 +108,10 @@ export default async function TestUren(props: PaginaProps) {
             </nav>
           ) : null}
           <div className="ptd-tegels">
-            <Tegel getal={String(stand?.teLaat ?? 0)} label="Nog doorgeven" uitleg="diensten die al voorbij zijn" accent={(stand?.teLaat ?? 0) > 0} />
+            <Tegel getal={String(stand?.gepland ?? 0)} label="Nog doorgeven" uitleg={teLaat && stand?.gepland ? `te laat, was ${dagDatum(deadline)}` : `diensten, uiterlijk ${dagDatum(deadline)}`} accent={(stand?.gepland ?? 0) > 0} />
             <Tegel getal={urenTekst(stand?.minuten ?? 0)} label="Doorgegeven" uitleg="uur deze periode" />
-            <Tegel getal={String((stand?.goedgekeurd ?? 0) + (stand?.verwerkt ?? 0))} label="Goedgekeurd" uitleg="diensten" />
           </div>
-          <UrenTrainer diensten={mijn.filter(isWerk)} nu={nu} vandaag={vandaag} />
+          <UrenTrainer diensten={mijn.filter(isWerk)} nu={nu} deadline={dagDatum(deadline)} teLaat={teLaat} />
         </>
       )}
     </Schil>

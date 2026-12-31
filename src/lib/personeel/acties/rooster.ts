@@ -5,13 +5,10 @@
 import { isId, leesDienst, leesNotitie, type DienstInvoer } from '../invoer'
 import type { UrenDienst } from '../rooster-opslag'
 import { isBegonnen, plusDagen } from '../tijd'
-import { INTUSSEN, LEESFOUT, bezetFout, leesDienstRij, vastTekst, vervalRuilen } from './dienst'
+import { INTUSSEN, LEESFOUT, ZONDER_UREN, bezetFout, leesDienstRij, vastTekst, vervalRuilen } from './dienst'
 import { MISLUKT, medewerkerBestaat, nee, nu, ok, type Handler } from './kern'
 import { ruilen } from './ruilen'
 import { kopieerWeek } from './week-kopie'
-
-/** De gewerkte tijden horen niet meer bij deze dienst: terug naar gepland. */
-const ZONDER_UREN = { uur_status: 'gepland', gewerkt_begin: null, gewerkt_eind: null, pauze_min: 0, uren_opmerking: null }
 
 function watVerandert(oud: UrenDienst, nieuw: DienstInvoer) {
   const persoon = oud.medewerkerId !== nieuw.medewerkerId
