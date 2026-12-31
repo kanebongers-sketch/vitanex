@@ -78,6 +78,7 @@ const OP_BUDEL: [string, string, Record<string, unknown>][] = [
   ['team', 'wijzig', { id: BEIDE, ...lid(['someren', 'budel']) }],
   ['inrichten', 'vestiging', { vestiging: 'budel' }], ['inrichten', 'takenKopieren', { van: 'someren', naar: ['budel'] }],
   ['instellingen', 'onderdeel', { vestiging: 'budel', onderdeel: 'notities', aan: false }],
+  ['instellingen', 'teller', { vestiging: 'budel', ids: [B.taak], teller: 'poets' }], ['instellingen', 'teller', { vestiging: 'someren', ids: [S.taak, B.taak], teller: 'poets' }],
   ['notities', 'nieuw', { plek: 'budel', titel: 'x' }], ['notities', 'wijzig', { id: B.notitie, plek: 'someren', titel: 'x' }], ['notities', 'vastzetten', { id: B.notitie, vastgezet: true }], ['notities', 'weg', { id: B.notitie }],
   ['clubzaken', 'nieuw', zaak('budel')], ['clubzaken', 'status', { id: B.zaak, status: 'klaar' }], ['clubzaken', 'weg', { id: B.zaak }], ['clubzaken', 'route', { soort: 'inkoop' }],
 ]
@@ -118,6 +119,17 @@ describe('notities per club', () => {
   })
   it('de clubcomputer verwijdert geen notities', async () => {
     expect((await doe(testSessie('clubcomputer'), 'notities', 'weg', { id: S.notitie })).uit).toBeNull()
+  })
+})
+
+describe('tellers', () => {
+  it('de clubmanager kiest de teller van de eigen taken, een trainer en de clubcomputer niet', async () => {
+    const kies = (laag: 'clubmanager' | 'trainer' | 'clubcomputer', teller: string) => doe(testSessie(laag), 'instellingen', 'teller', { vestiging: 'someren', ids: [S.taak], teller })
+    const r = await kies('clubmanager', 'poets')
+    expect(r.uit?.ok).toBe(true)
+    expect(r.tabellen.pa_taken.find((t) => t.id === S.taak)).toMatchObject({ teller: 'poets' })
+    expect((await kies('clubmanager', 'iets')).uit?.ok).toBe(false)
+    for (const laag of ['trainer', 'clubcomputer'] as const) expect((await kies(laag, 'poets')).uit).toBeNull()
   })
 })
 

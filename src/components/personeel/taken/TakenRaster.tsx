@@ -5,8 +5,9 @@ import { X } from 'lucide-react'
 import { TAAK_SOORTEN, TAAK_SOORT_LABEL } from '@/lib/personeel/invoer'
 import { isoWeekdag } from '@/lib/personeel/tijd'
 import { feestdagOp } from '@/lib/personeel/feestdagen'
-import { MOMENT_LABEL, kortWie, moetVandaag, opMoment, poetsPlan, ritme, takenVanVandaag, telGedaan, vakStaat, weekTeller, type Afvinking, type Taak, type VakStaat, type VandaagTaak, type WeekTeller } from '@/lib/personeel/taken'
+import { MOMENT_LABEL, kortWie, opMoment, poetsPlan, ritme, takenVanVandaag, telGedaan, tellerStanden, vakStaat, weekTeller, type Afvinking, type Taak, type VakStaat, type VandaagTaak, type WeekTeller } from '@/lib/personeel/taken'
 import { dagKort, dagLang, dagenKort, klok, wanneerTekst } from '@/lib/personeel/taken-weergave'
+import { TaakTellers } from './TaakTellers'
 import { useAfvinken } from './AfvinkContext'
 
 // De taken als spreadsheet (opdracht Kane 31-12-2026): een blad met smalle
@@ -103,7 +104,6 @@ export function TakenRaster({ taken, dagen, week }: { taken: Taak[]; dagen: stri
   const plan = useMemo(() => poetsPlan(taken), [taken])
   const lijst = metDag ? voorDag(taken, afvinkingen, week, dag, vandaag, plan) : []
   const moetNu = new Set(lijst.map((i) => i.taak.id))
-  const nog = moetVandaag(lijst)
   const vanDeDag = metDag && filter === 'vandaag'
   const af = new Set(vanDeDag && eenDag ? lijst.filter((i) => i.afgevinkt).map((i) => i.taak.id) : [])
   const toon = vanDeDag ? lijst.map((i) => i.taak) : taken
@@ -118,13 +118,10 @@ export function TakenRaster({ taken, dagen, week }: { taken: Taak[]; dagen: stri
       {metDag ? (
         <div className="pa-blad-balk">
           <div className="pa-rij" role="group" aria-label="Welke taken">
-            <button type="button" className="ptd-chip" aria-pressed={filter === 'vandaag'} onClick={() => setFilter('vandaag')}>{naam} <small>{lijst.length}</small></button>
-            <button type="button" className="ptd-chip" aria-pressed={filter === 'alles'} onClick={() => setFilter('alles')}>Alles <small>{taken.length}</small></button>
+            <button type="button" className="ptd-chip" aria-pressed={filter === 'vandaag'} onClick={() => setFilter('vandaag')}>{naam}</button>
+            <button type="button" className="ptd-chip" aria-pressed={filter === 'alles'} onClick={() => setFilter('alles')}>Alles</button>
           </div>
-          <p aria-live="polite">
-            <b>{lijst.length - nog}</b> van {lijst.length} afgevinkt
-            {dag !== vandaag ? null : nog === 0 ? '. Alles van vandaag is gedaan.' : <>, nog <strong>{nog}</strong></>}
-          </p>
+          <TaakTellers standen={tellerStanden(lijst)} klein />
         </div>
       ) : null}
       {groepen.length === 0 ? <p className="ptd-hint">Er staat niets op de lijst.</p> : (

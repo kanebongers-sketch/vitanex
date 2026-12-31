@@ -212,6 +212,7 @@ export const REGELS: Readonly<Record<string, Readonly<Record<string, Regel>>>> =
   },
   instellingen: {
     onderdeel: { lagen: LEIDING, eisen: [clubInInvoer] },
+    teller: { lagen: LEIDING, eisen: [clubInInvoer, recordVanClub('pa_taken', 'ids')] },
   },
   notities: {
     nieuw: { lagen: VLOER, eisen: [plekInInvoer] },

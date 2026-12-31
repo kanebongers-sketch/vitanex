@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { moetVandaag, takenVanVandaag } from '@/lib/personeel/taken'
+import { takenVanVandaag, tellerStanden } from '@/lib/personeel/taken'
 import { weekScore } from '@/lib/personeel/taken-overzicht'
 import { haalAfvinkingen, haalTaken } from '@/lib/personeel/taken-opslag'
 import { dagenVanWeek, maandagVan } from '@/lib/personeel/tijd'
@@ -20,7 +20,7 @@ export async function RegioTaken({ admin, userId, vandaag, href }: { admin: Supa
       {VESTIGINGEN.map((v) => {
         const hier = taken.filter((t) => t.vestiging === v)
         const score = weekScore(hier, vinkjes, week, vandaag)
-        const nog = moetVandaag(takenVanVandaag(hier, vinkjes, week, vandaag))
+        const { dagelijks, poets } = tellerStanden(takenVanVandaag(hier, vinkjes, week, vandaag))
         return (
           <li key={v}>
             <Link href={href(v)} className="pa-kaart">
@@ -32,7 +32,7 @@ export async function RegioTaken({ admin, userId, vandaag, href }: { admin: Supa
                   <span className={score !== null && score < 0.8 ? 'pa-status-open' : undefined}>
                     {score === null ? 'Deze week nog niets te tellen' : `${Math.round(score * 100)}% gedaan deze week`}
                   </span>
-                  <small>{hier.length} {hier.length === 1 ? 'taak' : 'taken'} · vandaag nog {nog}</small>
+                  <small>Vandaag nog {dagelijks.totaal - dagelijks.af} dagelijks, {poets.totaal - poets.af} poets</small>
                 </>
               )}
             </Link>

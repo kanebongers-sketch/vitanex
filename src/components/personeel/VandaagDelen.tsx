@@ -4,8 +4,10 @@ import { ArrowRight } from 'lucide-react'
 import type { DagNotitie, WeekDienst } from '@/lib/personeel/rooster'
 import type { Medewerker } from '@/lib/personeel/rooster-opslag'
 import { appPad } from '@/lib/personeel/paden'
+import type { TellerStanden } from '@/lib/personeel/taken'
 import { dagLang } from '@/lib/personeel/taken-weergave'
 import { VESTIGINGEN, VESTIGING_LABEL, isPremium, type Vestiging } from '@/lib/personeel/vestigingen'
+import { TaakTellers } from './taken/TaakTellers'
 
 // De blokken van Vandaag. Puur weergave; welke blokken een laag ziet en in
 // welke volgorde beslist de pagina.
@@ -13,19 +15,8 @@ import { VESTIGINGEN, VESTIGING_LABEL, isPremium, type Vestiging } from '@/lib/p
 export interface Stand {
   werk: WeekDienst[]
   open: number
-  nog: number
-  af: number
-  totaal: number
+  tellers: TellerStanden
   afsluit: { klaar: number; totaal: number }
-}
-
-export function Voortgang({ af, totaal }: { af: number; totaal: number }) {
-  const deel = totaal === 0 ? 0 : af / totaal
-  return (
-    <div className="pa-voortgang" role="img" aria-label={`${af} van ${totaal} taken af`}>
-      <span style={{ transform: `scaleX(${deel})` }} />
-    </div>
-  )
 }
 
 const tijden = (d: WeekDienst) => `${d.begin} tot ${d.eind}`
@@ -59,20 +50,13 @@ export function EigenDienst({ diensten, vandaag, vestiging, voorbeeld }: EigenDi
 }
 
 export function TakenPaneel({ stand, vestiging }: { stand: Stand; vestiging: Vestiging }) {
-  const { af, totaal, nog, afsluit } = stand
+  const { tellers, afsluit } = stand
+  const totaal = tellers.dagelijks.totaal + tellers.poets.totaal
   return (
     <section className="pa-paneel" aria-labelledby="pa-vandaag-taken">
       <h2 id="pa-vandaag-taken">Taken</h2>
-      {totaal > 0 ? (
-        <>
-          <p className="pa-groot">{af} <small>van {totaal} af</small></p>
-          <Voortgang af={af} totaal={totaal} />
-        </>
-      ) : null}
-      <p>
-        {totaal === 0 && nog === 0 ? 'Er staan vandaag geen verplichte taken op de lijst.' : nog === 0 ? 'Alles wat vandaag moet is gedaan.' : `Nog ${nog} ${nog === 1 ? 'taak die' : 'taken die'} vandaag ${nog === 1 ? 'moet' : 'moeten'}.`}
-        {afsluit.totaal > 0 ? ` Afsluitronde: ${afsluit.klaar} van ${afsluit.totaal}.` : ''}
-      </p>
+      {totaal > 0 ? <TaakTellers standen={tellers} /> : <p>Er staan vandaag geen verplichte taken op de lijst.</p>}
+      {afsluit.totaal > 0 ? <p>Afsluitronde: {afsluit.klaar} van {afsluit.totaal}.</p> : null}
       <Link className="ptd-knop ptd-knop--primair" href={appPad('taken', vestiging)}>Naar de takenlijst <ArrowRight aria-hidden size={16} /></Link>
     </section>
   )
@@ -128,8 +112,7 @@ export function PerVestiging({ standVan, ziekIn }: { standVan: (v: Vestiging) =>
               <Link href={appPad(null, v)} className={`pa-vest-kaart${isPremium(v) ? ' is-premium' : ''}`}>
                 <span className="pa-vest-soort">{isPremium(v) ? 'Premium' : 'Basic'}</span>
                 <strong>{VESTIGING_LABEL[v]}</strong>
-                {s.totaal > 0 ? <Voortgang af={s.af} totaal={s.totaal} /> : null}
-                <span className="pa-vest-vandaag">{s.totaal === 0 ? 'Geen verplichte taken vandaag' : `${s.af} van ${s.totaal} taken af`}</span>
+                {s.tellers.dagelijks.totaal + s.tellers.poets.totaal > 0 ? <TaakTellers standen={s.tellers} klein /> : <span className="pa-vest-vandaag">Geen verplichte taken vandaag</span>}
                 <span className="pa-vest-cijfers">
                   <span>{s.werk.length} aan het werk</span>
                   {s.open > 0 ? <span className="pa-status-open">{s.open} open</span> : null}

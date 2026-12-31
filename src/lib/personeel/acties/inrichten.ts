@@ -47,7 +47,7 @@ export const inrichten: Record<string, Handler> = {
     if (!isVestiging(b.van)) return nee('Kies de vestiging om van te kopiëren.')
     const naar = Array.isArray(b.naar) ? [...new Set(b.naar.filter(isVestiging))].filter((v) => v !== b.van) : []
     if (naar.length === 0) return nee('Kies minstens een vestiging om naar te kopiëren.')
-    const { data: bron, error: f } = await c.admin.from('pa_taken').select('id, titel, uitleg, soort, dagen, min_per_week, indien_nodig, moment, volgorde')
+    const { data: bron, error: f } = await c.admin.from('pa_taken').select('id, titel, uitleg, soort, dagen, min_per_week, indien_nodig, moment, volgorde, teller')
       .eq('user_id', c.userId).eq('vestiging', b.van).eq('actief', true).order('volgorde').order('id')
     if (f) return nee(MISLUKT)
     if (!bron || bron.length === 0) return nee('Deze vestiging heeft nog geen taken.')

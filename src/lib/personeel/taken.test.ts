@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dagenVanWeek } from './tijd'
 import {
-  NAAM_BLIJFT_MS, afsluitStand, afvinkingUitRij, aanDeBeurt, kortWie, moetVandaag, naamVerlopen, normPerWeek, opMoment, poetsPlan, ritme,
+  NAAM_BLIJFT_MS, afsluitStand, afvinkingUitRij, aanDeBeurt, kortWie, naamVerlopen, normPerWeek, opMoment, poetsPlan, ritme, tellerStanden, tellerVan,
   taakUitRij, takenDag, takenVanVandaag, weekTeller, type Afvinking, type Taak,
 } from './taken'
 
@@ -29,6 +29,16 @@ describe('ritme en norm', () => {
     expect(aanDeBeurt(sauna, '2026-10-12')).toBe(true)
     expect(aanDeBeurt(sauna, '2026-10-13')).toBe(false)
     expect(aanDeBeurt(stofzuigen, '2026-10-12')).toBe(false)
+  })
+})
+
+describe('twee tellers', () => {
+  it('dagelijks en afsluiten samen, het poetsrooster apart, tenzij de clubmanager anders kiest', () => {
+    expect([balie, deur, stofzuigen].map(tellerVan)).toEqual(['dagelijks', 'dagelijks', 'poets'])
+    const alles = taak('toestellen', { soort: 'poets', minPerWeek: 7 })
+    const tel = (taken: Taak[]) => tellerStanden(takenVanVandaag(taken, [vink('balie', '2026-10-14')], WEEK, '2026-10-14'))
+    expect(tel([balie, deur, alles, ramen])).toEqual({ dagelijks: { af: 1, totaal: 2 }, poets: { af: 0, totaal: 1 } })
+    expect(tel([balie, { ...deur, teller: 'poets' }, alles])).toEqual({ dagelijks: { af: 1, totaal: 1 }, poets: { af: 0, totaal: 2 } })
   })
 })
 
@@ -84,9 +94,10 @@ describe('takenVanVandaag', () => {
     // Dinsdag alvast gedaan: woensdag niet nog een keer.
     expect(op('2026-10-14', [vink('stofzuigen', '2026-10-12'), vink('stofzuigen', '2026-10-13')])).toBe(0)
   })
-  it('moetVandaag telt alles wat vandaag op de lijst staat en nog open is', () => {
-    expect(moetVandaag(takenVanVandaag(taken, [], WEEK, '2026-10-12'))).toBe(4)
-    expect(moetVandaag(takenVanVandaag(taken, [vink('balie', '2026-10-12')], WEEK, '2026-10-12'))).toBe(3)
+  it('de tellers tellen alles wat vandaag op de lijst staat en wat daarvan af is', () => {
+    const open = (items: Parameters<typeof tellerStanden>[0]) => Object.values(tellerStanden(items)).reduce((n, t) => n + t.totaal - t.af, 0)
+    expect(open(takenVanVandaag(taken, [], WEEK, '2026-10-12'))).toBe(4)
+    expect(open(takenVanVandaag(taken, [vink('balie', '2026-10-12')], WEEK, '2026-10-12'))).toBe(3)
   })
   it('afsluitStand', () => {
     expect(afsluitStand(takenVanVandaag(taken, [vink('deur', '2026-10-13')], WEEK, '2026-10-13'))).toEqual({ klaar: 1, totaal: 1 })

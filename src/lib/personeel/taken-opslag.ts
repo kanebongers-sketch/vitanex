@@ -29,7 +29,7 @@ const tekst = (v: unknown): string | null => (typeof v === 'string' && v.trim() 
 /** Actieve taken, van een vestiging of van alle. Null = lezen mislukt. */
 export async function haalTaken(admin: SupabaseClient, userId: string, vestiging: Vestiging | null): Promise<Taak[] | null> {
   const data = await alleRijen<Rij>((begin, eind) => {
-    let q = admin.from('pa_taken').select('id, vestiging, titel, uitleg, soort, dagen, min_per_week, indien_nodig, moment, volgorde, aangemaakt_op')
+    let q = admin.from('pa_taken').select('id, vestiging, titel, uitleg, soort, dagen, min_per_week, indien_nodig, moment, volgorde, teller, aangemaakt_op')
       .eq('user_id', userId).eq('actief', true)
     if (vestiging) q = q.eq('vestiging', vestiging)
     return q.order('volgorde').order('titel').order('id').range(begin, eind)

@@ -90,3 +90,24 @@
   .lifeos-root.ff.pa-app .pa-blad .pa-weekkolom { width: 50px; }
   .lifeos-root.ff.pa-app .pa-blad[data-een-dag] .pa-dagkop { width: 92px; }
 }
+
+/* Twee tellers: dagelijkse taken en poetstaken (Kane 31-12-2026). */
+.lifeos-root.ff.pa-app .pa-tellers { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.lifeos-root.ff.pa-app .pa-tellers li { display: grid; gap: 6px; align-content: start; }
+.lifeos-root.ff.pa-app .pa-tellers li > span { color: var(--text-2); font-size: 14px; }
+.lifeos-root.ff.pa-app .pa-tellers strong { font-family: var(--ff-barlow); font-size: 40px; line-height: 1.05; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lifeos-root.ff.pa-app .pa-tellers strong small { font-size: 17px; color: var(--text-3); }
+.lifeos-root.ff.pa-app .pa-tellers li[data-klaar] strong { color: var(--brand); }
+.lifeos-root.ff.pa-app .pa-tellers--klein { width: min(100%, 380px); }
+.lifeos-root.ff.pa-app .pa-tellers--klein strong { font-size: 20px; }
+.lifeos-root.ff.pa-app .pa-tellers--klein strong small { font-size: 14px; }
+.lifeos-root.ff.pa-app .pa-vest-kaart .pa-tellers { gap: 12px; margin-top: 6px; }
+
+.lifeos-root.ff.pa-app .pa-telleroverzicht { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; color: var(--text-2); }
+.lifeos-root.ff.pa-app .pa-telleroverzicht strong { color: var(--text-1); font-variant-numeric: tabular-nums; }
+.lifeos-root.ff.pa-app .pa-tellerlijst ul { list-style: none; margin: 0; padding: 0; }
+.lifeos-root.ff.pa-app .pa-tellerrij { display: flex; align-items: center; justify-content: space-between; gap: 6px 14px; min-height: 48px; padding: 5px 0; border-top: 1px solid var(--line); }
+.lifeos-root.ff.pa-app .pa-tellerrij--kop { border-top: 0; padding-top: 12px; }
+.lifeos-root.ff.pa-app .pa-tellerrij--kop small { font-size: 12px; color: var(--text-3); letter-spacing: 0; text-transform: none; font-weight: 400; }
+.lifeos-root.ff.pa-app .pa-tellerkeuze { display: flex; flex: none; gap: 6px; }
+@media (max-width: 819px) { .lifeos-root.ff.pa-app .pa-tellerkeuze .ptd-chip { min-height: 40px; padding-inline: 10px; } }

@@ -17,6 +17,15 @@ import { isVestiging, type Vestiging } from './vestigingen'
 
 export { MOMENTEN, MOMENT_LABEL, type Moment } from './invoer'
 
+/** De twee tellers van de dag (opdracht Kane 31-12-2026); nooit bij elkaar opgeteld. */
+export const TELLERS = ['dagelijks', 'poets'] as const
+export type Teller = (typeof TELLERS)[number]
+export const TELLER_LABEL: Record<Teller, string> = { dagelijks: 'Dagelijkse taken', poets: 'Poetstaken' }
+
+export function isTeller(v: unknown): v is Teller {
+  return typeof v === 'string' && (TELLERS as readonly string[]).includes(v)
+}
+
 export interface Taak {
   id: string
   vestiging: Vestiging
@@ -28,6 +37,8 @@ export interface Taak {
   indienNodig: boolean
   moment: Moment
   volgorde: number
+  /** Bij welke teller hij hoort als de clubmanager dat koos; leeg = volgens de lijst (`tellerVan`). */
+  teller?: Teller | null
   /** De Nederlandse dag waarop de taak is aangemaakt; leeg = al langer. */
   sinds?: string | null
 }
@@ -109,6 +120,7 @@ export function taakUitRij(r: Rij): Taak | null {
     dagen, minPerWeek: indienNodig ? null : min, indienNodig,
     moment: (MOMENTEN as readonly string[]).includes(String(r.moment)) ? (r.moment as Moment) : 'vrij',
     volgorde: typeof r.volgorde === 'number' ? r.volgorde : 0,
+    teller: isTeller(r.teller) ? r.teller : null,
     sinds: dagVan(r.aangemaakt_op),
   }
 }
@@ -234,9 +246,20 @@ export function takenVanVandaag(taken: readonly Taak[], afvinkingen: readonly Af
   return uit
 }
 
-/** Hoeveel taken vandaag nog moeten. */
-export function moetVandaag(items: readonly VandaagTaak[]): number {
-  return items.filter((i) => i.soort === 'verplicht' && !i.afgevinkt).length
+/** De keuze van de clubmanager, anders volgens de lijst: het poetsrooster bij de poetstaken, de rest bij dagelijks. */
+export function tellerVan(t: Pick<Taak, 'teller' | 'soort'>): Teller {
+  return t.teller ?? (t.soort === 'poets' ? 'poets' : 'dagelijks')
+}
+
+export type TellerStanden = Record<Teller, { af: number; totaal: number }>
+
+/** Per teller wat er die dag moet en wat daarvan al gedaan is. */
+export function tellerStanden(items: readonly VandaagTaak[]): TellerStanden {
+  const stand = (teller: Teller) => {
+    const hier = items.filter((i) => i.soort === 'verplicht' && tellerVan(i.taak) === teller)
+    return { af: hier.filter((i) => i.afgevinkt).length, totaal: hier.length }
+  }
+  return { dagelijks: stand('dagelijks'), poets: stand('poets') }
 }
 
 /** Wat een vakje in het blad laat zien. `los` = mag wel, moet die dag niet. */

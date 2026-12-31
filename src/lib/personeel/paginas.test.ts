@@ -198,6 +198,24 @@ describe('gegevens van een andere club opvragen', () => {
       DATA.pa_diensten = eerder
     }
   })
+  it('taken: twee tellers op Vandaag en Taken, nooit alles samen, en kiezen bij Instellingen', async () => {
+    const eerder = DATA.pa_taken
+    const rij = (id: string, soort: string, extra: Rij = {}): Rij => ({ id, vestiging: 'someren', titel: `T-${id}`, soort, dagen: [1, 2, 3, 4, 5, 6, 7], actief: true, ...extra })
+    DATA.pa_taken = [rij('a', 'dagelijks'), rij('b', 'afsluiten', { moment: 'afsluiten' }), rij('c', 'poets', { min_per_week: 7 }), rij('d', 'afsluiten', { teller: 'poets' })]
+    try {
+      const kaal = (html: string) => html.replace(/<!--.*?-->/g, '').replace(/<[^>]+>/g, '|')
+      for (const als of ['clubmanager', 'trainer', 'clubcomputer'] as const) for (const naam of ['', 'taken'] as const) {
+        const tekst = kaal(await toon(naam, 'someren', { als })).replace(/\|+/g, '|')
+        expect(tekst, `${als} ${naam}`).toContain('Dagelijkse taken|0 |van 2|')
+        expect(tekst, `${als} ${naam}`).toContain('Poetstaken|0 |van 2|')
+        expect(tekst, `${als} ${naam}`).not.toMatch(/van 4/)
+      }
+      const inst = await toon('instellingen', 'someren', { als: 'clubmanager' })
+      for (const x of ['T-a', 'T-c', 'telt mee bij']) expect(inst).toContain(x)
+    } finally {
+      DATA.pa_taken = eerder
+    }
+  })
   it('Boschdijk heeft nog geen groepslessen: geen blok op Vandaag, wel uitleg op de pagina', async () => {
     expect(await toon('', 'boschdijk')).not.toContain('Groepslessen vandaag')
     expect(await toon('lessen', 'boschdijk')).toContain('heeft nog geen groepslessen')

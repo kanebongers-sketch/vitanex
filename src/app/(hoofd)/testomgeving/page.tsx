@@ -9,7 +9,7 @@ import { ONDERDEEL, type Onderdeel } from '@/lib/personeel/lagen'
 import { VESTIGING_LABEL, type Vestiging } from '@/lib/personeel/vestigingen'
 import { haalRooster, type Medewerker } from '@/lib/personeel/rooster-opslag'
 import { isAfwezig, isOpen, type WeekDienst } from '@/lib/personeel/rooster'
-import { afsluitStand, moetVandaag, takenDag, takenVanVandaag, type Afvinking, type Taak } from '@/lib/personeel/taken'
+import { afsluitStand, takenDag, takenVanVandaag, tellerStanden, TELLERS, TELLER_LABEL, type Afvinking, type Taak } from '@/lib/personeel/taken'
 import { haalAfvinkingen, haalTaken } from '@/lib/personeel/taken-opslag'
 import { haalAfwezigheid } from '@/lib/personeel/afwezig-opslag'
 import { deelIn, vanVestiging } from '@/lib/personeel/afwezig'
@@ -18,6 +18,7 @@ import { haalLesroosters } from '@/lib/personeel/lessen-opslag'
 import { dagenVanWeek, isoWeekdag, maandagVan, nlDelen, plusDagen } from '@/lib/personeel/tijd'
 import { dagLang } from '@/lib/personeel/taken-weergave'
 import { feestdagOp, komendeFeestdagen } from '@/lib/personeel/feestdagen'
+import '@/components/personeel/taken-clubzaken.css'
 import { BelClubmanager } from '@/components/personeel/afwezig/BelClubmanager'
 import { Schil } from '@/components/personeel/Schil'
 import { Verversen } from '@/components/personeel/Verversen'
@@ -40,13 +41,10 @@ const VOORUIT = 14
 function standVan(v: Vestiging | null, diensten: readonly WeekDienst[], taken: readonly Taak[], vinkjes: readonly Afvinking[], dag: string, vandaag: string): Stand {
   const hier = diensten.filter((d) => d.datum === vandaag && (!v || d.vestiging === v) && !isAfwezig(d))
   const t = takenVanVandaag(taken.filter((x) => !v || x.vestiging === v), vinkjes, dagenVanWeek(maandagVan(dag)), dag)
-  const verplicht = t.filter((i) => i.soort === 'verplicht')
   return {
     werk: hier.filter((d) => !isOpen(d)).sort((a, b) => a.begin.localeCompare(b.begin)),
     open: hier.filter(isOpen).length,
-    nog: moetVandaag(t),
-    af: verplicht.filter((i) => i.afgevinkt).length,
-    totaal: verplicht.length,
+    tellers: tellerStanden(t),
     afsluit: afsluitStand(t),
   }
 }
@@ -101,7 +99,10 @@ export default async function TestVandaag(props: PaginaProps) {
     <div className="ptd-tegels">
       {aan('rooster') ? <LinkTegel naar="rooster" club={vestiging} getal={String(stand.werk.length)} label="Diensten" uitleg="ingepland vandaag" /> : null}
       {aan('rooster') ? <LinkTegel naar="rooster" club={vestiging} getal={String(stand.open)} label="Open diensten" uitleg={stand.open > 0 ? 'nog niemand ingepland' : 'geen vandaag'} accent={stand.open > 0} /> : null}
-      {aan('taken') ? <LinkTegel naar="taken" club={vestiging} getal={String(stand.nog)} label="Taken nog vandaag" uitleg={stand.totaal > 0 ? `${stand.af} van ${stand.totaal} af` : 'geen verplichte taken'} accent={stand.nog > 0} /> : null}
+      {aan('taken') ? TELLERS.map((t) => {
+        const { af, totaal } = stand.tellers[t]
+        return <LinkTegel key={t} naar="taken" club={vestiging} getal={String(totaal - af)} label={TELLER_LABEL[t]} uitleg={totaal > 0 ? `nog te doen, ${af} van ${totaal} af` : 'geen vandaag'} accent={totaal > af} />
+      }) : null}
       {aan('afwezig') ? <LinkTegel naar="afwezig" club={vestiging} getal={String(indeling.ziek.length)} label="Ziek" uitleg={indeling.aanvragen.length > 0 ? `${indeling.aanvragen.length} verlof wacht op besluit` : 'nu gemeld'} /> : null}
     </div>
   )
