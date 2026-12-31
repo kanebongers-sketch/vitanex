@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hoeVerversen, leesLesrooster, lesroosterUrl, lessenUitRij } from './lessen'
+import { hoeVerversen, lessenMelding, leesLesrooster, lesroosterUrl, lessenUitRij } from './lessen'
 
 const les = (naam: string, van: string, tot: string) => `<div class="event_container id-1" style="x"><span class="event_header" title="x">${naam}</span><div class="top_hour"><span class="hours">${van}</span></div><div class="bottom_hour"><span class="hours">${tot}</span></div></div>`
 const cel = (inhoud: string, rijen = 1) => `<td style="a" class="event"${rijen > 1 ? ` rowspan="${rijen}"` : ''}>${inhoud}</td>`
@@ -48,6 +48,13 @@ describe('verversen', () => {
     expect(hoeVerversen(null, geleden(2), nu)).toBe('niet')
     expect(hoeVerversen(geleden(90), geleden(6), nu)).toBe('achtergrond')
   })
+})
+
+it('de melding noemt elke club met de link', () => {
+  const m = lessenMelding(['budel', 'tongelre'], 'https://x')
+  expect(m.onderwerp).toBe('Groepslesrooster niet bijgewerkt: Budel, Eindhoven Tongelre')
+  expect(m.tekst).toContain('groepslesrooster-budel/')
+  expect(m.tekst).toContain('groepslesrooster-eindhoven/')
 })
 
 it('adres en opslag', () => {

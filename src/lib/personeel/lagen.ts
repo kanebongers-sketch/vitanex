@@ -53,7 +53,7 @@ export const ONDERDEEL: Record<Onderdeel, OnderdeelInfo> = {
       regio: 'Alle roosters, bezetting per vestiging, gaten in de week.',
       clubmanager: 'Rooster van de eigen vestiging maken (meteen zichtbaar voor het team) en ruilen goedkeuren.',
       trainer: 'Het hele rooster van de eigen vestiging, ruil aanvragen, open diensten oppakken.',
-      clubcomputer: 'Wie er vandaag en morgen werkt (alleen lezen).',
+      clubcomputer: 'Wie er deze week werkt, per persoon te filteren (alleen lezen).',
     },
   },
   uren: {

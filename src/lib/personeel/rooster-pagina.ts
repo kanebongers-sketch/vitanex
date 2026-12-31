@@ -48,9 +48,8 @@ export async function haalRoosterBeeld(admin: SupabaseClient, userId: string, v:
   const { sessie, vestiging, vandaag, maandag } = v
   const { laag } = sessie
   const [trainer, computer] = [laag === 'trainer', laag === 'clubcomputer']
-  // De clubcomputer kijkt naar vandaag en morgen, ook als die over het weekeinde heen lopen.
-  const van = computer ? vandaag : maandag
-  const tot = computer ? plusDagen(vandaag, 2) : plusDagen(maandag, 7)
+  const van = maandag
+  const tot = plusDagen(maandag, 7)
   const clubs = trainer ? zichtbareVestigingen(sessie) : vestiging ? [vestiging] : null
 
   const [gelezen, afwezigheid, ruilen] = await Promise.all([

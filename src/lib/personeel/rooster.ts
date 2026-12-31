@@ -3,7 +3,7 @@
 // sportschool Fit Factory). Hier alleen kiezen wat een laag ziet en de week
 // samenvatten; plannen en wijzigen blijven bij de regels van Club.
 
-import { plusDagen, tijdNaarMinuten } from '@/lib/personeel/tijd'
+import { tijdNaarMinuten } from '@/lib/personeel/tijd'
 import type { Kleur } from '@/lib/personeel/kleuren'
 import type { Laag } from './lagen'
 import type { Vestiging } from './vestigingen'
@@ -65,7 +65,8 @@ export function overlapt(a: { begin: string; eind: string }, b: { begin: string;
  * 31-12-2026), plus de eigen en de open diensten van de andere eigen clubs. Dat
  * een collega ziek of met verlof is ziet een trainer nooit: die dienst valt weg,
  * en een opmerking bij de dienst van een collega ook.
- * Clubcomputer: een vestiging, alleen vandaag en morgen.
+ * Clubcomputer: het hele rooster van de eigen club (opdracht Kane 31-12-2026),
+ * net als een trainer zonder ziek, verlof en opmerkingen: het scherm staat open.
  */
 export function zichtbaar<T extends WeekDienst>(diensten: readonly T[], k: Kijker): T[] {
   switch (k.laag) {
@@ -84,8 +85,7 @@ export function zichtbaar<T extends WeekDienst>(diensten: readonly T[], k: Kijke
     }
     case 'clubcomputer': {
       if (!k.vestiging) return []
-      const morgen = plusDagen(k.vandaag, 1)
-      return diensten.filter((d) => d.vestiging === k.vestiging && (d.datum === k.vandaag || d.datum === morgen))
+      return diensten.filter((d) => d.vestiging === k.vestiging && !isAfwezig(d)).map((d) => ({ ...d, notitie: null }))
     }
   }
 }
@@ -183,9 +183,7 @@ export function zichtbareNotities(notities: readonly DagNotitie[], k: Kijker): D
       const waar = new Set(k.clubs ?? [])
       return notities.filter((n) => waar.has(n.vestiging) && (n.medewerkerId === null || n.medewerkerId === k.medewerkerId))
     }
-    case 'clubcomputer': {
-      const morgen = plusDagen(k.vandaag, 1)
-      return k.vestiging ? notities.filter((n) => n.vestiging === k.vestiging && (n.datum === k.vandaag || n.datum === morgen)) : []
-    }
+    case 'clubcomputer':
+      return k.vestiging ? notities.filter((n) => n.vestiging === k.vestiging && n.medewerkerId === null) : []
   }
 }

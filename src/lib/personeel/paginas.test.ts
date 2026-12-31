@@ -180,6 +180,24 @@ describe('gegevens van een andere club opvragen', () => {
       expect(await toon('lessen', 'someren', { als }), als).toContain('LES-someren')
     }
   })
+  it('de clubcomputer ziet de hele week en filtert op persoon, zonder ziek of verlof', async () => {
+    const eerder = DATA.pa_diensten
+    const rij = (id: string, wie: string, notitie: string, soort = 'werk'): Rij => ({ id, vestiging: 'someren', datum: vandaag, begin: '09:00', eind: id === 'm' ? '13:00' : '17:00', medewerker_id: wie, soort, notitie })
+    DATA.pa_diensten = [rij('t', 't-someren', 'OPMERKING'), rij('m', 'm-someren', 'x'), rij('z', 'm-someren', 'x', 'ziek')]
+    try {
+      const als = 'clubcomputer' as const
+      const alles = await toon('rooster', 'someren', { als })
+      expect(alles.match(/class="pa-dag( |")/g)).toHaveLength(7)
+      for (const tekst of ['Volgende', '13:00', '17:00']) expect(alles).toContain(tekst)
+      for (const tekst of ['OPMERKING', '(ziek)', 'Ziek</']) expect(alles).not.toContain(tekst)
+      const een = await toon('rooster', 'someren', { als, toon: 't-someren' })
+      expect(een).toContain('17:00')
+      expect(een).not.toContain('13:00')
+      expect(await toon('rooster', 'someren', { als, toon: 't-budel' })).toContain('13:00')
+    } finally {
+      DATA.pa_diensten = eerder
+    }
+  })
   it('Boschdijk heeft nog geen groepslessen: geen blok op Vandaag, wel uitleg op de pagina', async () => {
     expect(await toon('', 'boschdijk')).not.toContain('Groepslessen vandaag')
     expect(await toon('lessen', 'boschdijk')).toContain('heeft nog geen groepslessen')

@@ -5,7 +5,7 @@
 // dag en tijd gaan mee, altijd als platte tekst.
 
 import { isTijd, normaliseerTijd } from './tijd'
-import type { Vestiging } from './vestigingen'
+import { VESTIGING_LABEL, type Vestiging } from './vestigingen'
 
 const BASIS = 'https://www.fitfactory.nl/groepslesrooster-'
 /**
@@ -110,4 +110,20 @@ export function hoeVerversen(opgehaaldOp: string | null, geprobeerdOp: string | 
   const oud = (t: string | null) => (t ? nu.getTime() - Date.parse(t) : Infinity)
   if (oud(opgehaaldOp) < VERVERS_NA || oud(geprobeerdOp) < RUST) return 'niet'
   return oud(opgehaaldOp) < WACHT_NA ? 'achtergrond' : 'eerst'
+}
+
+/** Zo lang achter elkaar mislukt = een melding aan Kane. */
+export const MELD_NA = 24 * UUR
+
+export function lessenMelding(clubs: readonly Vestiging[], link: string): { onderwerp: string; tekst: string } {
+  const namen = clubs.map((v) => VESTIGING_LABEL[v]).join(', ')
+  return {
+    onderwerp: `Groepslesrooster niet bijgewerkt: ${namen}`,
+    tekst: [
+      `Het groepslesrooster van ${namen} is langer dan een dag niet bijgewerkt vanaf fitfactory.nl.`,
+      'In de app staat nog het laatste goede rooster. Meestal is de website niet bereikbaar, is een link veranderd of ziet de pagina er anders uit.',
+      ...clubs.map((v) => `${VESTIGING_LABEL[v]}: ${lesroosterUrl(v) ?? ''}`),
+      `Bekijken in de app: ${link}`,
+    ].join('\n\n'),
+  }
 }

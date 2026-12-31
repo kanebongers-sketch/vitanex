@@ -102,9 +102,11 @@ describe('rooster', () => {
     expect(vast).not.toContain('Verwijderen')
     expect(await toon('rooster', MANAGER, { dienst: 'd5' })).toContain('Opslaan')
   })
-  it('de clubcomputer ziet geen namen van zieken en geen ruilen', async () => {
+  it('de clubcomputer ziet wie er is ingepland, maar niet wie ziek is, en geen ruilen of uren per persoon', async () => {
+    // Bram is ziek gemeld, zijn dienst van de 15e staat nog gewoon in het rooster.
     const html = await toon('rooster', COMPUTER)
-    for (const x of ['Ziek of verlof', 'Ruilen', 'Bram']) expect(html).not.toContain(x)
+    expect(html).toContain('Bram')
+    for (const x of [/\(ziek\)|\(verlof\)|>Ziek<|Ziek of verlof/, /pa-(blok|dienst)--afwezig/, 'RUG', 'Ruilen', 'Uren ingepland']) expect(html).not.toMatch(x)
   })
 })
 

@@ -60,9 +60,11 @@ describe('zichtbaar per laag', () => {
     // Een club waar die niet werkt: niets van collega's, ook niet als die open zou staan.
     expect(ids(zichtbaar(lijst, { ...k, vestiging: 'eersel', clubs: ['budel'] }))).toEqual(['eigen', 'open', 'eigenZiek', 'eigenElders'])
   })
-  test('clubcomputer: alleen vandaag en morgen van de eigen vestiging', () => {
-    const z = zichtbaar(week, { laag: 'clubcomputer', vestiging: 'budel', medewerkerId: null, vandaag })
-    expect(z.map((x) => x.datum).sort()).toEqual(['2026-12-28', '2026-12-29'])
+  test('clubcomputer: de hele week van de eigen club, zonder ziek, verlof en opmerkingen', () => {
+    const lijst = [d({ id: 'nu', notitie: 'PRIVE' }), d({ id: 'later', datum: '2027-01-03' }), d({ id: 'open', medewerkerId: null }), d({ id: 'ziek', status: 'ziek' }), d({ id: 'verlof', uursoort: 'verlof' }), d({ id: 'elders', vestiging: 'eersel' })]
+    const z = zichtbaar(lijst, { laag: 'clubcomputer', vestiging: 'budel', medewerkerId: null, vandaag })
+    expect(z.map((x) => x.id)).toEqual(['nu', 'later', 'open'])
+    expect(z.every((x) => x.notitie === null)).toBe(true)
   })
 })
 
@@ -116,5 +118,6 @@ describe('notities', () => {
     const k = { laag: 'trainer' as const, vestiging: null, medewerkerId: 'a', clubs: ['budel' as const], vandaag: '2026-12-28' }
     expect(zichtbareNotities(lijst, k).map((x) => x.id)).toEqual(['1'])
     expect(zichtbareNotities(lijst, { ...k, laag: 'clubmanager', vestiging: null })).toEqual([])
+    expect(zichtbareNotities(lijst, { ...k, laag: 'clubcomputer', vestiging: 'budel' }).map((x) => x.id)).toEqual(['1'])
   })
 })
