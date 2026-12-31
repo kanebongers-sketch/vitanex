@@ -180,6 +180,10 @@ describe('gegevens van een andere club opvragen', () => {
       expect(await toon('lessen', 'someren', { als }), als).toContain('LES-someren')
     }
   })
+  it('Boschdijk heeft nog geen groepslessen: geen blok op Vandaag, wel uitleg op de pagina', async () => {
+    expect(await toon('', 'boschdijk')).not.toContain('Groepslessen vandaag')
+    expect(await toon('lessen', 'boschdijk')).toContain('heeft nog geen groepslessen')
+  })
   it('de knop om de clubmanager te bellen staat bij de trainer, niet op de clubcomputer', async () => {
     expect(await toon('', 'someren', { als: 'trainer' })).toContain('Ziek? Bel je clubmanager')
     expect(await toon('', 'someren', { als: 'clubcomputer' })).not.toContain('Bel je clubmanager')

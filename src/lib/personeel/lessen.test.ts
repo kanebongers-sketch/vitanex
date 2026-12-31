@@ -52,7 +52,7 @@ describe('verversen', () => {
 
 it('adres en opslag', () => {
   expect(lesroosterUrl('tongelre')).toBe('https://www.fitfactory.nl/groepslesrooster-eindhoven/')
-  expect(lesroosterUrl('boschdijk')).toBe('https://www.fitfactory.nl/groepslesrooster-eindhoven-boschdijk/')
+  expect(lesroosterUrl('boschdijk')).toBeNull()
   expect(lessenUitRij([{ dag: 2, begin: '10:00', eind: '11:00', naam: 'B' }, { dag: 9 }, null, 'x', { dag: 1, begin: '10:00', eind: '11:00', naam: 'A' }]).map((l) => l.naam)).toEqual(['A', 'B'])
   expect(lessenUitRij(null)).toEqual([])
 })

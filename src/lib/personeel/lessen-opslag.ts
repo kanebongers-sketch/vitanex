@@ -17,9 +17,9 @@ export interface Lesrooster {
   opgehaaldOp: string | null
 }
 
-async function haalVanSite(v: Vestiging): Promise<Les[] | null> {
+async function haalVanSite(v: Vestiging, url: string): Promise<Les[] | null> {
   try {
-    const r = await fetch(lesroosterUrl(v), { cache: 'no-store', signal: AbortSignal.timeout(WACHT_MS), headers: { accept: 'text/html' } })
+    const r = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(WACHT_MS), headers: { accept: 'text/html' } })
     if (!r.ok) throw new Error(`status ${r.status}`)
     const html = await r.text()
     const lessen = html.length > MAX_TEKENS ? null : leesLesrooster(html)
@@ -31,12 +31,12 @@ async function haalVanSite(v: Vestiging): Promise<Les[] | null> {
   }
 }
 
-async function ververs(admin: SupabaseClient, userId: string, v: Vestiging): Promise<Lesrooster | null> {
+async function ververs(admin: SupabaseClient, userId: string, v: Vestiging, url: string): Promise<Lesrooster | null> {
   const nu = new Date().toISOString()
   const sleutel = { user_id: userId, vestiging: v, geprobeerd_op: nu }
   // Eerst de poging vastleggen, zodat andere schermen niet tegelijk ook gaan halen.
   await admin.from('pa_lesroosters').upsert(sleutel, { onConflict: 'user_id,vestiging' })
-  const lessen = await haalVanSite(v)
+  const lessen = await haalVanSite(v, url)
   if (!lessen) return null
   const { error } = await admin.from('pa_lesroosters').upsert({ ...sleutel, lessen, opgehaald_op: nu }, { onConflict: 'user_id,vestiging' })
   if (error) console.error('[personeel] groepslesrooster bewaren mislukt:', error.message)
@@ -49,11 +49,13 @@ export async function haalLesroosters(admin: SupabaseClient, userId: string, clu
   if (error || !data) return null
   const rijen = new Map(data.filter((r) => isVestiging(r.vestiging)).map((r) => [r.vestiging as Vestiging, r]))
   return Promise.all(clubs.map(async (v) => {
+    const url = lesroosterUrl(v)
+    if (!url) return { vestiging: v, lessen: [], opgehaaldOp: null }
     const r = rijen.get(v)
     const nuBewaard: Lesrooster = { vestiging: v, lessen: lessenUitRij(r?.lessen), opgehaaldOp: r?.opgehaald_op ?? null }
     const hoe = hoeVerversen(r?.opgehaald_op ?? null, r?.geprobeerd_op ?? null, nu)
-    if (hoe === 'eerst') return (await ververs(admin, userId, v)) ?? nuBewaard
-    if (hoe === 'achtergrond') after(() => ververs(admin, userId, v))
+    if (hoe === 'eerst') return (await ververs(admin, userId, v, url)) ?? nuBewaard
+    if (hoe === 'achtergrond') after(() => ververs(admin, userId, v, url))
     return nuBewaard
   }))
 }

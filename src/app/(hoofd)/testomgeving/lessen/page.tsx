@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { openPagina, type PaginaProps } from '@/lib/personeel/pagina'
 import { ONDERDEEL, zietOnderdeel } from '@/lib/personeel/lagen'
 import { haalLesroosters } from '@/lib/personeel/lessen-opslag'
+import { lesroosterUrl } from '@/lib/personeel/lessen'
 import { appPad } from '@/lib/personeel/paden'
 import { isoWeekdag, nlDelen } from '@/lib/personeel/tijd'
 import { VESTIGINGEN, VESTIGING_LABEL } from '@/lib/personeel/vestigingen'
@@ -34,7 +35,7 @@ export default async function TestLessen(props: PaginaProps) {
         <p className="ff-hero-sub">{ONDERDEEL.lessen.kort}</p>
       </FfHero>
       {!roosters ? <Foutmelding bericht="Het groepslesrooster kon niet geladen worden. Vernieuw de pagina." /> : null}
-      {vestiging && hier ? (
+      {vestiging && !lesroosterUrl(vestiging) ? <p className="pa-paneel">{VESTIGING_LABEL[vestiging]} heeft nog geen groepslessen.</p> : vestiging && hier ? (
         <>
           <LessenVandaag lessen={hier.lessen} dag={dag} nu={nu} vestiging={vestiging} />
           {hier.lessen.length > 0 ? <WeekLessen lessen={hier.lessen} dag={dag} /> : null}
@@ -47,7 +48,7 @@ export default async function TestLessen(props: PaginaProps) {
             <li key={r.vestiging}>
               <Link className="pa-vest-kaart" href={appPad('lessen', r.vestiging)}>
                 <strong>{VESTIGING_LABEL[r.vestiging]}</strong>
-                <small>{r.lessen.length === 0 ? 'Nog niet opgehaald' : `${r.lessen.filter((l) => l.dag === dag).length} vandaag, ${r.lessen.length} per week`}</small>
+                <small>{!lesroosterUrl(r.vestiging) ? 'Nog geen groepslessen' : r.lessen.length === 0 ? 'Nog niet opgehaald' : `${r.lessen.filter((l) => l.dag === dag).length} vandaag, ${r.lessen.length} per week`}</small>
               </Link>
             </li>
           ))}

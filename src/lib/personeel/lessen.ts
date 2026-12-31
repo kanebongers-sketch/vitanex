@@ -8,14 +8,19 @@ import { isTijd, normaliseerTijd } from './tijd'
 import type { Vestiging } from './vestigingen'
 
 const BASIS = 'https://www.fitfactory.nl/groepslesrooster-'
-/** Zoals de pagina's op de website heten; Tongelre heet daar "eindhoven". */
-const PAGINA: Record<Vestiging, string> = {
-  budel: 'budel', bergeijk: 'bergeijk', someren: 'someren', boschdijk: 'eindhoven-boschdijk',
+/**
+ * Zoals de pagina's op de website heten; "eindhoven" is Tongelre. Boschdijk
+ * heeft nog geen groepslessen (Kane 31-12-2026); de pagina die daar wel voor
+ * bestaat is een kopie van Tongelre en telt dus niet.
+ */
+const PAGINA: Record<Vestiging, string | null> = {
+  budel: 'budel', bergeijk: 'bergeijk', someren: 'someren', boschdijk: null,
   tongelre: 'eindhoven', eersel: 'eersel', oisterwijk: 'oisterwijk', bladel: 'bladel',
 }
 
-export function lesroosterUrl(v: Vestiging): string {
-  return `${BASIS}${PAGINA[v]}/`
+/** null = deze club heeft nog geen groepslesrooster. */
+export function lesroosterUrl(v: Vestiging): string | null {
+  return PAGINA[v] === null ? null : `${BASIS}${PAGINA[v]}/`
 }
 
 export interface Les {

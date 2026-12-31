@@ -63,11 +63,13 @@ export function WeekLessen({ lessen, dag }: { lessen: Les[]; dag: number }) {
 
 /** Waar het rooster vandaan komt en van wanneer het is. */
 export function LessenBron({ rooster, vandaag }: { rooster: Lesrooster; vandaag: string }) {
+  const url = lesroosterUrl(rooster.vestiging)
+  if (!url) return null
   const op = rooster.opgehaaldOp
   const datum = op ? nlDelen(new Date(op)).datum : null
   return (
     <p className="ptd-hint">
-      Komt vanzelf van <a className="ptd-tekstknop" href={lesroosterUrl(rooster.vestiging)} target="_blank" rel="noreferrer">fitfactory.nl</a>
+      Komt vanzelf van <a className="ptd-tekstknop" href={url} target="_blank" rel="noreferrer">fitfactory.nl</a>
       {op && datum ? `, laatst opgehaald ${datum === vandaag ? 'vandaag' : dagLang(datum)} om ${klok(op)}.` : '.'}
       {' '}Een wijziging op de website staat hier meestal binnen een uur. Op feestdagen kan het anders zijn.
     </p>

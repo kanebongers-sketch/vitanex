@@ -13,6 +13,7 @@ import { afsluitStand, moetVandaag, takenDag, takenVanVandaag, type Afvinking, t
 import { haalAfvinkingen, haalTaken } from '@/lib/personeel/taken-opslag'
 import { haalAfwezigheid } from '@/lib/personeel/afwezig-opslag'
 import { deelIn, vanVestiging } from '@/lib/personeel/afwezig'
+import { lesroosterUrl } from '@/lib/personeel/lessen'
 import { haalLesroosters } from '@/lib/personeel/lessen-opslag'
 import { dagenVanWeek, isoWeekdag, maandagVan, nlDelen, plusDagen } from '@/lib/personeel/tijd'
 import { dagLang } from '@/lib/personeel/taken-weergave'
@@ -70,7 +71,7 @@ export default async function TestVandaag(props: PaginaProps) {
     haalRooster(admin, uid, vandaag, plusDagen(vandaag, trainer ? VOORUIT : 1), trainer ? null : vestiging),
     haalTaken(admin, uid, vestiging),
     leiding ? haalAfwezigheid(admin, uid, vandaag) : [],
-    vestiging && !staatUit(toegang.uit, vestiging, 'lessen') ? haalLesroosters(admin, uid, [vestiging]) : null,
+    vestiging && lesroosterUrl(vestiging) && !staatUit(toegang.uit, vestiging, 'lessen') ? haalLesroosters(admin, uid, [vestiging]) : null,
   ])
   const vinkjes = taken ? await haalAfvinkingen(admin, uid, taken, week[0], week[6]) : null
   if (!rooster || !taken || !vinkjes || !afw) {
